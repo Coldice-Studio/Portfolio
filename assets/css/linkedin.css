@@ -1,0 +1,465 @@
+/* ==========================================================================
+   Standalone Simulated LinkedIn Feed (linkedin.html)
+   Click blank margin outside the feed column to return to index.html
+   ========================================================================== */
+
+body.li-body {
+  background: var(--bg-li);
+  color: var(--ink-primary);
+  min-height: 100vh;
+  cursor: pointer;
+}
+
+.li-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  min-height: 52px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line-subtle);
+  cursor: default;
+}
+
+.li-topbar__inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.back-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--accent);
+}
+
+.li-topbar__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.li-topbar__label {
+  display: none;
+  font-size: 12px;
+  color: var(--ink-subtle);
+}
+
+.li-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.li-filter-btn {
+  padding: 5px 11px;
+  font-size: 12px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-muted);
+  border: 0;
+  cursor: pointer;
+}
+
+.li-filter-btn.is-active {
+  font-weight: 600;
+  background: var(--bg-obsidian);
+  color: #ffffff;
+}
+
+.li-feed-container {
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 26px 16px 80px;
+  cursor: default;
+}
+
+.li-brand-card,
+.li-post-card {
+  background: #ffffff;
+  border: 1px solid rgba(22, 22, 20, 0.09);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.li-brand-banner {
+  height: 64px;
+  background: var(--bg-obsidian);
+  overflow: hidden;
+}
+
+.li-brand-banner svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0.35;
+}
+
+.li-brand-body {
+  padding: 0 20px 16px;
+}
+
+.li-brand-logo {
+  margin: -22px 0 10px;
+  position: relative;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: var(--bg-obsidian);
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.li-brand-name {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.li-brand-sub {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.li-brand-note {
+  font-size: 11.5px;
+  color: var(--ink-subtle);
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-subtle);
+}
+
+.li-post-head {
+  padding: 14px 16px 8px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.li-post-author-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.li-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--bg-obsidian);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.li-author-name {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.li-author-industry,
+.li-author-time {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.li-author-time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.li-type-badge {
+  font-size: 11px;
+  color: var(--ink-muted);
+  background: var(--bg-li);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.li-post-copy-wrap {
+  padding: 0 16px 12px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.li-post-copy {
+  white-space: pre-line;
+}
+
+.li-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.li-hashtag {
+  color: #0a66c2;
+  font-weight: 500;
+}
+
+.li-expand-btn {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.li-video-stage {
+  position: relative;
+  background: var(--bg-obsidian);
+  aspect-ratio: 16 / 9;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  user-select: none;
+}
+
+.li-video-canvas {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+}
+
+.li-video-grid {
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.li-video-grid--split {
+  max-width: 440px;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.li-video-overlay-btn {
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.li-video-overlay-btn.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.li-video-controls {
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.78);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #ffffff;
+}
+
+.li-video-ctrl-btn,
+.li-video-mute {
+  background: transparent;
+  border: 0;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.li-video-time {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #d4d4d4;
+}
+
+.li-real-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: block;
+  background: #000;
+}
+
+.li-pdf-wrap {
+  background: #242423;
+  color: #ffffff;
+}
+
+.li-pdf-head,
+.li-pdf-foot {
+  padding: 10px 16px;
+  background: #1a1a19;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.li-pdf-viewport {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--bg-canvas);
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.li-pdf-slide {
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  border: 1px solid var(--line-subtle);
+  border-radius: 10px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--ink-primary);
+}
+
+.li-pdf-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(20, 20, 18, 0.8);
+  color: #ffffff;
+  border: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.li-pdf-nav--prev {
+  left: 10px;
+}
+
+.li-pdf-nav--next {
+  right: 10px;
+}
+
+.li-pdf-progress-track {
+  flex: 1;
+  height: 4px;
+  background: #444;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.li-pdf-progress-fill {
+  height: 100%;
+  background: #ffffff;
+  transition: width 0.2s ease;
+}
+
+.li-image-stage {
+  background: var(--bg-canvas);
+  padding: 22px;
+}
+
+.li-image-real {
+  width: 100%;
+  display: block;
+}
+
+.li-invite-card {
+  background: #ffffff;
+  border: 1px solid var(--ink-primary);
+  border-radius: 10px;
+  padding: 24px;
+}
+
+.li-action-bar {
+  padding: 4px 8px;
+  border-top: 1px solid var(--line-subtle);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.li-action-btn {
+  padding: 9px 4px;
+  border-radius: 8px;
+  background: transparent;
+  border: 0;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.li-action-btn:hover {
+  background: var(--bg-li);
+}
+
+.li-action-btn.is-liked {
+  color: #0a66c2;
+}
+
+.li-action-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (min-width: 640px) {
+  .li-topbar__inner {
+    padding: 10px 24px;
+  }
+  .li-topbar__label {
+    display: inline-block;
+  }
+}
