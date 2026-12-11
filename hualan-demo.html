@@ -1,0 +1,2195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HUALAN — Precision Primary Packaging for Global Healthcare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #041126;
+      --navy-2: #0a2248;
+      --blue: #004191;
+      --blue-bright: #196ae0;
+      --cyan: #22b8cf;
+      --ice: #f3f7fc;
+      --ice-2: #e7effa;
+      --ink: #0b1628;
+      --muted: #506077;
+      --subtle: #7c8ba3;
+      --line: rgba(11, 22, 40, 0.08);
+      --line-strong: rgba(11, 22, 40, 0.14);
+      --white: #ffffff;
+      --font-display: "Manrope", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      color: var(--ink);
+      background: var(--white);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.58;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .metric-num, .tl-year {
+      font-family: var(--font-display);
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 22px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ==================== KEYFRAMES ==================== */
+    @keyframes driftA {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(38px, -24px) scale(1.09); }
+    }
+
+    @keyframes driftB {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-30px, 28px) scale(1.12); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(0, 65, 145, 0.45); }
+      70% { box-shadow: 0 0 0 7px rgba(0, 65, 145, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 65, 145, 0); }
+    }
+
+    @keyframes heroFadeUp {
+      from { opacity: 0; transform: translateY(24px); filter: blur(4px); }
+      to { opacity: 1; transform: translateY(0); filter: blur(0); }
+    }
+
+    @keyframes kenBurns {
+      from { transform: scale(1.0); }
+      to { transform: scale(1.06); }
+    }
+
+    @keyframes slideBar {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    @keyframes waveShift {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-28px); }
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px) scale(0.985);
+      transition: opacity 0.74s var(--ease), transform 0.74s var(--ease);
+      will-change: opacity, transform;
+    }
+
+    .reveal.is-in {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* ==================== FLOATING GLASS NAVIGATION ==================== */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .scroll-progress {
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue) 0%, var(--cyan) 100%);
+      transition: width 0.08s linear;
+    }
+
+    .nav-inner {
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      flex-shrink: 0;
+    }
+
+    .nav-brand img {
+      height: 30px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .nav-ticker {
+      display: none;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--blue);
+      background: rgba(0, 65, 145, 0.07);
+      border: 1px solid rgba(0, 65, 145, 0.13);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .nav-links {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(11, 22, 40, 0.04);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(11, 22, 40, 0.05);
+    }
+
+    .nav-links a {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      transition: all 0.24s var(--ease);
+    }
+
+    .nav-links a:hover {
+      color: var(--navy);
+    }
+
+    .nav-links a.is-active {
+      background: var(--white);
+      color: var(--blue);
+      box-shadow: 0 2px 8px -2px rgba(4, 17, 38, 0.12);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+      color: var(--white);
+      border: 0;
+      border-radius: 999px;
+      padding: 11px 22px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px -12px rgba(0, 65, 145, 0.58);
+      transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease);
+    }
+
+    .btn-primary::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.26) 50%, transparent 75%);
+      transform: translateX(-125%);
+      transition: transform 0.65s var(--ease);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 34px -12px rgba(0, 65, 145, 0.72);
+    }
+
+    .btn-primary:hover::before {
+      transform: translateX(125%);
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      padding: 11px 21px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: border-color 0.22s ease, color 0.22s ease, transform 0.25s var(--ease), background-color 0.22s ease;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: var(--white);
+      transform: translateY(-2px);
+    }
+
+    .nav-cta-desk {
+      display: none;
+    }
+
+    .nav-burger {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--white);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mob-drawer {
+      display: none;
+      position: fixed;
+      inset: 66px 0 0 0;
+      z-index: 48;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(18px);
+      padding: 20px 22px 28px;
+      flex-direction: column;
+      gap: 6px;
+      border-top: 1px solid var(--line);
+    }
+
+    .mob-drawer.is-open {
+      display: flex;
+    }
+
+    .mob-drawer a {
+      padding: 13px 4px;
+      font-size: 16px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+    }
+
+    /* ==================== ARCHITECTURAL EDITORIAL HERO ==================== */
+    .hero {
+      position: relative;
+      background: linear-gradient(158deg, #ffffff 0%, #f4f8ff 54%, #e8f1fd 100%);
+      overflow: hidden;
+    }
+
+    .hero-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(0, 65, 145, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 65, 145, 0.045) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 78% 78% at 50% 42%, #000 32%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 78% 78% at 50% 42%, #000 32%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .hero-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(72px);
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    .hero-orb--a {
+      width: 420px;
+      height: 420px;
+      top: -140px;
+      left: -100px;
+      background: radial-gradient(circle, rgba(25, 106, 224, 0.22), transparent 70%);
+      animation: driftA 11s ease-in-out infinite;
+    }
+
+    .hero-orb--b {
+      width: 360px;
+      height: 360px;
+      bottom: -110px;
+      right: 2%;
+      background: radial-gradient(circle, rgba(34, 184, 207, 0.24), transparent 70%);
+      animation: driftB 13s ease-in-out infinite;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 30px;
+      padding: 40px 0 42px;
+      align-items: center;
+    }
+
+    .hero-anim-1 { animation: heroFadeUp 0.7s var(--ease) 0.04s both; }
+    .hero-anim-2 { animation: heroFadeUp 0.75s var(--ease) 0.14s both; }
+    .hero-anim-3 { animation: heroFadeUp 0.75s var(--ease) 0.24s both; }
+    .hero-anim-4 { animation: heroFadeUp 0.75s var(--ease) 0.34s both; }
+    .hero-anim-5 { animation: heroFadeUp 0.85s var(--ease) 0.22s both; }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--blue);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(0, 65, 145, 0.15);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 20px -10px rgba(0, 65, 145, 0.26);
+    }
+
+    .hero-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blue);
+      animation: pulseRing 2.2s infinite;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.7vw, 54px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      color: var(--navy);
+      transition: opacity 0.28s ease;
+    }
+
+    .hero-title .accent-grad {
+      display: inline-block;
+      background: linear-gradient(118deg, #003580 0%, #0052b8 48%, #0ea5c6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-lead {
+      margin: 18px 0 0;
+      font-size: 14.5px;
+      line-height: 1.76;
+      color: var(--muted);
+      max-width: 510px;
+      transition: opacity 0.28s ease;
+    }
+
+    .hero-btns {
+      margin-top: 26px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .hero-visual-wrap {
+      position: relative;
+      padding-bottom: 14px;
+    }
+
+    .hero-visual {
+      --px: 0px;
+      --py: 0px;
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 1px solid rgba(0, 65, 145, 0.13);
+      box-shadow: 0 32px 68px -28px rgba(4, 17, 38, 0.3), 0 4px 16px rgba(4, 17, 38, 0.06);
+      aspect-ratio: 16 / 10;
+      transform: translate3d(var(--px), var(--py), 0);
+      transition: transform 0.2s ease-out;
+    }
+
+    .hero-slide-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: right center;
+      opacity: 0;
+      transition: opacity 0.72s ease;
+    }
+
+    .hero-slide-img.is-active {
+      opacity: 1;
+      animation: kenBurns 6s ease-out forwards;
+    }
+
+    .hero-slide-pills {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(11, 22, 40, 0.1);
+      box-shadow: 0 8px 20px -10px rgba(4, 17, 38, 0.3);
+    }
+
+    .hero-slide-pill {
+      position: relative;
+      overflow: hidden;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .hero-slide-pill.is-active {
+      background: var(--navy);
+      color: var(--white);
+    }
+
+    .hero-slide-pill__bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2px;
+      width: 100%;
+      background: var(--cyan);
+      transform-origin: left;
+      transform: scaleX(0);
+    }
+
+    .hero-slide-pill.is-active .hero-slide-pill__bar {
+      animation: slideBar 5.5s linear forwards;
+    }
+
+    /* Floating Glass Telemetry Card on Hero */
+    .hero-float-hud {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 4;
+      background: rgba(4, 17, 38, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 18px 34px -14px rgba(4, 17, 38, 0.5);
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+
+    .hero-float-hud__num {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1;
+      background: linear-gradient(135deg, #ffffff 10%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-float-hud__label {
+      font-size: 10px;
+      color: #b5c7e0;
+      line-height: 1.3;
+    }
+
+    /* Infinite Compliance Marquee */
+    .marquee-bar {
+      background: rgba(255, 255, 255, 0.78);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+      padding: 13px 0;
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marquee 30s linear infinite;
+    }
+
+    .marquee-track:hover {
+      animation-play-state: paused;
+    }
+
+    .marquee-group {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      padding-right: 36px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .marquee-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .marquee-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--blue);
+      opacity: 0.55;
+    }
+
+    /* ==================== SECTIONS COMMON ==================== */
+    .sec {
+      padding: 64px 0;
+      scroll-margin-top: 68px;
+    }
+
+    .sec--alt {
+      background: var(--ice);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .sec-head {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+
+    .sec-kicker {
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--blue);
+    }
+
+    .sec-title {
+      margin: 6px 0 0;
+      font-family: var(--font-display);
+      font-size: clamp(24px, 3.2vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      color: var(--navy);
+      line-height: 1.14;
+    }
+
+    .sec-desc {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 560px;
+    }
+
+    /* ==================== PRODUCT SERIES (GALLERY 3D MICRO-TILT, ZERO NUMBERS/TAGS) ==================== */
+    .prod-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      perspective: 1200px;
+    }
+
+    .prod-card {
+      --rx: 0deg;
+      --ry: 0deg;
+      position: relative;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transform: rotateX(var(--rx)) rotateY(var(--ry));
+      transition: transform 0.32s var(--ease), box-shadow 0.38s var(--ease), border-color 0.25s ease;
+      transform-style: preserve-3d;
+    }
+
+    .prod-card::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.42s var(--ease);
+    }
+
+    .prod-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 65, 145, 0.075), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .prod-card:hover {
+      border-color: rgba(0, 65, 145, 0.28);
+      box-shadow: 0 28px 54px -24px rgba(4, 17, 38, 0.25);
+    }
+
+    .prod-card:hover::after {
+      transform: scaleX(1);
+    }
+
+    .prod-card:hover::before {
+      opacity: 1;
+    }
+
+    .prod-card__media {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      padding: 22px 24px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 58%, rgba(0, 65, 145, 0.045) 0%, #ffffff 68%);
+    }
+
+    .prod-card__media img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: transform 0.6s var(--ease), filter 0.35s ease;
+    }
+
+    .prod-card:hover .prod-card__media img {
+      transform: scale(1.07) translateY(-4px);
+      filter: drop-shadow(0 16px 18px rgba(4, 17, 38, 0.12));
+    }
+
+    .prod-card__body {
+      position: relative;
+      z-index: 2;
+      padding: 18px 22px 22px;
+      border-top: 1px solid var(--line);
+      background: linear-gradient(180deg, #fafcff 0%, #f3f7fd 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+
+    .prod-card__title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.3;
+      transition: color 0.2s ease;
+    }
+
+    .prod-card:hover .prod-card__title {
+      color: var(--blue);
+    }
+
+    .prod-card__sub {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.58;
+      flex: 1;
+    }
+
+    .prod-card__link {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .prod-card__arrow {
+      display: inline-block;
+      transition: transform 0.28s var(--ease);
+    }
+
+    .prod-card:hover .prod-card__arrow {
+      transform: translateX(5px);
+    }
+
+    /* ==================== CINEMATIC DARK NAVY CAPABILITIES BENTO ==================== */
+    .dark-band {
+      position: relative;
+      background: radial-gradient(700px 340px at 12% 0%, rgba(25, 106, 224, 0.3), transparent 65%),
+                  radial-gradient(560px 280px at 88% 100%, rgba(34, 184, 207, 0.22), transparent 65%),
+                  var(--navy);
+      color: #ffffff;
+      padding: 66px 0;
+      overflow: hidden;
+      scroll-margin-top: 68px;
+    }
+
+    .dark-band__grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 52px 52px;
+      pointer-events: none;
+    }
+
+    .dark-band__waves {
+      position: absolute;
+      inset: 0;
+      width: 112%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.45;
+      animation: waveShift 14s ease-in-out infinite;
+    }
+
+    .dark-band .sec-kicker { color: #5eead4; }
+    .dark-band .sec-title { color: #ffffff; }
+    .dark-band .sec-desc { color: #a7bad6; }
+
+    .metrics-bento {
+      margin-top: 30px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .metric-card {
+      position: relative;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 20px;
+      padding: 24px 22px;
+      backdrop-filter: blur(12px);
+      transition: transform 0.35s var(--ease), border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .metric-card--hero {
+      background: linear-gradient(145deg, rgba(25, 106, 224, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%);
+      border-color: rgba(125, 211, 252, 0.22);
+    }
+
+    .metric-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.2), transparent 70%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(94, 234, 212, 0.48);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .metric-card:hover::before {
+      opacity: 1;
+    }
+
+    .metric-num {
+      font-size: clamp(28px, 3.6vw, 42px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 10%, #93c5fd 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.08;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-label {
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #b7c8e1;
+      line-height: 1.45;
+    }
+
+    /* ==================== ABOUT & INTERACTIVE MILESTONE TIMELINE ==================== */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .about-copy p {
+      margin: 0 0 14px;
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--muted);
+    }
+
+    .cert-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .cert-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--white);
+      border: 1px solid var(--line-strong);
+      padding: 6px 14px;
+      border-radius: 999px;
+      transition: border-color 0.2s ease, transform 0.25s var(--ease), color 0.2s ease;
+    }
+
+    .cert-pill:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      transform: translateY(-2px);
+    }
+
+    .about-photo-frame {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #c2defc 0%, #e4f0fd 46%, #f8fbff 100%);
+      box-shadow: 0 26px 54px -24px rgba(4, 17, 38, 0.28);
+    }
+
+    .about-photo-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: transform 0.75s var(--ease);
+    }
+
+    .about-photo-frame:hover img {
+      transform: scale(1.035);
+    }
+
+    .about-photo-cap {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      background: rgba(4, 17, 38, 0.8);
+      backdrop-filter: blur(10px);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Architectural 5-Node Horizontal Precision Timeline */
+    .timeline-section {
+      margin-top: 52px;
+      padding-top: 44px;
+      border-top: 1px solid var(--line);
+    }
+
+    .timeline-header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 34px;
+    }
+
+    .timeline-wrap {
+      position: relative;
+    }
+
+    /* Desktop horizontal precision rail */
+    .timeline-rail {
+      display: none;
+    }
+
+    .timeline-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding-left: 24px;
+    }
+
+    /* Mobile vertical rail */
+    .timeline-grid::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 14px;
+      bottom: 14px;
+      width: 2px;
+      background: linear-gradient(180deg, rgba(0, 65, 145, 0.2), var(--blue) 70%, var(--cyan));
+      border-radius: 99px;
+    }
+
+    .tl-item {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .tl-node-wrap {
+      position: absolute;
+      left: -24px;
+      top: 22px;
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+    }
+
+    .tl-node {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--white);
+      border: 2.5px solid #9ab2d4;
+      transition: all 0.32s var(--ease);
+    }
+
+    .tl-item.is-passed .tl-node {
+      border-color: var(--blue);
+      background: var(--blue);
+    }
+
+    .tl-item.is-active .tl-node {
+      width: 15px;
+      height: 15px;
+      border-color: var(--blue);
+      background: var(--white);
+      box-shadow: 0 0 0 5px rgba(0, 65, 145, 0.16), 0 0 14px rgba(34, 184, 207, 0.45);
+    }
+
+    .tl-card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px 18px 22px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.35s var(--ease), border-color 0.25s ease, box-shadow 0.35s var(--ease), background-color 0.25s ease;
+    }
+
+    .tl-item:hover .tl-card,
+    .tl-item.is-active .tl-card {
+      transform: translateY(-5px);
+      border-color: rgba(0, 65, 145, 0.3);
+      box-shadow: 0 22px 42px -22px rgba(4, 17, 38, 0.22);
+    }
+
+    .tl-item.is-active .tl-card {
+      background: linear-gradient(165deg, #ffffff 0%, #f1f6fe 100%);
+    }
+
+    .tl-year {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: #8ba0bd;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.28s ease;
+    }
+
+    .tl-item.is-passed .tl-year {
+      color: var(--navy);
+    }
+
+    .tl-item.is-active .tl-year,
+    .tl-item:hover .tl-year {
+      color: var(--blue);
+    }
+
+    .tl-title {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+
+    .tl-desc {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    @media (min-width: 860px) {
+      .timeline-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+        padding-left: 0;
+        padding-top: 38px;
+      }
+
+      .timeline-grid::before {
+        display: none;
+      }
+
+      .timeline-rail {
+        display: block;
+        position: absolute;
+        left: 10%;
+        right: 10%;
+        top: 10px;
+        height: 2px;
+        background: rgba(11, 22, 40, 0.1);
+        border-radius: 99px;
+        z-index: 1;
+      }
+
+      .timeline-rail__fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, var(--blue) 0%, var(--cyan) 100%);
+        border-radius: 99px;
+        transform-origin: left;
+        transform: scaleX(1);
+        transition: transform 0.5s var(--ease);
+      }
+
+      .tl-node-wrap {
+        position: absolute;
+        left: 50%;
+        top: -36px;
+        transform: translateX(-50%);
+      }
+    }
+
+    /* ==================== MAGAZINE FULL-BLEED NEWSROOM ==================== */
+    .news-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .news-featured {
+      position: relative;
+      min-height: 360px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: var(--navy);
+      box-shadow: 0 24px 50px -24px rgba(4, 17, 38, 0.35);
+    }
+
+    .news-featured img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.75s var(--ease);
+    }
+
+    .news-featured:hover img {
+      transform: scale(1.06);
+    }
+
+    .news-featured::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(4, 17, 38, 0.08) 25%, rgba(4, 17, 38, 0.9) 100%);
+    }
+
+    .news-featured__body {
+      position: relative;
+      z-index: 2;
+      padding: 26px 26px 28px;
+      color: #ffffff;
+    }
+
+    .news-featured__date {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #7dd3fc;
+      margin-bottom: 8px;
+    }
+
+    .news-featured__title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.32;
+      color: #ffffff;
+    }
+
+    .news-featured__desc {
+      margin: 10px 0 0;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.78);
+      line-height: 1.6;
+    }
+
+    .news-list {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .news-row {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 15px;
+      align-items: center;
+      padding: 11px;
+      transition: border-color 0.22s ease, transform 0.32s var(--ease), box-shadow 0.32s ease;
+    }
+
+    .news-row:hover {
+      border-color: rgba(0, 65, 145, 0.28);
+      transform: translateX(6px);
+      box-shadow: 0 16px 32px -18px rgba(4, 17, 38, 0.2);
+    }
+
+    .news-row__img {
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--ice-2);
+    }
+
+    .news-row__img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.55s var(--ease);
+    }
+
+    .news-row:hover .news-row__img img {
+      transform: scale(1.07);
+    }
+
+    .news-meta {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--subtle);
+    }
+
+    .news-row__title {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.42;
+      color: var(--navy);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* ==================== FOOTER ==================== */
+    .footer {
+      background: var(--navy);
+      color: #dbe6f5;
+      padding: 48px 0 30px;
+    }
+
+    .footer-top {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .footer-logo {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+      margin-bottom: 10px;
+    }
+
+    .footer-co {
+      font-size: 14px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .footer-stock {
+      font-size: 12px;
+      color: #93a7c4;
+      margin-top: 2px;
+    }
+
+    .footer-contact-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+
+    .footer-bottom {
+      padding-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+      color: #93a7c4;
+    }
+
+    /* ==================== SLIDE-OVER TECHNICAL SPEC DRAWER ==================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(4, 17, 38, 0.45);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .spec-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 85;
+      width: min(520px, 100vw);
+      background: var(--white);
+      box-shadow: -20px 0 60px -16px rgba(4, 17, 38, 0.35);
+      transform: translateX(100%);
+      transition: transform 0.4s var(--ease);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer-backdrop.is-open + .spec-drawer,
+    .spec-drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .drawer-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      background: var(--white);
+      color: var(--muted);
+      font-size: 14px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .drawer-close:hover {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--white);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px 24px;
+    }
+
+    .drawer-preview {
+      height: 190px;
+      background: radial-gradient(circle at 50% 55%, rgba(0, 65, 145, 0.055), #f8fafd 72%);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+
+    .drawer-preview img {
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .drawer-bullets {
+      margin: 0 0 16px;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .drawer-bullets li {
+      position: relative;
+      padding-left: 14px;
+      line-height: 1.58;
+    }
+
+    .drawer-bullets li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .spec-table td {
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    .spec-table td:first-child {
+      color: var(--subtle);
+      font-weight: 600;
+      width: 36%;
+    }
+
+    .drawer-foot {
+      padding: 14px 22px;
+      border-top: 1px solid var(--line);
+      background: #fbfcfe;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .drawer-nav-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--white);
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .drawer-nav-btn:hover {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: var(--white);
+    }
+
+    /* ==================== RESPONSIVE ==================== */
+    @media (min-width: 640px) {
+      .nav-ticker { display: inline-flex; }
+      .prod-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 860px) {
+      .nav-links { display: flex; }
+      .nav-cta-desk { display: inline-flex; }
+      .nav-burger { display: none; }
+      .hero-grid { grid-template-columns: 1.02fr 0.98fr; padding: 56px 0 52px; gap: 40px; }
+      .sec-head { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+      .prod-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+      .metrics-bento { grid-template-columns: repeat(4, 1fr); }
+      .metric-card--hero { grid-column: span 2; padding: 28px 26px; }
+      .about-grid { grid-template-columns: 1fr 1fr; gap: 44px; }
+      .news-grid { grid-template-columns: 1.05fr 0.95fr; gap: 20px; }
+      .footer-top { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+      .footer-bottom { flex-direction: row; align-items: center; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FLOATING GLASS NAVIGATION -->
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#top" class="nav-brand">
+        <img src="assets/media/hualan-demo/logo.png" alt="HUALAN">
+        <span class="nav-ticker">SZSE: 301093</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#products" data-nav="products" class="is-active">Products</a>
+        <a href="#scale" data-nav="scale">Capabilities</a>
+        <a href="#about" data-nav="about">About Us</a>
+        <a href="#news" data-nav="news">News</a>
+        <a href="#contact" data-nav="contact">Contact</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#contact" class="btn-primary nav-cta-desk">Contact Sales →</a>
+        <button id="burger-btn" class="nav-burger" type="button" aria-label="Toggle Menu" onclick="toggleDrawer()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="scroll-progress" class="scroll-progress"></div>
+  </header>
+
+  <div id="mob-drawer" class="mob-drawer">
+    <a href="#products" onclick="toggleDrawer(false)">Products</a>
+    <a href="#scale" onclick="toggleDrawer(false)">Capabilities</a>
+    <a href="#about" onclick="toggleDrawer(false)">About Us</a>
+    <a href="#news" onclick="toggleDrawer(false)">News</a>
+    <a href="#contact" onclick="toggleDrawer(false)">Contact</a>
+  </div>
+
+  <!-- ARCHITECTURAL HERO -->
+  <section id="top" class="hero">
+    <div class="hero-grid-bg" aria-hidden="true"></div>
+    <div class="hero-orb hero-orb--a" aria-hidden="true"></div>
+    <div class="hero-orb hero-orb--b" aria-hidden="true"></div>
+
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-eyebrow hero-anim-1">
+            <span class="hero-dot"></span>
+            <span>EST. 1992 · ISO 15378 · SZSE 301093</span>
+          </div>
+          <h1 id="hero-h1" class="hero-title hero-anim-2">
+            Reliable Partner in<br><span class="accent-grad">Global Healthcare.</span>
+          </h1>
+          <p id="hero-p" class="hero-lead hero-anim-3">
+            China's first enterprise to obtain a registration certificate for laminated rubber stoppers — dedicated to R&amp;D, cleanroom manufacturing, and global supply of inner packaging materials for injections.
+          </p>
+          <div class="hero-btns hero-anim-4">
+            <a href="#products" class="btn-primary">Explore Products →</a>
+            <a href="#about" class="btn-outline">Our Heritage</a>
+          </div>
+        </div>
+
+        <div class="hero-visual-wrap hero-anim-5">
+          <div id="hero-visual" class="hero-visual">
+            <img id="hero-slide-0" class="hero-slide-img is-active" src="assets/media/hualan-demo/banner1.webp" alt="HUALAN Primary Packaging Portfolio">
+            <img id="hero-slide-1" class="hero-slide-img" src="assets/media/hualan-demo/banner2.webp" alt="HUALAN Pharmaceutical Elastomers">
+            <div class="hero-float-hud" aria-hidden="true">
+              <div class="hero-float-hud__num">12B+</div>
+              <div class="hero-float-hud__label">Annual Units<br>40+ Countries</div>
+            </div>
+            <div class="hero-slide-pills" role="tablist" aria-label="Hero showcase">
+              <button type="button" class="hero-slide-pill is-active" onclick="setHeroSlide(0, true)">
+                HUALAN Mission
+                <span class="hero-slide-pill__bar"></span>
+              </button>
+              <button type="button" class="hero-slide-pill" onclick="setHeroSlide(1, true)">
+                HUALAN Vision
+                <span class="hero-slide-pill__bar"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="marquee-bar" aria-label="Quality standards">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <span class="marquee-item"><span class="marquee-dot"></span>ISO 15378 Primary Packaging GMP</span>
+          <span class="marquee-item"><span class="marquee-dot"></span>ChP / EP / USP / JP Compliance</span>
+          <span class="marquee-item"><span class="marquee-dot"></span>ISO 9001 &amp; ISO 14001 Certified</span>
+          <span class="marquee-item"><span class="marquee-dot"></span>12 Billion+ Annual Capacity</span>
+          <span class="marquee-item"><span class="marquee-dot"></span>40+ Countries Supplied</span>
+          <span class="marquee-item"><span class="marquee-dot"></span>Stock Code 301093</span>
+        </div>
+        <div class="marquee-group" aria-hidden="true">
+          <span class="marquee-item"><span class="marquee-dot"></span>ISO 15378 Primary Packaging GMP</span>
+          <span class="marquee-item"><span class="marquee-dot"></span>ChP / EP / USP / JP Compliance</span>
+          <span class="marquee-item"><span class="marquee-dot"></span>ISO 9001 &amp; ISO 14001 Certified</span>
+          <span class="marquee-item"><span class="marquee-dot"></span>12 Billion+ Annual Capacity</span>
+          <span class="marquee-item"><span class="marquee-dot"></span>40+ Countries Supplied</span>
+          <span class="marquee-item"><span class="marquee-dot"></span>Stock Code 301093</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCT SERIES (Clean 3D Micro-Tilt Gallery + Slide-Over Spec Drawer) -->
+  <section id="products" class="sec">
+    <div class="container">
+      <div class="sec-head reveal">
+        <div>
+          <div class="sec-kicker">Product Series</div>
+          <h2 class="sec-title">Primary Packaging Portfolio</h2>
+          <p class="sec-desc">Comprehensive elastomeric closures, cartridge &amp; syringe components, and COP integrated systems engineered for pharmaceutical injectables.</p>
+        </div>
+      </div>
+
+      <div id="prod-grid" class="prod-grid"></div>
+    </div>
+  </section>
+
+  <!-- CINEMATIC DARK NAVY CAPABILITIES BENTO (2+4 Asymmetric + Flowing Vector Curves) -->
+  <section id="scale" class="dark-band">
+    <div class="dark-band__grid-bg" aria-hidden="true"></div>
+    <svg class="dark-band__waves" viewBox="0 0 1440 420" fill="none" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 290C240 210 480 350 760 250C1040 150 1240 260 1440 180" stroke="rgba(56,189,248,0.22)" stroke-width="1.2"/>
+      <path d="M0 340C280 250 540 390 820 290C1100 190 1260 310 1440 230" stroke="rgba(147,197,253,0.14)" stroke-width="1"/>
+    </svg>
+    <div class="container">
+      <div class="sec-head reveal" style="margin-bottom:0;">
+        <div>
+          <div class="sec-kicker">Established in 1992</div>
+          <h2 class="sec-title">Over 30 Years of Industry Expertise</h2>
+          <p class="sec-desc">Trusted scale, cleanroom manufacturing, and collaborative pharmaceutical packaging R&amp;D.</p>
+        </div>
+      </div>
+
+      <div class="metrics-bento">
+        <div class="metric-card metric-card--hero reveal spotlight-card">
+          <div class="metric-num"><span class="count-num" data-target="12" data-suffix=" Billion+">12 Billion+</span></div>
+          <div class="metric-label">Annual Production Capacity across sterile elastomeric &amp; polymer primary packaging</div>
+        </div>
+        <div class="metric-card metric-card--hero reveal spotlight-card">
+          <div class="metric-num"><span class="count-num" data-target="80" data-suffix="%">80%</span></div>
+          <div class="metric-label">China Injectable Companies Are Our Customers</div>
+        </div>
+        <div class="metric-card reveal spotlight-card">
+          <div class="metric-num"><span class="count-num" data-target="1100" data-suffix="+" data-comma="1">1,100+</span></div>
+          <div class="metric-label">Pharmaceutical Company Clients</div>
+        </div>
+        <div class="metric-card reveal spotlight-card">
+          <div class="metric-num"><span class="count-num" data-target="40" data-suffix="+">40+</span></div>
+          <div class="metric-label">Countries Supplied</div>
+        </div>
+        <div class="metric-card reveal spotlight-card">
+          <div class="metric-num"><span class="count-num" data-target="70" data-suffix="+">70+</span></div>
+          <div class="metric-label">Drug Research Institutes Collaborations</div>
+        </div>
+        <div class="metric-card reveal spotlight-card">
+          <div class="metric-num"><span class="count-num" data-target="5" data-suffix=" Platforms">5 Platforms</span></div>
+          <div class="metric-label">AI-Driven Drug Development Platform</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT HUALAN + INTERACTIVE HERITAGE MILESTONES -->
+  <section id="about" class="sec sec--alt">
+    <div class="container">
+      <div class="about-grid">
+        <div class="about-copy reveal">
+          <div class="sec-kicker">About HUALAN</div>
+          <h2 class="sec-title" style="margin-bottom:16px;">First Registered Laminated Stopper Manufacturer in China</h2>
+          <p>
+            Jiangsu Hualan New Pharmaceutical Material Co., Ltd. (stock code: 301093) was established in 1992 and became the first enterprise in China to obtain a registration certificate for laminated rubber stoppers.
+          </p>
+          <p>
+            We have always focused on the research and development, manufacturing, and sales of inner packaging materials for injections—including laminated rubber stoppers &amp; serum rubber stoppers for injections, sealing elastomer for pre-filled syringe &amp; cartridge, and innovative sealing assemblies.
+          </p>
+          <div class="cert-row">
+            <span class="cert-pill">ISO 9001</span>
+            <span class="cert-pill">ISO 14001</span>
+            <span class="cert-pill">ISO 15378</span>
+            <span class="cert-pill">SZSE: 301093</span>
+          </div>
+        </div>
+
+        <div class="about-photo-frame reveal">
+          <img src="assets/media/hualan-demo/company.webp" alt="Jiangsu Hualan Manufacturing Campus">
+          <span class="about-photo-cap">Jiangyin HQ · Intelligent Cleanroom Campus</span>
+        </div>
+      </div>
+
+      <!-- Architectural 5-Station Horizontal Timeline (1992 -> 2025) -->
+      <div class="timeline-section reveal">
+        <div class="timeline-header">
+          <div class="sec-kicker">Development History</div>
+          <h3 class="sec-title" style="font-size:clamp(20px,2.4vw,26px);">Three Decades of Pharmaceutical Packaging Innovation</h3>
+        </div>
+        <div class="timeline-wrap">
+          <div class="timeline-rail" aria-hidden="true">
+            <div id="timeline-rail-fill" class="timeline-rail__fill"></div>
+          </div>
+          <div id="timeline-grid" class="timeline-grid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAGAZINE FULL-BLEED NEWSROOM -->
+  <section id="news" class="sec">
+    <div class="container">
+      <div class="sec-head reveal">
+        <div>
+          <div class="sec-kicker">Latest News</div>
+          <h2 class="sec-title">Global Footprint &amp; Industry Updates</h2>
+        </div>
+      </div>
+
+      <div class="news-grid">
+        <article class="news-featured reveal">
+          <img src="assets/media/hualan-demo/news-korea.webp" alt="HUALAN appoints Sehyeon Lee as Country Manager of Korea Market">
+          <div class="news-featured__body">
+            <span class="news-featured__date">2026-10-28</span>
+            <h3 class="news-featured__title">HUALAN appoints Sehyeon Lee as Country Manager of Korea Market</h3>
+            <p class="news-featured__desc">
+              Advancing localized customer engagement and pharmaceutical packaging technical support across the Korean market.
+            </p>
+          </div>
+        </article>
+
+        <div class="news-list">
+          <article class="news-row reveal">
+            <div class="news-row__img">
+              <img src="assets/media/hualan-demo/news-milan.webp" alt="Great Energy at CPHI Milan">
+            </div>
+            <div>
+              <div class="news-meta">2026-10-10</div>
+              <h4 class="news-row__title">Great Energy at CPHI Milan: HUALAN Showcases Intelligent Elastomeric Solutions and Global Vision</h4>
+            </div>
+          </article>
+
+          <article class="news-row reveal">
+            <div class="news-row__img">
+              <img src="assets/media/hualan-demo/news-india.webp" alt="HUALAN appoints Head of India Market">
+            </div>
+            <div>
+              <div class="news-meta">2026-07-01</div>
+              <h4 class="news-row__title">HUALAN appoints Alagu Subramaniam Arunachalam as Head of India Market</h4>
+            </div>
+          </article>
+
+          <article class="news-row reveal">
+            <div class="news-row__img">
+              <img src="assets/media/hualan-demo/news-cphi.webp" alt="Customer Voices at CPHI China 2026">
+            </div>
+            <div>
+              <div class="news-meta">2026-06-24</div>
+              <h4 class="news-row__title">Customer Voices | HUALAN's Intelligent Manufacturing Receives Global Acclaim at CPHI China 2026</h4>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer id="contact" class="footer">
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <img src="assets/media/hualan-demo/logo-white.png" alt="HUALAN" class="footer-logo">
+          <div class="footer-co">Jiangsu Hualan New Pharmaceutical Material Co., Ltd.</div>
+          <div class="footer-stock">Stock Code: 301093</div>
+        </div>
+        <div>
+          <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#93a7c4;margin-bottom:4px;">Contact Us</div>
+          <div class="footer-contact-val">+86-510-68978889-3339</div>
+          <div style="font-size:13px;color:#cbd5e1;margin-top:4px;">sales01@hua-lan.com</div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <div>NO. 1488, Zhencheng Road, Shengang Town, Jiangyin, Jiangsu, China.</div>
+        <div>Copyright © 2026 Jiangsu Hualan New Pharmaceutical Material Co., Ltd. All Rights Reserved.</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SLIDE-OVER TECHNICAL SPEC DRAWER -->
+  <div id="drawer-backdrop" class="drawer-backdrop" onclick="closeSpec()"></div>
+  <aside id="spec-drawer" class="spec-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <strong id="drawer-title" style="font-size:16px;color:var(--navy);"></strong>
+      <button type="button" class="drawer-close" onclick="closeSpec()" aria-label="Close">✕</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+    <div class="drawer-foot">
+      <button type="button" class="drawer-nav-btn" onclick="stepSpec(-1)">← Previous</button>
+      <span id="drawer-pos" style="font-size:11.5px;font-weight:700;color:var(--subtle);">1 / 6</span>
+      <button type="button" class="drawer-nav-btn" onclick="stepSpec(1)">Next →</button>
+    </div>
+  </aside>
+
+  <script>
+    const HERO_SLIDES = [
+      {
+        h1: 'Reliable Partner in<br><span class="accent-grad">Global Healthcare.</span>',
+        p: "China's first enterprise to obtain a registration certificate for laminated rubber stoppers — dedicated to R&D, cleanroom manufacturing, and global supply of inner packaging materials for injections."
+      },
+      {
+        h1: "The World's Leading<br><span class=\"accent-grad\">Pharmaceutical Elastomer.</span>",
+        p: "Delivering laminated rubber stoppers, serum & lyo stoppers, pre-filled syringe & cartridge elastomers, and innovative COP sealing assemblies across 40+ countries."
+      }
+    ];
+
+    const MILESTONES = [
+      { year: "1992", title: "Foundation", text: "Founded as Jiangyin Lanling Rubber Stopper Co., Ltd." },
+      { year: "2005", title: "First in China", text: "Obtained the First License for laminated stopper from CFDA." },
+      { year: "2021", title: "Public Listing", text: "Listed on Shenzhen Stock Exchange (Stock Code 301093)." },
+      { year: "2024", title: "Facility Expansion", text: "Commencement of Prefilled Packaging Components Facility." },
+      { year: "2025", title: "Integrated Systems", text: "Developing PFS & Vial Integrated System Solution (COP)." }
+    ];
+
+    // 100% Authentic product data extracted verbatim from D:\官网代码\products\*.html
+    const PRODUCTS = [
+      {
+        title: "Vial Container Closure System",
+        sub: "Includes COP Vials, Laminated Stoppers, IV Stoppers, Lyo Stoppers, Serum Stoppers, and Combicap.",
+        img: "assets/media/hualan-demo/prod-vial.webp",
+        bullets: [
+          "Patented laminated technology with PTFE/EPDM composite structure and low extractables & protein adsorption",
+          "Suitable for injectable serum stoppers, lyophilized powder, and IV infusion applications",
+          "COP Vials maintain full CCIT compliance at -140°C with high chemical resistance"
+        ],
+        specs: {
+          "Sub-Series": "COP Vials, Laminated Stoppers, IV Stoppers, Lyo Stoppers, Serum Stoppers, Combicap",
+          "Pharmacopeia Compliance": "ChP, EP / USP, JP*",
+          "Formulations": "Chlorobutyl: 185 & 187; Bromobutyl: 246 & 268",
+          "Product Grades": "Basic RS(RU), iFV™ RS(RU), iPremium® RS(RU)",
+          "Vial Compatibility": "Compatible with NBB, EBB and ABB vials",
+          "Packaging": "PE bag, Sterilizable bag, Portbag · Nested tub (COP Vials)"
+        }
+      },
+      {
+        title: "Cartridge Components",
+        sub: "For Insulin, Dental Anesthetics, GLP-1, Human Growth Hormone and Autoimmune Drugs.",
+        img: "assets/media/hualan-demo/prod-cartridge.webp",
+        bullets: [
+          "Optimized plunger movement enables controlled delivery and improved patient experience",
+          "Stringent dimension control to work consistently with major global barrels and meet CCI",
+          "Designed to withstand multi-puncture (e.g., 150 times) fulfilling resealing & fragmentation requirements"
+        ],
+        specs: {
+          "Plunger": "1.5ml–1.8ml (Bromo: 246 · Gray), 3ml (Bromo: 246 · Gray / Red)",
+          "Aluminum Lined Seal (7.5mm)": "Monolayer (Bromo: 246 · Gray) · Bi-Layer (Bromo: 515/246 · Red/White)"
+        }
+      },
+      {
+        title: "Pre-Fillable Syringe Components",
+        sub: "Suitable for Vaccines, Antibodies, Anticoagulant Drugs, High Viscosity and Sensitive Biological Drugs.",
+        img: "assets/media/hualan-demo/prod-pfs.webp",
+        bullets: [
+          "Laminated films and coatings on plungers reduce chemical interaction and minimize particulate contamination",
+          "Stringent dimension control compatible with major global glass barrels to meet CCI",
+          "Strong performance in both activating force and gliding force with polymer coating"
+        ],
+        specs: {
+          "Sizes": "0.5ml, 1.0ml Long, 1.0–3.0ml, 5ml (Glass Barrel)",
+          "Plungers": "Non-laminated & ETFE Laminated (Bromo: 246; Chloro: 185)",
+          "Needle Cap Material": "1/2\" and 5/8\" Rigid needle shield; Tip caps; Luer lock",
+          "Packaging & Sterilization": "PE · Gamma Irradiation"
+        }
+      },
+      {
+        title: "Integrated System Solution (COP)",
+        sub: "Pre-Filled Syringe System (COP) — break-resistant, ultra-low temperature storage, zero tungsten or metal elements.",
+        img: "assets/media/hualan-demo/prod-cop.webp",
+        bullets: [
+          "Very low extractables and leachables with low protein adsorption and high moisture barrier",
+          "Break-resistant and endures ultra-low temperature storage with no glass particles",
+          "Contains no tungsten or metal elements (Al, Cu, Fe, Mg, Pb, Ti, Zn, Zr, Li); chemically resistant to acids, bases & alcohols"
+        ],
+        specs: {
+          "Syringe Sizes": "1ml long, 1–3ml, 5ml Syringe System (COP Barrel)",
+          "Plungers": "ETFE Laminated (TL168 / TL197) & WL182 (Bromo: 246; Chloro: 185)",
+          "Needle Cap": "Luer lock",
+          "Packaging & Sterilization": "Nested tub · Gamma Irradiation"
+        }
+      },
+      {
+        title: "Blood Collection Stopper & Rubber Disc",
+        sub: "Designed for blood collection tubes and vacuum blood sampling systems with reliable vacuum stability.",
+        img: "assets/media/hualan-demo/prod-blood.webp",
+        bullets: [
+          "Designed for blood collection tubes and vacuum blood sampling systems",
+          "Excellent self-sealing performance after needle puncture",
+          "Maintains vacuum stability and compatible with various blood collection tube specifications"
+        ],
+        specs: {
+          "Features": "Blood collection use",
+          "Pharmacopeia Compliance": "ChP, EP / USP",
+          "Material": "Bromobutyl rubber",
+          "Color": "Gray, Red, etc.",
+          "Packaging": "PE bag, Sterilizable bag"
+        }
+      },
+      {
+        title: "Other Medical Components",
+        sub: "Specialized pharmaceutical and medical elastomeric components available with customized technical support.",
+        img: "assets/media/hualan-demo/prod-other.webp",
+        bullets: [
+          "Custom elastomeric components engineered to match specialized medical device & pharmaceutical requirements",
+          "Backed by HUALAN cleanroom manufacturing and ISO 15378 quality system"
+        ],
+        specs: {
+          "Technical Inquiry": "Custom specifications provided upon consultation",
+          "Contact": "sales01@hua-lan.com · +86-510-68978889-3339"
+        }
+      }
+    ];
+
+    let activeSpecIdx = 0;
+
+    function renderProducts() {
+      const grid = document.getElementById("prod-grid");
+      grid.innerHTML = PRODUCTS.map((p, idx) => `
+        <article class="prod-card reveal spotlight-card tilt-card" style="transition-delay:${(idx % 3) * 70}ms;" onclick="openSpec(${idx})">
+          <div class="prod-card__media">
+            <img src="${p.img}" alt="${p.title}" loading="lazy">
+          </div>
+          <div class="prod-card__body">
+            <h3 class="prod-card__title">${p.title}</h3>
+            <p class="prod-card__sub">${p.sub}</p>
+            <span class="prod-card__link">View Specifications <span class="prod-card__arrow">→</span></span>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderMilestones(activeIdx) {
+      const grid = document.getElementById("timeline-grid");
+      if (!grid) return;
+      grid.innerHTML = MILESTONES.map((m, i) => `
+        <div
+          class="tl-item ${i <= activeIdx ? "is-passed" : ""} ${i === activeIdx ? "is-active" : ""}"
+          onmouseenter="setMilestone(${i})"
+          onclick="setMilestone(${i})"
+        >
+          <div class="tl-node-wrap"><span class="tl-node"></span></div>
+          <div class="tl-card">
+            <div class="tl-year">${m.year}</div>
+            <div class="tl-title">${m.title}</div>
+            <p class="tl-desc">${m.text}</p>
+          </div>
+        </div>
+      `).join("");
+      updateMilestoneRail(activeIdx);
+    }
+
+    function setMilestone(activeIdx) {
+      document.querySelectorAll(".tl-item").forEach((el, i) => {
+        el.classList.toggle("is-passed", i <= activeIdx);
+        el.classList.toggle("is-active", i === activeIdx);
+      });
+      updateMilestoneRail(activeIdx);
+    }
+
+    function updateMilestoneRail(activeIdx) {
+      const fill = document.getElementById("timeline-rail-fill");
+      if (!fill) return;
+      const ratio = MILESTONES.length > 1 ? activeIdx / (MILESTONES.length - 1) : 1;
+      fill.style.transform = `scaleX(${ratio})`;
+    }
+
+    // Hero Auto-Play & Crossfade + Gentle Pointer Parallax
+    let heroIdx = 0;
+    let heroTimer = null;
+
+    function setHeroSlide(idx, manual) {
+      heroIdx = idx;
+      const s = HERO_SLIDES[idx];
+      if (!s) return;
+      document.querySelectorAll(".hero-slide-img").forEach((img, i) => {
+        img.classList.toggle("is-active", i === idx);
+      });
+      const h1 = document.getElementById("hero-h1");
+      const p = document.getElementById("hero-p");
+      h1.style.opacity = "0";
+      p.style.opacity = "0";
+      setTimeout(() => {
+        h1.innerHTML = s.h1;
+        p.textContent = s.p;
+        h1.style.opacity = "1";
+        p.style.opacity = "1";
+      }, 170);
+
+      document.querySelectorAll(".hero-slide-pill").forEach((btn, i) => {
+        btn.classList.remove("is-active");
+        void btn.offsetWidth;
+        if (i === idx) btn.classList.add("is-active");
+      });
+
+      if (manual) startHeroTimer();
+    }
+
+    function startHeroTimer() {
+      clearInterval(heroTimer);
+      heroTimer = setInterval(() => {
+        setHeroSlide((heroIdx + 1) % HERO_SLIDES.length, false);
+      }, 5500);
+    }
+
+    function bindHeroParallax() {
+      const hero = document.getElementById("top");
+      const vis = document.getElementById("hero-visual");
+      if (!hero || !vis) return;
+      hero.addEventListener("mousemove", (e) => {
+        const r = hero.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / r.width - 0.5;
+        const ny = (e.clientY - r.top) / r.height - 0.5;
+        vis.style.setProperty("--px", (nx * -10).toFixed(1) + "px");
+        vis.style.setProperty("--py", (ny * -8).toFixed(1) + "px");
+      });
+      hero.addEventListener("mouseleave", () => {
+        vis.style.setProperty("--px", "0px");
+        vis.style.setProperty("--py", "0px");
+      });
+    }
+
+    // Slide-Over Spec Drawer
+    function openSpec(idx) {
+      activeSpecIdx = (idx + PRODUCTS.length) % PRODUCTS.length;
+      const p = PRODUCTS[activeSpecIdx];
+      document.getElementById("drawer-title").textContent = p.title;
+      document.getElementById("drawer-pos").textContent = `${activeSpecIdx + 1} / ${PRODUCTS.length}`;
+      const bulletsHtml = (p.bullets || []).map((b) => `<li>${b}</li>`).join("");
+      const rows = Object.entries(p.specs)
+        .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
+        .join("");
+      document.getElementById("drawer-body").innerHTML = `
+        <div class="drawer-preview"><img src="${p.img}" alt="${p.title}"></div>
+        <ul class="drawer-bullets">${bulletsHtml}</ul>
+        <table class="spec-table">${rows}</table>
+      `;
+      document.getElementById("drawer-backdrop").classList.add("is-open");
+      document.getElementById("spec-drawer").classList.add("is-open");
+    }
+
+    function stepSpec(delta) {
+      openSpec(activeSpecIdx + delta);
+    }
+
+    function closeSpec() {
+      document.getElementById("drawer-backdrop").classList.remove("is-open");
+      document.getElementById("spec-drawer").classList.remove("is-open");
+    }
+
+    function toggleDrawer(force) {
+      const d = document.getElementById("mob-drawer");
+      if (typeof force === "boolean") d.classList.toggle("is-open", force);
+      else d.classList.toggle("is-open");
+    }
+
+    // Spotlight + Subtle 3D Micro-Tilt on Product Cards
+    function bindInteractiveCards() {
+      document.querySelectorAll(".spotlight-card").forEach((card) => {
+        card.addEventListener("mousemove", (e) => {
+          const r = card.getBoundingClientRect();
+          const lx = e.clientX - r.left;
+          const ly = e.clientY - r.top;
+          card.style.setProperty("--mx", `${lx}px`);
+          card.style.setProperty("--my", `${ly}px`);
+          if (card.classList.contains("tilt-card")) {
+            const nx = (lx / r.width - 0.5) * 2;
+            const ny = (ly / r.height - 0.5) * 2;
+            card.style.setProperty("--rx", (-ny * 3.5).toFixed(2) + "deg");
+            card.style.setProperty("--ry", (nx * 4).toFixed(2) + "deg");
+          }
+        });
+        card.addEventListener("mouseleave", () => {
+          if (card.classList.contains("tilt-card")) {
+            card.style.setProperty("--rx", "0deg");
+            card.style.setProperty("--ry", "0deg");
+          }
+        });
+      });
+    }
+
+    function animateCount(el) {
+      const target = Number(el.dataset.target || 0);
+      const suffix = el.dataset.suffix || "";
+      const comma = el.dataset.comma === "1";
+      const dur = 1250;
+      const start = performance.now();
+      function tick(now) {
+        const t = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = Math.round(target * eased);
+        el.textContent = (comma ? val.toLocaleString("en-US") : String(val)) + suffix;
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function initScrollMotion() {
+      const revealObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              en.target.classList.add("is-in");
+              revealObs.unobserve(en.target);
+            }
+          });
+        },
+        { threshold: 0.1, rootMargin: "0px 0px -30px 0px" }
+      );
+      document.querySelectorAll(".reveal").forEach((el) => revealObs.observe(el));
+
+      let counted = false;
+      const scaleSec = document.getElementById("scale");
+      if (scaleSec) {
+        const countObs = new IntersectionObserver(
+          (entries) => {
+            if (entries[0].isIntersecting && !counted) {
+              counted = true;
+              document.querySelectorAll(".count-num").forEach(animateCount);
+              countObs.disconnect();
+            }
+          },
+          { threshold: 0.2 }
+        );
+        countObs.observe(scaleSec);
+      }
+
+      // Scroll-spy for floating glass nav pills
+      const navIds = ["products", "scale", "about", "news", "contact"];
+      const navLinks = document.querySelectorAll(".nav-links a");
+      const spyObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              navLinks.forEach((a) =>
+                a.classList.toggle("is-active", a.dataset.nav === en.target.id)
+              );
+            }
+          });
+        },
+        { rootMargin: "-25% 0px -55% 0px", threshold: 0.05 }
+      );
+      navIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) spyObs.observe(el);
+      });
+
+      const bar = document.getElementById("scroll-progress");
+      window.addEventListener(
+        "scroll",
+        () => {
+          const max = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0;
+          if (bar) bar.style.width = pct + "%";
+        },
+        { passive: true }
+      );
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeSpec();
+      if (document.getElementById("spec-drawer").classList.contains("is-open")) {
+        if (e.key === "ArrowRight") stepSpec(1);
+        if (e.key === "ArrowLeft") stepSpec(-1);
+      }
+    });
+
+    renderProducts();
+    renderMilestones(4);
+    bindInteractiveCards();
+    bindHeroParallax();
+    initScrollMotion();
+    startHeroTimer();
+  </script>
+</body>
+</html>
