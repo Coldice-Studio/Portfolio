@@ -14,7 +14,7 @@ window.SITE_CONFIG = {
     },
     email: "coldice0115@gmail.com",
     links: {
-      github: "https://github.com/coldice-creator",
+      github: "https://github.com/Coldice-Studio",
       linkedin: "https://www.linkedin.com/in/cold-shen/",
       resumePdf: "" // 例如: "assets/media/resume.pdf"，留空则自动隐藏
     },
