@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="同行媒体看板 — 自动化多渠道竞品动态监测与月度复盘看板。">
+  <title>同行媒体看板 — Peer Media Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/intel.css">
+</head>
+<body class="intel-body">
+
+  <!-- Slim Fixed Top Return Bar -->
+  <header class="intel-topbar">
+    <div class="intel-topbar__inner">
+      <a id="intel-back-link" href="./index.html" class="back-link">← 返回</a>
+      <div class="topbar-right">
+        <span id="intel-topbar-note" class="topbar-note">点击空白处返回</span>
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button type="button" data-set-lang="zh" class="is-active">中</button>
+          <button type="button" data-set-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 840px Pure B&W Report Sheet -->
+  <main class="intel-wrap">
+    <div class="intel-sheet">
+      <div class="intel-header">
+        <div class="intel-header__top">
+          <div class="intel-title">同行媒体看板</div>
+          <div class="intel-sub">Peer Media Monitor</div>
+        </div>
+
+        <div class="intel-tabs" role="tablist">
+          <button
+            id="tab-industry"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            onclick="window.IntelApp.switchTab('industry')"
+            class="intel-tab-btn is-active"
+          >
+            <span class="intel-tab-zh">行业速递</span>
+            <span class="intel-tab-en">INDUSTRY PULSE</span>
+          </button>
+
+          <button
+            id="tab-monthly"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            onclick="window.IntelApp.switchTab('monthly')"
+            class="intel-tab-btn"
+          >
+            <span class="intel-tab-zh">月度复盘</span>
+            <span class="intel-tab-en">MONTHLY DIGEST</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: 行业速递 -->
+      <div id="panel-industry" class="intel-panel" role="tabpanel">
+        <div id="intel-meta-bar" class="intel-meta-bar"></div>
+        <div id="intel-filter-bar" class="intel-filter-bar" aria-label="按企业筛选"></div>
+        <div id="intel-summary-wrap"></div>
+        <div id="intel-companies-wrap"></div>
+      </div>
+
+      <!-- TAB 2: 月度复盘 -->
+      <div id="panel-monthly" class="intel-panel hidden" role="tabpanel">
+        <div id="monthly-meta-bar" class="intel-meta-bar"></div>
+        <div id="monthly-content-wrap"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="data/site-config.js"></script>
+  <script src="data/intel-data.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/intel.js"></script>
+</body>
+</html>
