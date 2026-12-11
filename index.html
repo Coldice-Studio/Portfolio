@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="ink-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="沈文松 Cold — 黑白水墨江南长卷 3D 交互作品集与国风履历手卷。">
+  <title>沈文松 Cold — Portfolio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23b82924'/%3E%3Ctext x='32' y='44' font-family='serif' font-weight='700' font-size='36' fill='%23ffffff' text-anchor='middle'%3E%E6%B2%88%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=2">
+  <link rel="stylesheet" href="assets/css/portfolio.css?v=14">
+  <link rel="stylesheet" href="assets/css/ink-portfolio.css?v=33">
+</head>
+<body class="ink-body">
+
+  <!-- ====================================================================== -->
+  <!-- UNIFIED PURE B&W 3D INK-WASH BAMBOO & JIANGNAN VALLEY CANVAS           -->
+  <!-- ====================================================================== -->
+  <div class="ink-viewport" aria-hidden="true">
+    <canvas id="ink-canvas"></canvas>
+    <div class="ink-paper-grain"></div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- STAGE 1: PURE WHITE HORIZONTAL HANDSCROLL RESUME (桃花源穿卷过瀑入画)   -->
+  <!-- ====================================================================== -->
+  <section id="scroll-curtain" class="scroll-curtain" aria-label="沈文松纯白横幅履历手卷">
+    <div class="h-scroll-object">
+      <div class="h-scroll-rod h-scroll-rod--left" aria-hidden="true"></div>
+
+      <div class="h-scroll-silk">
+        <div class="h-scroll-heart">
+          <div class="hs-head">
+            <div class="hs-identity">
+              <span class="hs-seal" aria-hidden="true">沈</span>
+              <div>
+                <h1 id="hs-title" class="hs-title">沈文松 Cold · 履历手卷</h1>
+                <div id="hs-sub" class="hs-sub">香港浸会大学传媒本硕 · 品牌战略与全域传播 · 亦以 Python / 代码造物</div>
+              </div>
+            </div>
+            <div class="hs-head-right">
+              <div class="ink-lang" role="group" aria-label="Language switch">
+                <button type="button" data-set-lang="zh" class="is-active">中</button>
+                <button type="button" data-set-lang="en">EN</button>
+              </div>
+              <button id="hs-quick-enter" type="button" class="ink-pill" onclick="window.App.unrollIntoWorld()">展卷穿瀑 ↗</button>
+            </div>
+          </div>
+
+          <div class="exp-shell">
+            <div id="exp-tabs" class="exp-tabs" role="tablist" aria-label="切换履历公司"></div>
+            <div id="exp-detail" class="exp-detail" role="tabpanel"></div>
+          </div>
+
+          <div class="hs-foot">
+            <div id="hs-contacts" class="hs-contacts"></div>
+            <button id="hs-open-btn" type="button" class="hs-open-btn" onclick="window.App.unrollIntoWorld()">
+              <span class="hs-open-btn__seal" aria-hidden="true">入</span>
+              <span id="hs-open-label">展开画卷 · 穿瀑入画</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="h-scroll-rod h-scroll-rod--right" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- ETHEREAL CLOUD-PARTING DREAM VEIL ("豁然开朗 · 梦入仙境" — pure GPU transform/opacity, ZERO text/lag) -->
+  <div id="dream-mist-veil" class="dream-mist-veil" aria-hidden="true">
+    <div class="dream-mist-glow"></div>
+    <div class="dream-mist-bank dream-mist-bank--left"></div>
+    <div class="dream-mist-bank dream-mist-bank--right"></div>
+    <div class="dream-mist-wisp dream-mist-wisp--upper"></div>
+    <div class="dream-mist-wisp dream-mist-wisp--lower"></div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- STAGE 2: UNIFIED 3D VALLEY HUD + LEFT DIRECTORY RAIL + 360° FREE ORBIT -->
+  <!-- ====================================================================== -->
+  <div class="world-hud">
+    <header class="ink-hud-top">
+      <button type="button" class="ink-brand" onclick="window.App.returnToVista()">
+        <span class="ink-seal-mark" aria-hidden="true">沈</span>
+        <span class="ink-brand__text">
+          <span id="hud-brand-name" class="ink-brand__name">沈文松 Cold</span>
+          <span id="hud-brand-sub" class="ink-brand__sub">云海烟雨 · 江南长卷</span>
+        </span>
+      </button>
+
+      <div class="ink-hud-right">
+        <button id="btn-audio" type="button" class="ink-pill ink-pill--audio" onclick="window.App.toggleAudio()" title="古琴交互泛音">
+          <span aria-hidden="true">♪</span>
+          <span id="hud-audio-label">音</span>
+        </button>
+        <div class="ink-lang" role="group" aria-label="Language switch">
+          <button type="button" data-set-lang="zh" class="is-active">中</button>
+          <button type="button" data-set-lang="en">EN</button>
+        </div>
+        <button id="hud-cruise-btn" type="button" class="ink-pill" onclick="window.App.toggleCruise()">漫游长卷</button>
+        <button id="hud-overview-btn" type="button" class="ink-pill" onclick="window.App.toggleOverview()">俯瞰江南</button>
+        <button id="hud-resume-btn" type="button" class="ink-pill" onclick="window.App.reopenHandscroll()">履历手卷</button>
+      </div>
+    </header>
+
+    <nav id="spatial-left-rail" class="spatial-left-rail" aria-label="3D 水墨地标导航"></nav>
+    <nav id="mobile-dock" class="mobile-dock" aria-label="移动端地标导航"></nav>
+
+    <aside id="focus-card" class="focus-card" aria-live="polite">
+      <div class="focus-card__body">
+        <div class="focus-card__meta">
+          <span id="focus-artifact" class="focus-card__artifact">黑白水墨 · 竹海江南</span>
+          <span id="focus-sub" class="focus-card__sub">按住画面 360° 自由拖拽环视 · 滚轮缩放视角 · 点击建筑平滑飞抵</span>
+        </div>
+        <p id="focus-line" class="focus-card__line">幽篁竹影、小桥流水、粉墙黛瓦尽收眼底——点选左侧名录或直接点击场景建筑近观细赏。</p>
+      </div>
+      <div id="focus-actions" class="focus-card__actions"></div>
+    </aside>
+  </div>
+
+  <!-- FLOATING 3D RAYCASTER CURSOR SEAL PILL -->
+  <div id="ink-cursor-tip" class="ink-cursor-tip" aria-hidden="true">
+    <span id="ink-cursor-seal" class="ink-cursor-tip__seal">飞</span>
+    <span id="ink-cursor-label"></span>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- GRAND WIDE-SPREAD IMAGE-2 REPLICA: 5-LEAF WOODEN-RIBBED FOLDING FAN!   -->
+  <!-- ====================================================================== -->
+  <div id="fan-backdrop" class="fan-backdrop hidden" role="dialog" aria-modal="true" aria-label="五叶双面产品宣传折扇">
+    <div class="fan-stage-wrap">
+      <div class="fan-topbar">
+        <div class="fan-header-title">
+          <span class="ink-seal-mark" aria-hidden="true">扇</span>
+          <span id="fan-title-text">产品双语折扇 · 五叶全览（点击任意一叶立起细读）</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="fan-hint-close" style="font-size:12px;color:#3f3f46;font-weight:600;">点击空白处返回白石桥</span>
+          <button type="button" class="sheet-close" onclick="window.App.closeFanTheater()" aria-label="关闭">✕</button>
+        </div>
+      </div>
+
+      <div id="fan-visual-slot" style="width:100%;display:flex;justify-content:center;pointer-events:none;"></div>
+      <div id="fan-controls-bar" class="fan-controls-bar"></div>
+    </div>
+  </div>
+
+  <!-- UNIVERSAL BESPOKE ARTIFACT OVERLAY -->
+  <div id="sheet-backdrop" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div id="sheet-panel" class="sheet-panel">
+      <div class="sheet-head">
+        <div id="sheet-title" class="sheet-head__title"></div>
+        <div class="sheet-head__right">
+          <span id="sheet-hint" class="sheet-hint">点击空白处返回</span>
+          <button type="button" onclick="window.App.closeSheet()" aria-label="关闭" class="sheet-close">✕</button>
+        </div>
+      </div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <div id="global-toast" class="global-toast" aria-live="polite"></div>
+
+  <script src="assets/js/vendor/three.min.js"></script>
+  <script src="data/site-config.js?v=21"></script>
+  <script src="data/intel-data.js?v=2"></script>
+  <script src="data/linkedin-data.js?v=2"></script>
+  <script src="data/scene-thumbs.js?v=2"></script>
+  <script src="assets/js/i18n.js?v=2"></script>
+  <script src="assets/js/ink-world.js?v=36"></script>
+  <script src="assets/js/ink-app.js?v=33"></script>
+</body>
+</html>
