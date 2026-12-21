@@ -2864,3 +2864,64 @@ html[lang="en"] .silk-caption {
     margin-bottom: 6px !important;
   }
 }
+
+/* ==========================================================================
+   v68: FAN MODAL TOPBAR OVERLAP FIX, PURE ZH/EN LABELS & 1-ROW CONTACTS
+   ========================================================================== */
+/* Keep Fan topbar strictly ABOVE the radial fan leaves with clean frosted pills (PC & mobile) */
+.fan-topbar {
+  position: relative !important;
+  z-index: 30 !important;
+  align-items: center !important;
+}
+.fan-header-title {
+  background: rgba(249, 248, 242, 0.90);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(22, 26, 23, 0.10);
+  padding: 6px 14px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px -10px rgba(18, 22, 19, 0.22);
+}
+.fan-topbar > :last-child {
+  background: rgba(249, 248, 242, 0.90);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(22, 26, 23, 0.10);
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px -10px rgba(18, 22, 19, 0.22);
+}
+.radial-fan-stage {
+  position: relative !important;
+  z-index: 10 !important;
+  margin-top: 8px !important;
+}
+
+/* Pure English mode: hide stray Chinese single-char glyphs ("扇", "入") in EN UI */
+html[lang="en"] .fan-header-title > :first-child {
+  display: none !important;
+}
+html[lang="en"] .hs-open-btn__seal {
+  display: none !important;
+}
+
+/* Single-row mobile contacts (Gmail / GitHub / LinkedIn) */
+@media (max-width: 768px) {
+  .hs-contacts {
+    flex-wrap: nowrap !important;
+    justify-content: center !important;
+    gap: 8px !important;
+  }
+  .hs-contacts .ink-pill {
+    padding: 5px 12px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+  }
+  .fan-header-title {
+    padding: 5px 10px !important;
+  }
+  .fan-topbar > :last-child {
+    padding: 3px 5px 3px 9px !important;
+  }
+}

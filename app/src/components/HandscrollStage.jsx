@@ -225,8 +225,13 @@ export default function HandscrollStage({
 
             <div className="hs-foot">
               <div className="hs-contacts">
-                <button type="button" className="ink-pill" onClick={onCopyEmail}>
-                  {profile.email || "coldice0115@gmail.com"}
+                <button
+                  type="button"
+                  className="ink-pill"
+                  onClick={onCopyEmail}
+                  title={profile.email || "coldice0115@gmail.com"}
+                >
+                  Gmail
                 </button>
                 {links.github && (
                   <a className="ink-pill" href={links.github} target="_blank" rel="noopener noreferrer">

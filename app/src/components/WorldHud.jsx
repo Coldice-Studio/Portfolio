@@ -315,11 +315,11 @@ export default function WorldHud({
                   <button type="button" className="focus-sec-btn" onClick={onFlipBridgeFan}>
                     {bridgeFanFlipped
                       ? zh
-                        ? "↻ 翻扇（英）"
-                        : "↻ Flip (EN)"
+                        ? "↻ 翻回正面"
+                        : "↻ Flip Front"
                       : zh
-                        ? "↻ 翻扇（中）"
-                        : "↻ Flip (ZH)"}
+                        ? "↻ 翻看反面"
+                        : "↻ Flip Back"}
                   </button>
                 )}
                 <button type="button" className="focus-sec-btn" onClick={() => onFlyTo(nextKey)}>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { getSiteConfig, pickText, resolveHdMedia } from "../data/portfolioData";
 
 const ANGLES_FRONT = [-46, -23, 0, 23, 46];
@@ -231,10 +231,10 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
                 {singleFlipped
                   ? zh
                     ? "↻ 翻回正面（EN）"
-                    : "↻ Flip to Front (EN)"
+                    : "↻ Flip to Front"
                   : zh
                     ? "↻ 翻至反面（中文）"
-                    : "↻ Flip to Back (ZH)"}
+                    : "↻ Flip to Back"}
               </button>
               <button type="button" className="focus-sec-btn" onClick={() => setFocusLeafIdx(null)}>
                 {zh ? "收归五叶大扇" : "Back to 5-Leaf Fan"}
@@ -248,10 +248,10 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
               {allFlipped
                 ? zh
                   ? "↻ 整扇翻回正面（英文 5 页）"
-                  : "↻ Flip Whole Fan to Front (EN)"
+                  : "↻ Flip Whole Fan to Front"
                 : zh
                   ? "↻ 整扇翻至反面（中文 5 页）"
-                  : "↻ Flip Whole Fan to Back (ZH)"}
+                  : "↻ Flip Whole Fan to Back"}
             </button>
           )}
         </div>
@@ -259,3 +259,4 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
     </div>
   );
 }
+
