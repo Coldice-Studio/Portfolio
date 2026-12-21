@@ -714,6 +714,43 @@ function SevenExhibits({
 
   const fanAngles = [-1.03, -0.515, 0, 0.515, 1.03];
 
+  // Snap Fan Bridge railing lanterns directly to the exact top vertices of hy-stone-bridge.glb so they NEVER float!
+  const bridgeRailAnchors = useMemo(() => {
+    const fallback = [
+      { x: -3.05, y: 4.55, z: 1.72 },
+      { x: 3.05, y: 4.55, z: 1.72 }
+    ];
+    if (!hyBridge || !hyBridge.geometry || !hyBridge.geometry.attributes.position) return fallback;
+    const pos = hyBridge.geometry.attributes.position;
+    const sx = 1.04, sy = 0.72, sz = 0.94;
+    const sampleAnchor = (targetX) => {
+      let bestY = -Infinity;
+      let sumZ = 0;
+      let cnt = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i) * sx;
+        const vy = pos.getY(i) * sy;
+        const vz = pos.getZ(i) * sz;
+        if (Math.abs(vx - targetX) < 0.38 && vz > 1.0) {
+          if (vy > bestY) bestY = vy;
+        }
+      }
+      if (!Number.isFinite(bestY)) return { x: targetX, y: 4.55, z: 1.72 };
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i) * sx;
+        const vy = pos.getY(i) * sy;
+        const vz = pos.getZ(i) * sz;
+        if (Math.abs(vx - targetX) < 0.38 && vz > 1.0 && vy >= bestY - 0.14) {
+          sumZ += vz;
+          cnt += 1;
+        }
+      }
+      const avgZ = cnt > 0 ? sumZ / cnt : 1.72;
+      return { x: targetX, y: bestY - 0.06, z: avgZ };
+    };
+    return [sampleAnchor(-3.05), sampleAnchor(3.05)];
+  }, [hyBridge]);
+
   // Chapter IV: 3 Tall Riverside Timber Banner Poles flying uniformly in the SAME wind direction (ZERO overlap!)
   // poster1: 0.548 (1.60x2.92m), poster2: 0.584 (1.80x3.08m), poster3: 0.707 (1.85x2.62m)
   const bannerPoles = [
@@ -1088,29 +1125,36 @@ function SevenExhibits({
           </group>
         </group>
 
-        {/* Twin suspended warm palace lanterns on slender bridge-parapet bronze lamp brackets flanking the 5-leaf fan */}
-        {[-3.15, 3.15].map((lx, i) => {
-          const armDir = lx < 0 ? 1 : -1;
+        {/* Twin compact bronze railing-mounted hanging palace lanterns snapped to exact stone railing vertices (ZERO float!) */}
+        {bridgeRailAnchors.map((pt, i) => {
+          const armDir = pt.x < 0 ? 1 : -1;
           return (
-            <group key={i} position={[lx, 4.55, 1.38]}>
-              <mesh position={[0, 1.28, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
-                <cylinderGeometry args={[0.042, 0.062, 2.56, 8]} />
+            <group key={i} position={[pt.x, pt.y, pt.z]}>
+              {/* Bronze clamp collar seated flush & embedded 6cm into the stone railing top */}
+              <mesh position={[0, -0.02, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                <cylinderGeometry args={[0.105, 0.12, 0.22, 8]} />
               </mesh>
-              <mesh position={[armDir * 0.34, 2.50, 0]} rotation={[0, 0, Math.PI * 0.5]} material={accentMats.bronze} raycast={NO_RAYCAST}>
-                <cylinderGeometry args={[0.026, 0.034, 0.70, 6]} />
+              {/* Compact vertical bronze stem rising cleanly from inside the collar */}
+              <mesh position={[0, 0.62, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                <cylinderGeometry args={[0.032, 0.044, 1.32, 8]} />
               </mesh>
-              <group position={[armDir * 0.60, 2.00, 0]}>
-                <mesh position={[0, 0.34, 0]} material={accentMats.darkTimber} raycast={NO_RAYCAST}>
-                  <cylinderGeometry args={[0.014, 0.014, 0.36, 6]} />
+              {/* Short horizontal bronze hanging arm */}
+              <mesh position={[armDir * 0.28, 1.24, 0]} rotation={[0, 0, Math.PI * 0.5]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                <cylinderGeometry args={[0.022, 0.028, 0.58, 6]} />
+              </mesh>
+              {/* Suspended warm hexagonal palace lantern hanging cleanly from the arm */}
+              <group position={[armDir * 0.50, 0.78, 0]}>
+                <mesh position={[0, 0.31, 0]} material={accentMats.darkTimber} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.014, 0.014, 0.34, 6]} />
                 </mesh>
-                <mesh position={[0, 0.18, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
-                  <coneGeometry args={[0.22, 0.12, 6]} />
+                <mesh position={[0, 0.17, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                  <coneGeometry args={[0.21, 0.11, 6]} />
                 </mesh>
                 <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
-                  <cylinderGeometry args={[0.16, 0.13, 0.32, 6]} />
+                  <cylinderGeometry args={[0.155, 0.125, 0.30, 6]} />
                 </mesh>
-                <mesh position={[0, -0.20, 0]} material={accentMats.crimson} raycast={NO_RAYCAST}>
-                  <cylinderGeometry args={[0.02, 0.04, 0.16, 6]} />
+                <mesh position={[0, -0.19, 0]} material={accentMats.crimson} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.018, 0.038, 0.15, 6]} />
                 </mesh>
                 <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
               </group>
