@@ -305,13 +305,21 @@ export default function App() {
     setScrollGone(true);
   }, []);
 
-  // v36: Instant non-blocking entry (no progress-bar gate); 3D scene streams in progressively!
+  // v43: Restore antique Xuan-paper Wupeng-boat loader on Handscroll while keeping v35-v42 weak-network & anti-empty-water fixes!
   const unrollIntoWorld = useCallback(() => {
     setMountWorld(true);
     if (scrollEntered) return;
+
+    if (webglSupported && !worldReadyRef.current) {
+      pendingEntranceRef.current = true;
+      setEnteringOnScroll(true);
+      playGuqinChime(392.0, 0.45);
+      return;
+    }
+
     pendingEntranceRef.current = false;
     enterWorldNow();
-  }, [scrollEntered, enterWorldNow]);
+  }, [scrollEntered, webglSupported, enterWorldNow]);
 
   const cancelScrollEnter = useCallback(() => {
     pendingEntranceRef.current = false;
