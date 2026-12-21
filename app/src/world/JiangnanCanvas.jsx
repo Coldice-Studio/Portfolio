@@ -467,11 +467,9 @@ function LoadProgressBridge({ allMounted, onLoadProgress, onReady }) {
   const { active, progress, loaded, total } = useProgress();
   const { gl, scene, camera } = useThree();
   const readyFiredRef = useRef(false);
-  const warmupStartedRef = useRef(false);
+  const compiledRef = useRef(false);
+  const paintedFramesRef = useRef(0);
   const maxPctRef = useRef(0);
-  const readyTimerRef = useRef(null);
-  const raf1Ref = useRef(null);
-  const raf2Ref = useRef(null);
   const onReadyRef = useRef(onReady);
   const onLoadProgressRef = useRef(onLoadProgress);
 
@@ -486,8 +484,8 @@ function LoadProgressBridge({ allMounted, onLoadProgress, onReady }) {
       total > 0
         ? Math.min(100, Math.max(0, Math.round((loaded / total) * 100)))
         : Math.min(100, Math.max(0, Math.round(progress)));
-    // Hold at <= 96% until all 3 Suspense scenes (including SuzhouVillage InstancedMeshes) are actually mounted!
-    const cappedPct = allMounted ? Math.max(97, rawPct) : Math.min(96, rawPct);
+    // Hold at <= 95% until all 3 Suspense worlds (TaihuHills + SevenExhibits + SuzhouVillage) are mounted
+    const cappedPct = allMounted && !active ? Math.max(96, Math.min(99, rawPct)) : Math.min(95, rawPct);
     if (cappedPct > maxPctRef.current) maxPctRef.current = cappedPct;
 
     if (onLoadProgressRef.current) {
@@ -498,44 +496,41 @@ function LoadProgressBridge({ allMounted, onLoadProgress, onReady }) {
         active: active || !allMounted
       });
     }
+  }, [active, progress, loaded, total, allMounted]);
 
-    if (allMounted && !active && !warmupStartedRef.current) {
-      warmupStartedRef.current = true;
-      // Frame 1: compile all shaders & render full scene off-curtain to upload all textures/buffers to GPU
-      raf1Ref.current = requestAnimationFrame(() => {
-        try {
-          gl.compile(scene, camera);
-          gl.render(scene, camera);
-        } catch (_) {}
-        if (onLoadProgressRef.current) {
-          maxPctRef.current = 99;
-          onLoadProgressRef.current({ progress: 99, loaded, total, active: false });
-        }
-        // Frame 2: second render pass guarantees GPU pipeline + InstancedMesh buffers are 100% painted
-        raf2Ref.current = requestAnimationFrame(() => {
-          try {
-            gl.render(scene, camera);
-          } catch (_) {}
-          maxPctRef.current = 100;
-          if (onLoadProgressRef.current) {
-            onLoadProgressRef.current({ progress: 100, loaded, total, active: false });
-          }
-          readyTimerRef.current = setTimeout(() => {
-            if (!readyFiredRef.current) {
-              readyFiredRef.current = true;
-              if (onReadyRef.current) onReadyRef.current();
-            }
-          }, 220);
-        });
-      });
+  // Count 4 REAL WebGL rendered frames AFTER all 3 Suspense worlds mount and loading finishes!
+  // This guarantees scene.updateMatrixWorld, gl.compile, InstancedMesh buffers, and all textures are 100% painted on GPU before unrolling.
+  useFrame(() => {
+    if (readyFiredRef.current || !allMounted || active) return;
+
+    if (!compiledRef.current) {
+      compiledRef.current = true;
+      try {
+        scene.updateMatrixWorld(true);
+        gl.compile(scene, camera);
+      } catch (_) {}
+      return;
     }
-  }, [active, progress, loaded, total, allMounted, gl, scene, camera]);
 
-  // Safety fallback (15s) + unmount cleanup
+    paintedFramesRef.current += 1;
+    if (paintedFramesRef.current >= 4) {
+      readyFiredRef.current = true;
+      maxPctRef.current = 100;
+      if (onLoadProgressRef.current) {
+        onLoadProgressRef.current({ progress: 100, loaded, total, active: false });
+      }
+      if (onReadyRef.current) {
+        onReadyRef.current();
+      }
+    }
+  });
+
+  // Generous 45s safety fallback for very slow mobile / GitHub Pages connections so we never cut short prematurely
   useEffect(() => {
     const tSafe = setTimeout(() => {
       if (!readyFiredRef.current) {
         try {
+          scene.updateMatrixWorld(true);
           gl.compile(scene, camera);
           gl.render(scene, camera);
         } catch (_) {}
@@ -545,16 +540,8 @@ function LoadProgressBridge({ allMounted, onLoadProgress, onReady }) {
         }
         if (onReadyRef.current) onReadyRef.current();
       }
-    }, 15000);
-    return () => {
-      clearTimeout(tSafe);
-      if (raf1Ref.current) cancelAnimationFrame(raf1Ref.current);
-      if (raf2Ref.current) cancelAnimationFrame(raf2Ref.current);
-      if (readyTimerRef.current) {
-        clearTimeout(readyTimerRef.current);
-        readyTimerRef.current = null;
-      }
-    };
+    }, 45000);
+    return () => clearTimeout(tSafe);
   }, [gl, scene, camera]);
 
   return null;
@@ -632,7 +619,7 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
         gl.toneMappingExposure = 0.96;
         gl.outputColorSpace = THREE.SRGBColorSpace;
         // Let the custom fog-disabled Sky Dome render the sole sky background (no flat color override!)
-        scene.background = null;
+        scene.background = new THREE.Color("#c8d4d8");
         scene.fog = new THREE.FogExp2("#9fb2ba", 0.00095);
       }}
     >

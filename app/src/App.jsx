@@ -30,19 +30,39 @@ function detectWebGLSupport() {
  * Every single work (5-leaf fan, Intel monitor, LinkedIn feed, posters, videos, HUALAN web demo)
  * remains 100% accessible!
  */
-function FallbackGallery2D({ lang, onOpenWork }) {
+function FallbackGallery2D({ lang, isRuntimeError = false, onRetry3D, onReopenHandscroll, onOpenWork }) {
   const zh = lang === "zh";
   return (
     <div className="fallback-2d-gallery" role="region" aria-label={zh ? "江南七折作品画廊" : "Portfolio Gallery"}>
       <div className="fallback-2d-inner">
         <div className="fallback-2d-header">
-          <span className="fallback-2d-badge">{zh ? "宣纸典藏模式 · 2D 兼容视图" : "XUAN PAPER 2D ARCHIVE MODE"}</span>
+          <span className="fallback-2d-badge">
+            {isRuntimeError
+              ? zh ? "宣纸典藏模式 · 轻量化视图" : "XUAN PAPER LIGHTWEIGHT VIEW"
+              : zh ? "宣纸典藏模式 · 2D 兼容视图" : "XUAN PAPER 2D ARCHIVE MODE"}
+          </span>
           <h2>{zh ? "烟雨江南 · 七折作品集" : "Misty Jiangnan · 7 Selected Works"}</h2>
           <p>
-            {zh
-              ? "当前设备未启用 3D WebGL 渲染，已为您切换至轻量化宣纸长卷视图，点击任意一折即可完整赏阅交互作品。"
-              : "WebGL 3D rendering is unavailable on this device. Enjoy the full interactive portfolio in lightweight Xuan-paper view."}
+            {isRuntimeError
+              ? zh
+                ? "当前网络或移动端显存波动，3D 水乡模型暂未加载完成，已为您自动切换至轻量化宣纸长卷视图，点击任意一折即可完整赏阅作品。"
+                : "3D scene loading was interrupted by network or mobile GPU memory limits. Browse all 7 interactive works below or retry 3D."
+              : zh
+                ? "当前设备未启用 3D WebGL 渲染，已为您切换至轻量化宣纸长卷视图，点击任意一折即可完整赏阅交互作品。"
+                : "WebGL 3D rendering is unavailable on this device. Enjoy the full interactive portfolio in lightweight Xuan-paper view."}
           </p>
+          <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 12 }}>
+            {isRuntimeError && onRetry3D && (
+              <button type="button" className="focus-cta" onClick={onRetry3D}>
+                {zh ? "重试加载 3D 江南 ↻" : "Retry 3D World ↻"}
+              </button>
+            )}
+            {onReopenHandscroll && (
+              <button type="button" className="focus-sec-btn" onClick={onReopenHandscroll}>
+                {zh ? "↺ 返回履历手卷" : "↺ Back to Resume"}
+              </button>
+            )}
+          </div>
         </div>
         <div className="fallback-2d-grid">
           {ARTIFACT_ORDER.map((key, idx) => {
@@ -129,6 +149,8 @@ export default function App() {
   const [quality, setQuality] = useState(() => detectDefaultQuality());
   const [mountWorld, setMountWorld] = useState(false);
   const [worldReady, setWorldReady] = useState(() => !detectWebGLSupport());
+  const [worldError, setWorldError] = useState(false);
+  const [worldRetryKey, setWorldRetryKey] = useState(0);
   const [loadInfo, setLoadInfo] = useState(() => ({
     progress: detectWebGLSupport() ? 0 : 100,
     loaded: 0,
@@ -425,8 +447,25 @@ export default function App() {
     [currentWaypoint, handleOpenWork, handleFlyTo]
   );
 
-  const isPaused = !scrollEntered || fanOpen || !!activeSheetKey;
-  const fallbackEl = <FallbackGallery2D lang={lang} onOpenWork={handleOpenWork} />;
+  // Keep WebGL active while !worldReady so real GPU frames & shaders finish behind the scroll; pause once ready if still reading resume
+  const isPaused = scrollEntered ? (fanOpen || !!activeSheetKey) : worldReady;
+  const handleRetry3D = useCallback(() => {
+    setWorldError(false);
+    worldReadyRef.current = false;
+    setWorldReady(false);
+    setLoadInfo({ progress: 0, loaded: 0, total: 0 });
+    setWorldRetryKey((k) => k + 1);
+  }, []);
+
+  const fallbackEl = (
+    <FallbackGallery2D
+      lang={lang}
+      isRuntimeError={worldError && webglSupported}
+      onRetry3D={handleRetry3D}
+      onReopenHandscroll={reopenHandscroll}
+      onOpenWork={handleOpenWork}
+    />
+  );
 
   return (
     <>
@@ -436,10 +475,12 @@ export default function App() {
         ) : (
           mountWorld && (
             <WorldErrorBoundary
+              key={worldRetryKey}
               fallback={fallbackEl}
               onError={() => {
                 worldReadyRef.current = true;
                 setWorldReady(true);
+                setWorldError(true);
                 setEnteringOnScroll(false);
               }}
             >
@@ -493,7 +534,7 @@ export default function App() {
       </div>
 
       <WorldHud
-        active={scrollEntered}
+        active={scrollEntered && webglSupported && !worldError}
         lang={lang}
         onSetLang={setLang}
         quality={quality}

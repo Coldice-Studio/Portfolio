@@ -285,7 +285,7 @@ export default function HandscrollStage({
                       </div>
                       <div
                         className="hs-antique-boat"
-                        style={{ left: `${Math.max(4, Math.min(98, loadProgress))}%` }}
+                        style={{ left: `${Math.max(10, Math.min(92, loadProgress))}%` }}
                         aria-hidden="true"
                       >
                         <svg viewBox="0 0 46 24" className="hs-antique-boat__svg">

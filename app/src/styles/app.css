@@ -1369,7 +1369,7 @@ body.ink-body,
   top: -19px;
   width: 44px;
   height: 23px;
-  transform: translateX(-68%);
+  transform: translateX(-50%);
   transition: left 220ms ease-out;
   pointer-events: none;
   filter: drop-shadow(0 2px 3px rgba(38, 32, 24, 0.16));
@@ -1541,5 +1541,219 @@ body.ink-body,
     opacity: 0 !important;
     transform: translate(-50%, 16px) !important;
     pointer-events: none !important;
+  }
+}
+
+/* ==========================================================================
+   MOBILE HANDSCROLL & ANTIQUE PROGRESS BAR TYPOGRAPHY / LAYOUT (< 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .scroll-curtain {
+    padding: 12px 6px !important;
+  }
+  .h-scroll-object {
+    width: 98vw !important;
+    height: min(88dvh, 760px) !important;
+    max-height: 90dvh !important;
+  }
+  .h-scroll-rod {
+    width: 14px !important;
+    border-radius: 8px !important;
+  }
+  .h-scroll-rod::before,
+  .h-scroll-rod::after {
+    width: 76% !important;
+    height: 15px !important;
+    border-radius: 3px !important;
+  }
+  .h-scroll-rod::before { top: -13px !important; }
+  .h-scroll-rod::after  { bottom: -13px !important; }
+
+  .h-scroll-silk {
+    padding: 8px 9px !important;
+    margin: 2px -3px !important;
+  }
+  .h-scroll-heart {
+    padding: 12px 12px !important;
+    gap: 8px !important;
+  }
+
+  /* Compact, crisp mobile Handscroll header */
+  .hs-head {
+    gap: 8px !important;
+    padding-bottom: 8px !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+  }
+  .hs-identity {
+    gap: 9px !important;
+    min-width: 0;
+  }
+  .hs-seal {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 14px !important;
+    margin-top: 2px;
+  }
+  .hs-title {
+    font-size: 15.5px !important;
+    letter-spacing: 0.04em !important;
+    line-height: 1.25 !important;
+  }
+  .hs-sub {
+    font-size: 11px !important;
+    line-height: 1.38 !important;
+    letter-spacing: 0.01em !important;
+    margin-top: 3px !important;
+  }
+  .hs-head-right {
+    flex-shrink: 0;
+    gap: 6px !important;
+  }
+  /* Hide duplicate top-right "展卷入画" on mobile — bottom full-width CTA is cleaner */
+  .hs-head-right > .ink-pill {
+    display: none !important;
+  }
+
+  /* Resume body spacing on narrow screens */
+  .h-scroll-heart .exp-shell {
+    padding: 8px !important;
+    gap: 8px !important;
+  }
+  .h-scroll-heart .exp-tab {
+    padding: 8px 10px !important;
+  }
+  .h-scroll-heart .exp-detail {
+    padding: 12px 12px !important;
+  }
+  .exp-detail__title {
+    font-size: 15px !important;
+  }
+  .exp-bullets li {
+    font-size: 12.5px !important;
+    line-height: 1.55 !important;
+  }
+
+  /* Clean mobile footer: compact contact row + full-width primary CTA */
+  .hs-foot {
+    gap: 8px !important;
+    padding-top: 8px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .hs-contacts {
+    gap: 6px !important;
+    justify-content: center;
+  }
+  .hs-contacts .ink-pill {
+    font-size: 11px !important;
+    padding: 4px 9px !important;
+  }
+  .hs-open-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 10px 16px !important;
+    font-size: 13.5px !important;
+    letter-spacing: 0.08em !important;
+  }
+
+  /* Refined mobile Antique Xuan-Paper Progress Bar */
+  .hs-antique-loader {
+    padding: 18px 14px !important;
+  }
+  .hs-antique-frame {
+    inset: 8px !important;
+  }
+  .hs-antique-body {
+    width: 92% !important;
+  }
+  .hs-antique-seal {
+    width: 38px !important;
+    height: 38px !important;
+    font-size: 18px !important;
+  }
+  .hs-antique-title {
+    margin-top: 12px !important;
+    font-size: 15.5px !important;
+    letter-spacing: 0.16em !important;
+    text-indent: 0.16em !important;
+    white-space: nowrap !important;
+  }
+  .hs-antique-sub {
+    margin-top: 6px !important;
+    font-size: 11.5px !important;
+    letter-spacing: 0.06em !important;
+  }
+  .hs-antique-bar-row {
+    margin-top: 32px !important;
+    gap: 6px !important;
+  }
+  .hs-antique-finial {
+    width: 5px !important;
+    height: 14px !important;
+  }
+  .hs-antique-track {
+    height: 8px !important;
+  }
+  .hs-antique-boat {
+    width: 36px !important;
+    height: 19px !important;
+    top: -16px !important;
+  }
+  .hs-antique-meta--center {
+    margin-top: 11px !important;
+  }
+  .hs-antique-meta--center .hs-antique-pct {
+    font-size: 14.5px !important;
+    letter-spacing: 0.12em !important;
+    text-indent: 0.12em !important;
+  }
+  .hs-antique-back {
+    margin-top: 20px !important;
+    padding: 5px 14px !important;
+    font-size: 11.5px !important;
+  }
+}
+
+/* Mobile horizontal company pill switcher inside Handscroll so job bullets are visible immediately */
+@media (max-width: 768px) {
+  .h-scroll-heart .exp-shell {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .h-scroll-heart .exp-tabs {
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+    padding-bottom: 2px;
+  }
+  .h-scroll-heart .exp-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .h-scroll-heart .exp-tab {
+    flex: 0 0 auto !important;
+    padding: 6px 10px !important;
+    gap: 7px !important;
+    border-radius: 10px !important;
+  }
+  .h-scroll-heart .exp-tab__logo {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .h-scroll-heart .exp-tab__role {
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+  .h-scroll-heart .exp-tab__org,
+  .h-scroll-heart .exp-tab__period {
+    display: none !important;
+  }
+  .h-scroll-heart .exp-detail {
+    flex: 1 !important;
+    min-height: 0;
+    overflow-y: auto !important;
   }
 }
