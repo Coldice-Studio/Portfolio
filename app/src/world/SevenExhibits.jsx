@@ -1217,7 +1217,3 @@ function SevenExhibits({
 
 export default React.memo(SevenExhibits);
 
-useGLTF.preload("assets/models/hy-stone-bridge.glb?v=warm3", DRACO_PATH);
-useGLTF.preload("assets/models/hy-exhibit-pavilion.glb?v=warm3", DRACO_PATH);
-useGLTF.preload("assets/models/hy-opera-stage.glb?v=warm3", DRACO_PATH);
-useGLTF.preload("assets/models/hy-corridor-bridge.glb", DRACO_PATH);

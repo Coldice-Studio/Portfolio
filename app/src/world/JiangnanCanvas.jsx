@@ -475,17 +475,19 @@ function MountSignal({ onMounted }) {
  * Crash-proof progress bridge using THREE.DefaultLoadingManager directly (no drei useProgress/Zustand
  * inside Canvas, no manual gl.render calls). Throttled to 120ms so mobile never stutters.
  */
-function LoadProgressBridge({ allMounted, onLoadProgress, onReady }) {
+function LoadProgressBridge({ allMounted, coreFailed, onLoadProgress, onReady, onLoadIssue }) {
   const readyFiredRef = useRef(false);
   const maxPctRef = useRef(0);
   const lastEmitRef = useRef(0);
   const onReadyRef = useRef(onReady);
   const onLoadProgressRef = useRef(onLoadProgress);
+  const onLoadIssueRef = useRef(onLoadIssue);
 
   useEffect(() => {
     onReadyRef.current = onReady;
     onLoadProgressRef.current = onLoadProgress;
-  }, [onReady, onLoadProgress]);
+    onLoadIssueRef.current = onLoadIssue;
+  }, [onReady, onLoadProgress, onLoadIssue]);
 
   useEffect(() => {
     const mgr = THREE.DefaultLoadingManager;
@@ -553,19 +555,22 @@ function LoadProgressBridge({ allMounted, onLoadProgress, onReady }) {
     return () => clearTimeout(tid);
   }, [allMounted]);
 
-  // Safety fallback (35s)
+  // Notify UI if core scene parts failed to fetch (never falsely open empty water at 100%)
   useEffect(() => {
-    const tSafe = setTimeout(() => {
-      if (!readyFiredRef.current) {
-        readyFiredRef.current = true;
-        if (onLoadProgressRef.current) {
-          onLoadProgressRef.current({ progress: 100, loaded: 1, total: 1, active: false });
-        }
-        if (onReadyRef.current) onReadyRef.current();
+    if (coreFailed && !readyFiredRef.current) {
+      if (onLoadIssueRef.current) onLoadIssueRef.current("failed");
+    }
+  }, [coreFailed]);
+
+  // Slow-network notice (32s): keep loading in background instead of dumping user into empty water
+  useEffect(() => {
+    const tSlow = setTimeout(() => {
+      if (!readyFiredRef.current && !coreFailed) {
+        if (onLoadIssueRef.current) onLoadIssueRef.current("slow");
       }
-    }, 35000);
-    return () => clearTimeout(tSafe);
-  }, []);
+    }, 32000);
+    return () => clearTimeout(tSlow);
+  }, [coreFailed]);
 
   return null;
 }
@@ -589,6 +594,7 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
     bridgeFanFlipped,
     onReady,
     onLoadProgress,
+    onLoadIssue,
     onWaypointChange,
     onCruiseChange,
     onOverviewChange,
@@ -601,15 +607,37 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
   const ctrlRef = useRef(null);
   const downgradedRef = useRef(false);
   const [dprFactor, setDprFactor] = useState(1.0);
-  const [mountedParts, setMountedParts] = useState({
-    hills: false,
-    exhibits: false,
-    village: false
+  const [partStatus, setPartStatus] = useState({
+    hills: "loading",
+    exhibits: "loading",
+    village: "loading"
   });
-  const markHillsMounted = useMemo(() => () => setMountedParts((p) => (p.hills ? p : { ...p, hills: true })), []);
-  const markExhibitsMounted = useMemo(() => () => setMountedParts((p) => (p.exhibits ? p : { ...p, exhibits: true })), []);
-  const markVillageMounted = useMemo(() => () => setMountedParts((p) => (p.village ? p : { ...p, village: true })), []);
-  const allMounted = mountedParts.hills && mountedParts.exhibits && mountedParts.village;
+  const [villageActive, setVillageActive] = useState(false);
+
+  const markHillsMounted = useMemo(() => () => setPartStatus((p) => (p.hills === "mounted" ? p : { ...p, hills: "mounted" })), []);
+  const markExhibitsMounted = useMemo(() => () => setPartStatus((p) => (p.exhibits === "mounted" ? p : { ...p, exhibits: "mounted" })), []);
+  const markVillageMounted = useMemo(() => () => setPartStatus((p) => (p.village === "mounted" ? p : { ...p, village: "mounted" })), []);
+
+  const markHillsFailed = useMemo(() => () => setPartStatus((p) => (p.hills === "failed" ? p : { ...p, hills: "failed" })), []);
+  const markExhibitsFailed = useMemo(() => () => setPartStatus((p) => (p.exhibits === "failed" ? p : { ...p, exhibits: "failed" })), []);
+  const markVillageFailed = useMemo(() => () => setPartStatus((p) => (p.village === "failed" ? p : { ...p, village: "failed" })), []);
+
+  // Gentle 2-wave mounting: let TaihuHills + SevenExhibits finish first (or wait 2.2s) before fetching 17 SuzhouVillage GLBs
+  useEffect(() => {
+    if (villageActive) return undefined;
+    if (partStatus.hills !== "loading" || partStatus.exhibits !== "loading") {
+      setVillageActive(true);
+      return undefined;
+    }
+    const tid = setTimeout(() => setVillageActive(true), 2200);
+    return () => clearTimeout(tid);
+  }, [villageActive, partStatus.hills, partStatus.exhibits]);
+
+  const coreFailed = partStatus.hills === "failed" || partStatus.exhibits === "failed";
+  const allMounted =
+    partStatus.hills === "mounted" &&
+    partStatus.exhibits === "mounted" &&
+    partStatus.village !== "loading";
 
   useImperativeHandle(ref, () => ({
     playEntrance: () => ctrlRef.current && ctrlRef.current.playEntrance(),
@@ -694,13 +722,13 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
           1) Sky + 360° Mountains + 3-Layer Ground render instantly (<200ms)
           2) Interactive 7 Exhibits stream in immediately next
           3) Dense 10-archetype Suzhou Village renders without blocking sky/water/exhibits! */}
-      <PartErrorBoundary name="TaihuHills" onFail={markHillsMounted}>
+      <PartErrorBoundary name="TaihuHills" onFail={markHillsFailed}>
         <Suspense fallback={null}>
           <TaihuHills quality={quality} />
           <MountSignal onMounted={markHillsMounted} />
         </Suspense>
       </PartErrorBoundary>
-      <PartErrorBoundary name="SevenExhibits" onFail={markExhibitsMounted}>
+      <PartErrorBoundary name="SevenExhibits" onFail={markExhibitsFailed}>
         <Suspense fallback={null}>
           <SevenExhibits
             bridgeFanFlipped={bridgeFanFlipped}
@@ -710,13 +738,21 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
           <MountSignal onMounted={markExhibitsMounted} />
         </Suspense>
       </PartErrorBoundary>
-      <PartErrorBoundary name="SuzhouVillage" onFail={markVillageMounted}>
-        <Suspense fallback={null}>
-          <SuzhouVillage quality={quality} />
-          <MountSignal onMounted={markVillageMounted} />
-        </Suspense>
-      </PartErrorBoundary>
-      <LoadProgressBridge allMounted={allMounted} onLoadProgress={onLoadProgress} onReady={onReady} />
+      {villageActive && (
+        <PartErrorBoundary name="SuzhouVillage" onFail={markVillageFailed}>
+          <Suspense fallback={null}>
+            <SuzhouVillage quality={quality} />
+            <MountSignal onMounted={markVillageMounted} />
+          </Suspense>
+        </PartErrorBoundary>
+      )}
+      <LoadProgressBridge
+        allMounted={allMounted}
+        coreFailed={coreFailed}
+        onLoadProgress={onLoadProgress}
+        onReady={onReady}
+        onLoadIssue={onLoadIssue}
+      />
     </Canvas>
   );
 });

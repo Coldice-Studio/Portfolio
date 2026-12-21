@@ -157,6 +157,7 @@ export default function App() {
   const [worldError, setWorldError] = useState(false);
   const [worldErrorDetail, setWorldErrorDetail] = useState("");
   const [worldRetryKey, setWorldRetryKey] = useState(0);
+  const [loadIssue, setLoadIssue] = useState(null);
   const [loadInfo, setLoadInfo] = useState(() => ({
     progress: detectWebGLSupport() ? 0 : 100,
     loaded: 0,
@@ -249,26 +250,49 @@ export default function App() {
   const handleWorldReady = useCallback(() => {
     worldReadyRef.current = true;
     setWorldReady(true);
+    setLoadIssue(null);
     if (pendingEntranceRef.current) {
       pendingEntranceRef.current = false;
       enterWorldNow();
     }
   }, [enterWorldNow]);
 
+  const handleLoadIssue = useCallback((issue) => {
+    if (worldReadyRef.current) return;
+    setLoadIssue((prev) => (prev === "failed" ? prev : issue));
+  }, []);
+
+  const handleReload3D = useCallback(() => {
+    try {
+      window.location.reload();
+    } catch (_) {
+      setLoadIssue(null);
+      setWorldError(false);
+      worldReadyRef.current = false;
+      setWorldReady(false);
+      setLoadInfo({ progress: 0, loaded: 0, total: 0 });
+      setWorldRetryKey((k) => k + 1);
+    }
+  }, []);
+
+  const handleSwitch2D = useCallback(() => {
+    pendingEntranceRef.current = false;
+    worldReadyRef.current = true;
+    setLoadIssue(null);
+    setWorldError(true);
+    setWorldReady(true);
+    setEnteringOnScroll(false);
+    setScrollEntered(true);
+    setScrollGone(true);
+  }, []);
+
+  // v36: Instant non-blocking entry (no progress-bar gate); 3D scene streams in progressively!
   const unrollIntoWorld = useCallback(() => {
     setMountWorld(true);
     if (scrollEntered) return;
-
-    if (webglSupported && !worldReadyRef.current) {
-      pendingEntranceRef.current = true;
-      setEnteringOnScroll(true);
-      playGuqinChime(392.0, 0.45);
-      return;
-    }
-
     pendingEntranceRef.current = false;
     enterWorldNow();
-  }, [scrollEntered, webglSupported, enterWorldNow]);
+  }, [scrollEntered, enterWorldNow]);
 
   const cancelScrollEnter = useCallback(() => {
     pendingEntranceRef.current = false;
@@ -455,6 +479,7 @@ export default function App() {
 
   const isPaused = !scrollEntered || fanOpen || !!activeSheetKey;
   const handleRetry3D = useCallback(() => {
+    setLoadIssue(null);
     setWorldError(false);
     worldReadyRef.current = false;
     setWorldReady(false);
@@ -500,6 +525,7 @@ export default function App() {
                   bridgeFanFlipped={bridgeFanFlipped}
                   onReady={handleWorldReady}
                   onLoadProgress={setLoadInfo}
+                  onLoadIssue={handleLoadIssue}
                   onWaypointChange={setCurrentWaypoint}
                   onCruiseChange={setCruiseActive}
                   onOverviewChange={setOverviewActive}
@@ -523,6 +549,9 @@ export default function App() {
         worldReady={worldReady}
         loadProgress={loadInfo.progress}
         loadCounts={{ loaded: loadInfo.loaded, total: loadInfo.total }}
+        loadIssue={loadIssue}
+        onReload3D={handleReload3D}
+        onSwitch2D={handleSwitch2D}
         onUnroll={unrollIntoWorld}
         onCancelEnter={cancelScrollEnter}
         onCopyEmail={handleCopyEmail}
@@ -576,6 +605,22 @@ export default function App() {
         lang={lang}
         onClose={handleCloseModals}
       />
+
+      {scrollEntered && webglSupported && !worldError && loadIssue === "failed" && (
+        <div className="world-net-banner" role="alert">
+          <span>
+            {lang === "zh"
+              ? "直连网络波动，部分 3D 模型下载中断"
+              : "Network interrupted some 3D assets"}
+          </span>
+          <button type="button" className="world-net-banner__btn is-primary" onClick={handleReload3D}>
+            {lang === "zh" ? "重新加载 ↻" : "Reload ↻"}
+          </button>
+          <button type="button" className="world-net-banner__btn" onClick={handleSwitch2D}>
+            {lang === "zh" ? "2D 宣纸版" : "2D View"}
+          </button>
+        </div>
+      )}
 
       <div className={`global-toast ${toastMsg ? "is-visible" : ""}`} aria-live="polite">
         {toastMsg}

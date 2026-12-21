@@ -3598,20 +3598,3 @@ export default function SuzhouVillage({ quality }) {
   );
 }
 
-useGLTF.preload("assets/models/hy-house-waterfront.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-house-corner-L.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-house-courtyard.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-library-tower.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-corridor-pavilion.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-paifang-pavilion.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-wupeng-boat.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-zz-rowhouse.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-zz-skywell.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-zz-gable.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-zz-shop.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-old-cottage.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-old-twojin.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-annex-cottage.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-annex-leanto.glb", DRACO_PATH);
-useGLTF.preload("assets/models/hy-old-wall.glb", DRACO_PATH);
-useGLTF.preload("assets/models/suzhou-scenic-rocks.glb", DRACO_PATH);

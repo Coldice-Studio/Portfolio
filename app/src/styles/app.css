@@ -1883,3 +1883,76 @@ body.ink-body,
     font-size: 12.5px !important;
   }
 }
+
+/* v35: Network-resilient retry & 2D fallback actions inside antique loader */
+.hs-antique-actions {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.hs-antique-action {
+  padding: 7px 16px;
+  border-radius: 2px;
+  border: 1px solid rgba(92, 78, 56, 0.42);
+  background: rgba(250, 247, 238, 0.9);
+  color: #2b2721;
+  font-family: var(--font-serif-cn);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.hs-antique-action:hover {
+  background: #ffffff;
+  border-color: rgba(68, 58, 44, 0.72);
+}
+.hs-antique-action--primary {
+  background: #a62c24;
+  border-color: #8f221b;
+  color: #faf6eb;
+}
+.hs-antique-action--primary:hover {
+  background: #8f221b;
+  border-color: #741a14;
+  color: #ffffff;
+}
+
+/* v36: Subtle non-blocking floating banner if direct network drops core 3D assets */
+.world-net-banner {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(246, 242, 232, 0.94);
+  border: 1px solid rgba(126, 112, 88, 0.34);
+  box-shadow: 0 8px 24px rgba(24, 22, 18, 0.14);
+  color: #2b2721;
+  font-family: var(--font-serif-cn);
+  font-size: 12px;
+  backdrop-filter: blur(8px);
+}
+.world-net-banner__btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(110, 96, 74, 0.35);
+  background: rgba(255, 253, 247, 0.9);
+  color: #2b2721;
+  font-family: var(--font-serif-cn);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.world-net-banner__btn.is-primary {
+  background: #a62c24;
+  border-color: #8f221b;
+  color: #faf6eb;
+}

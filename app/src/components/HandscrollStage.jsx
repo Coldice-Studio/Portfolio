@@ -16,6 +16,9 @@ export default function HandscrollStage({
   worldReady,
   loadProgress = 0,
   loadCounts = { loaded: 0, total: 0 },
+  loadIssue = null,
+  onReload3D,
+  onSwitch2D,
   onUnroll,
   onCancelEnter,
   onCopyEmail
@@ -265,7 +268,17 @@ export default function HandscrollStage({
                     {zh ? "烟雨江南 · 展卷入画" : "MISTY JIANGNAN · UNROLLING"}
                   </div>
                   <div className="hs-antique-sub">
-                    {zh ? "墨色晕染中，静候水乡徐徐展开" : "Ink washing onto Xuan paper…"}
+                    {loadIssue === "failed"
+                      ? zh
+                        ? "直连网络波动，部分 3D 模型下载中断（刷新将复用已缓存资源）"
+                        : "Network interrupted some 3D assets (reload reuses cached files)"
+                      : loadIssue === "slow"
+                        ? zh
+                          ? "当前直连较慢，仍在拉取水乡模型，可继续稍候或先看 2D 宣纸版"
+                          : "Direct connection is slow — still loading 3D, or switch to 2D"
+                        : zh
+                          ? "墨色晕染中，静候水乡徐徐展开"
+                          : "Ink washing onto Xuan paper…"}
                   </div>
 
                   <div className="hs-antique-bar-row">
@@ -313,6 +326,29 @@ export default function HandscrollStage({
                   <div className="hs-antique-meta hs-antique-meta--center">
                     <span className="hs-antique-pct">{loadProgress}%</span>
                   </div>
+
+                  {loadIssue && (
+                    <div className="hs-antique-actions">
+                      {onReload3D && (
+                        <button
+                          type="button"
+                          className="hs-antique-action hs-antique-action--primary"
+                          onClick={onReload3D}
+                        >
+                          {zh ? "重新加载 3D ↻" : "Reload 3D ↻"}
+                        </button>
+                      )}
+                      {onSwitch2D && (
+                        <button
+                          type="button"
+                          className="hs-antique-action"
+                          onClick={onSwitch2D}
+                        >
+                          {zh ? "浏览 2D 宣纸版" : "Open 2D Gallery"}
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   {onCancelEnter && (
                     <button
