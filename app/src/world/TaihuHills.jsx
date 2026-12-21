@@ -1332,16 +1332,16 @@ export default function TaihuHills({ quality }) {
           float edgeNoise = (rFbm(vRoadWorldPos.xz * 0.14) - 0.5) * 4.6;
           float clumpNoise = rFbm(vRoadWorldPos.xz * 0.42 + vec2(5.4, 2.9));
 
-          // Align cobble/grass meadow cleanly just outside the 50m dense REAL Hunyuan 3D ancient town!
-          float cobbleNear  = smoothstep(52.0, 62.0, vRoadWorldPos.z + edgeNoise * 1.15);
-          float cobbleLat   = smoothstep(45.0, 53.0, vBankDist + edgeNoise);
-          float cobbleFar   = 1.0 - smoothstep(-80.0, -68.0, vRoadWorldPos.z + edgeNoise);
+          // 3-stage ground hierarchy: Building Bluestone -> Big-Tree Grass Belt -> Rice Paddies & Fish Ponds
+          float cobbleNear  = smoothstep(48.0, 56.0, vRoadWorldPos.z + edgeNoise * 1.15);
+          float cobbleLat   = smoothstep(38.0, 46.0, vBankDist + edgeNoise);
+          float cobbleFar   = 1.0 - smoothstep(-76.0, -66.0, vRoadWorldPos.z + edgeNoise);
           float cobbleRiver = (1.0 - smoothstep(0.15, 1.35, vBankDist + (clumpNoise - 0.5) * 0.7)) * 0.62;
           float cobbleZone  = clamp(max(max(cobbleNear, cobbleLat), max(cobbleFar, cobbleRiver)), 0.0, 1.0);
 
-          float grassLat  = smoothstep(51.0, 61.0, vBankDist + edgeNoise);
-          float grassFar  = 1.0 - smoothstep(-86.0, -74.0, vRoadWorldPos.z + edgeNoise);
-          float grassNear = smoothstep(58.0, 70.0, vRoadWorldPos.z + edgeNoise * 1.25);
+          float grassLat  = smoothstep(43.0, 53.0, vBankDist + edgeNoise);
+          float grassFar  = 1.0 - smoothstep(-84.0, -72.0, vRoadWorldPos.z + edgeNoise);
+          float grassNear = smoothstep(54.0, 64.0, vRoadWorldPos.z + edgeNoise * 1.25);
           float grassZone = clamp(max(grassLat, max(grassFar, grassNear)), 0.0, 1.0);
 
           // Sample Layer 2 (broken river cobbles & moss) and Layer 3 (pure wild grass) with Stochastic Tiling
@@ -1363,10 +1363,10 @@ export default function TaihuHills({ quality }) {
           float meadowPatch = rFbm(vRoadWorldPos.xz * 0.085 + vec2(12.6, 8.9));
           float meadowTuft = rNoise(vRoadWorldPos.xz * 0.34 + vec2(2.1, 6.4));
           // Rain-damp Jiangnan wet moss-olive & paddy grey-green palette (eliminates bright SimCity green lawn!)
-          vec3 gDeep = vec3(0.048, 0.068, 0.048);
-          vec3 gLush = vec3(0.074, 0.098, 0.066);
-          vec3 gSun  = vec3(0.098, 0.118, 0.080);
-          vec3 gDry  = vec3(0.112, 0.116, 0.088);
+          vec3 gDeep = vec3(0.060, 0.088, 0.058);
+          vec3 gLush = vec3(0.092, 0.126, 0.082);
+          vec3 gSun  = vec3(0.118, 0.148, 0.096);
+          vec3 gDry  = vec3(0.128, 0.136, 0.100);
           vec3 meadowCol = mix(gDeep, gLush, smoothstep(0.22, 0.72, meadowSwale));
           meadowCol = mix(meadowCol, gSun, smoothstep(0.42, 0.86, meadowPatch * 0.65 + macroLum * 0.35) * 0.78);
           meadowCol = mix(meadowCol, gDry, smoothstep(0.68, 0.92, meadowPatch * 0.6 + (1.0 - macroWet) * 0.4) * 0.22);
@@ -1404,11 +1404,11 @@ export default function TaihuHills({ quality }) {
           //   Ring 3 (d = 122..210m): Outer-ring earthen fish ponds reflecting overcast sky (外围鱼塘)
           float zoneJitter = (rFbm(vRoadWorldPos.xz * 0.012 + vec2(2.7, 5.1)) - 0.5) * 12.0;
           float dZoned = vBankDist + zoneJitter;
-          // Extend lush Jiangnan rice paddies cleanly right up to the outer town perimeter (lateral + north/south open flatland!)
-          float lateralPaddy = smoothstep(38.0, 52.0, dZoned);
-          float northSouthPaddy = max(smoothstep(54.0, 68.0, vRoadWorldPos.z + zoneJitter * 0.5), smoothstep(-84.0, -98.0, vRoadWorldPos.z + zoneJitter * 0.5));
+          // Preserve a 20m+ Big-Tree Grass Belt (43..68m) before transitioning organically into Rice Paddies -> Fish Ponds!
+          float lateralPaddy = smoothstep(66.0, 82.0, dZoned);
+          float northSouthPaddy = max(smoothstep(74.0, 90.0, vRoadWorldPos.z + zoneJitter * 0.5), smoothstep(-96.0, -112.0, vRoadWorldPos.z + zoneJitter * 0.5));
           float outerRuralMask = max(lateralPaddy, northSouthPaddy) * (1.0 - isWall * 0.92);
-          float pondRingMask = smoothstep(110.0, 134.0, dZoned);
+          float pondRingMask = smoothstep(118.0, 146.0, dZoned);
 
           // Sample seamless aerial rice paddies (rotated slight natural angle to avoid rigid screen alignment)
           vec2 rUv = vRoadWorldPos.xz / 48.0;
@@ -1430,8 +1430,8 @@ export default function TaihuHills({ quality }) {
 
           // Organic wet mossy earthen paddy-dike rim along outer side-canal banks (土坡田埂自然咬合水田贴图!)
           float dikeNoise = (rFbm(vRoadWorldPos.xz * 0.32 + vec2(4.1, 8.7)) - 0.5) * 0.30;
-          float ruralCreekMask = smoothstep(42.0, 56.0, vBankDist) * (1.0 - smoothstep(0.05, 0.72, vCreekEdge + dikeNoise));
-          float waterlineMud = smoothstep(42.0, 56.0, vBankDist) * (1.0 - smoothstep(0.0, 0.24, vCreekEdge + dikeNoise * 0.45));
+          float ruralCreekMask = smoothstep(64.0, 80.0, vBankDist) * (1.0 - smoothstep(0.05, 0.72, vCreekEdge + dikeNoise));
+          float waterlineMud = smoothstep(64.0, 80.0, vBankDist) * (1.0 - smoothstep(0.0, 0.24, vCreekEdge + dikeNoise * 0.45));
           // Derive dike tone directly from surrounding rice/pond color so it harmonizes seamlessly with the paddy texture
           vec3 dikeBase = mix(ruralCol * vec3(0.76, 0.82, 0.72), vec3(0.13, 0.165, 0.135), 0.32);
           vec3 wetMudRim = mix(ruralCol * vec3(0.62, 0.68, 0.65), vec3(0.10, 0.13, 0.12), 0.42);

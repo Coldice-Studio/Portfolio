@@ -417,7 +417,7 @@ function SevenExhibits({
       Mat_WarmGlow: new THREE.MeshStandardMaterial({
         color: "#ffecd0",
         emissive: "#ffba52",
-        emissiveIntensity: 1.55,
+        emissiveIntensity: 2.35,
         roughness: 0.32,
         side: THREE.DoubleSide,
         fog: true
@@ -497,17 +497,17 @@ function SevenExhibits({
     slateRoof: new THREE.MeshStandardMaterial({ color: "#43494b", roughness: 0.80, metalness: 0.02, fog: true }),
     crimson: new THREE.MeshStandardMaterial({ color: "#7a322a", roughness: 0.76, fog: true }),
     lantern: new THREE.MeshStandardMaterial({
-      color: "#ffd080",
-      emissive: "#ffaa33",
-      emissiveIntensity: 2.55,
-      roughness: 0.34,
+      color: "#ffe09a",
+      emissive: "#ffb845",
+      emissiveIntensity: 3.85,
+      roughness: 0.30,
       fog: true
     }),
     lanternGlow: new THREE.SpriteMaterial({
       map: getWarmLanternGlowTexture(),
-      color: "#ffc462",
+      color: "#ffd47a",
       transparent: true,
-      opacity: 0.94,
+      opacity: 1.0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: true
@@ -765,7 +765,7 @@ function SevenExhibits({
             <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
               <cylinderGeometry args={[0.14, 0.12, 0.30, 6]} />
             </mesh>
-            <sprite scale={[1.15, 1.15, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+            <sprite scale={[1.55, 1.55, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
           </group>
           {/* Twin anchored hexagonal warm palace lanterns under left & right front upturned eaves */}
           {[-2.72, 2.72].map((lx, i) => (
@@ -785,11 +785,11 @@ function SevenExhibits({
               <mesh position={[0, -0.29, 0]} material={accentMats.crimson} raycast={NO_RAYCAST}>
                 <cylinderGeometry args={[0.018, 0.032, 0.20, 5]} />
               </mesh>
-              <sprite scale={[1.55, 1.55, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+              <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
             </group>
           ))}
           {/* Short-range warm amber PointLight illuminating wet pavilion columns & stone steps */}
-          <pointLight position={[0, 3.2, 1.2]} color="#ff9b42" intensity={3.6} distance={9.5} decay={2} />
+          <pointLight position={[0, 3.2, 1.2]} color="#ffa244" intensity={5.1} distance={12.0} decay={2} />
         </group>
       </group>
 
@@ -840,7 +840,7 @@ function SevenExhibits({
           </mesh>
         </group>
 
-        {/* Pair of quiet low corner stone lanterns */}
+        {/* Pair of unified warm glowing corner stone lanterns + matching PointLight */}
         {[-2.35, 2.35].map((lx, i) => (
           <group key={i} position={[lx, 1.15, 1.35]}>
             <mesh material={ancientStoneMat} raycast={NO_RAYCAST}>
@@ -849,11 +849,13 @@ function SevenExhibits({
             <mesh position={[0, 0.52, 0]} material={accentMats.lantern} raycast={NO_RAYCAST}>
               <cylinderGeometry args={[0.16, 0.14, 0.28, 6]} />
             </mesh>
+            <sprite position={[0, 0.52, 0]} scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
             <mesh position={[0, 0.72, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
               <coneGeometry args={[0.28, 0.18, 6]} />
             </mesh>
           </group>
         ))}
+        <pointLight position={[0, 2.2, 1.35]} color="#ffa244" intensity={5.1} distance={12.0} decay={2} />
       </group>
 
       {/* ===================================================================== */}
@@ -893,10 +895,10 @@ function SevenExhibits({
               <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
                 <cylinderGeometry args={[0.15, 0.13, 0.32, 6]} />
               </mesh>
-              <sprite scale={[1.45, 1.45, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+              <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
             </group>
           ))}
-          <pointLight position={[0, 3.6, 1.5]} color="#ff993e" intensity={3.2} distance={9.0} decay={2} />
+          <pointLight position={[0, 3.6, 1.5]} color="#ffa244" intensity={5.1} distance={12.0} decay={2} />
         </group>
       </group>
 
@@ -1000,7 +1002,7 @@ function SevenExhibits({
           );
         })}
 
-        {/* Single quiet waterside stone lantern anchoring the left jetty corner */}
+        {/* Unified warm glowing waterside stone lantern anchoring the left jetty corner + PointLight */}
         <group position={[-4.25, 1.56, 1.35]}>
           <mesh material={ancientStoneMat} raycast={NO_RAYCAST}>
             <cylinderGeometry args={[0.14, 0.20, 0.72, 6]} />
@@ -1008,10 +1010,12 @@ function SevenExhibits({
           <mesh position={[0, 0.50, 0]} material={accentMats.lantern} raycast={NO_RAYCAST}>
             <cylinderGeometry args={[0.16, 0.14, 0.28, 6]} />
           </mesh>
+          <sprite position={[0, 0.50, 0]} scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
           <mesh position={[0, 0.70, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
             <coneGeometry args={[0.28, 0.18, 6]} />
           </mesh>
         </group>
+        <pointLight position={[-4.25, 2.4, 1.35]} color="#ffa244" intensity={5.1} distance={12.0} decay={2} />
       </group>
 
       {/* ===================================================================== */}
@@ -1158,10 +1162,10 @@ function SevenExhibits({
             <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
               <cylinderGeometry args={[0.15, 0.13, 0.30, 6]} />
             </mesh>
-            <sprite scale={[1.45, 1.45, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+            <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
           </group>
         ))}
-        <pointLight position={[0, 4.1, 0.8]} color="#ff9c44" intensity={2.8} distance={8.5} decay={2} />
+        <pointLight position={[0, 4.1, 0.8]} color="#ffa244" intensity={5.1} distance={12.0} decay={2} />
       </group>
 
       {/* ===================================================================== */}
