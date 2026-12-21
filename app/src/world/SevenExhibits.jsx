@@ -840,22 +840,39 @@ function SevenExhibits({
           </mesh>
         </group>
 
-        {/* Pair of unified warm glowing corner stone lanterns + matching PointLight */}
-        {[-2.35, 2.35].map((lx, i) => (
-          <group key={i} position={[lx, 1.15, 1.35]}>
-            <mesh material={ancientStoneMat} raycast={NO_RAYCAST}>
-              <cylinderGeometry args={[0.14, 0.20, 0.78, 6]} />
-            </mesh>
-            <mesh position={[0, 0.52, 0]} material={accentMats.lantern} raycast={NO_RAYCAST}>
-              <cylinderGeometry args={[0.16, 0.14, 0.28, 6]} />
-            </mesh>
-            <sprite position={[0, 0.52, 0]} scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
-            <mesh position={[0, 0.72, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
-              <coneGeometry args={[0.28, 0.18, 6]} />
-            </mesh>
-          </group>
-        ))}
-        <pointLight position={[0, 2.2, 1.35]} color="#ffa244" intensity={5.1} distance={12.0} decay={2} />
+        {/* Pair of suspended warm palace lanterns hanging from tall bronze observatory lamp brackets (non-grounded!) */}
+        {[-2.55, 2.55].map((lx, i) => {
+          const armDir = lx < 0 ? 1 : -1;
+          return (
+            <group key={i} position={[lx, 0.88, 1.15]}>
+              {/* Slender bronze lamp post rising from stone terrace */}
+              <mesh position={[0, 1.65, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                <cylinderGeometry args={[0.045, 0.068, 3.30, 8]} />
+              </mesh>
+              {/* Cantilevered bronze hanging arm */}
+              <mesh position={[armDir * 0.34, 3.24, 0]} rotation={[0, 0, Math.PI * 0.5]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                <cylinderGeometry args={[0.028, 0.036, 0.72, 6]} />
+              </mesh>
+              {/* Hanging cord + hexagonal palace lantern + warm glow sprite */}
+              <group position={[armDir * 0.62, 2.74, 0]}>
+                <mesh position={[0, 0.34, 0]} material={accentMats.darkTimber} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.014, 0.014, 0.36, 6]} />
+                </mesh>
+                <mesh position={[0, 0.18, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                  <coneGeometry args={[0.22, 0.12, 6]} />
+                </mesh>
+                <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.16, 0.13, 0.32, 6]} />
+                </mesh>
+                <mesh position={[0, -0.20, 0]} material={accentMats.crimson} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.02, 0.04, 0.16, 6]} />
+                </mesh>
+                <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+              </group>
+            </group>
+          );
+        })}
+        <pointLight position={[0, 3.6, 1.25]} color="#ffa244" intensity={5.1} distance={13.0} decay={2} />
       </group>
 
       {/* ===================================================================== */}
@@ -990,32 +1007,28 @@ function SevenExhibits({
                 <planeGeometry args={[bp.w, bp.h, 10, 18]} />
               </mesh>
 
-              {/* Slender crimson wind-streamer tassel at cross-arm tip */}
-              <mesh
-                position={[bp.armDir * (armLen - 0.06), poleTopY - 0.78, 0]}
-                material={accentMats.crimson}
-                raycast={NO_RAYCAST}
-              >
-                <cylinderGeometry args={[0.025, 0.045, 0.76, 6]} />
-              </mesh>
+              {/* Suspended warm hexagonal palace lantern hanging cleanly from banner pole cross-arm tip */}
+              <group position={[bp.armDir * (armLen - 0.04), poleTopY - 0.86, 0]}>
+                <mesh position={[0, 0.34, 0]} material={accentMats.darkTimber} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.015, 0.015, 0.38, 6]} />
+                </mesh>
+                <mesh position={[0, 0.18, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                  <coneGeometry args={[0.23, 0.12, 6]} />
+                </mesh>
+                <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.17, 0.14, 0.34, 6]} />
+                </mesh>
+                <mesh position={[0, -0.24, 0]} material={accentMats.crimson} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.02, 0.042, 0.24, 6]} />
+                </mesh>
+                <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+              </group>
             </group>
           );
         })}
 
-        {/* Unified warm glowing waterside stone lantern anchoring the left jetty corner + PointLight */}
-        <group position={[-4.25, 1.56, 1.35]}>
-          <mesh material={ancientStoneMat} raycast={NO_RAYCAST}>
-            <cylinderGeometry args={[0.14, 0.20, 0.72, 6]} />
-          </mesh>
-          <mesh position={[0, 0.50, 0]} material={accentMats.lantern} raycast={NO_RAYCAST}>
-            <cylinderGeometry args={[0.16, 0.14, 0.28, 6]} />
-          </mesh>
-          <sprite position={[0, 0.50, 0]} scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
-          <mesh position={[0, 0.70, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
-            <coneGeometry args={[0.28, 0.18, 6]} />
-          </mesh>
-        </group>
-        <pointLight position={[-4.25, 2.4, 1.35]} color="#ffa244" intensity={5.1} distance={12.0} decay={2} />
+        {/* Elevated warm PointLight matching the 3 suspended banner-pole lanterns */}
+        <pointLight position={[0, 5.2, 0.9]} color="#ffa244" intensity={5.1} distance={14.0} decay={2} />
       </group>
 
       {/* ===================================================================== */}
