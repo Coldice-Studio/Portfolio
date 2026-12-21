@@ -824,62 +824,81 @@ function createPagodaBrickTexture() {
   c.height = 512;
   const ctx = c.getContext("2d");
 
-  ctx.fillStyle = "#525b5a";
+  // Warm weathered ochre-earth plaster panels (微暖古旧米褐，绝非冷白)
+  ctx.fillStyle = "#7a6754";
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle horizontal brick courses with organic tone variance
-  const rows = 32;
-  const cols = 12;
-  const rh = 512 / rows;
-  const cw = 512 / cols;
   let seed = 137;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
 
-  for (let r = 0; r < rows; r++) {
-    const offset = (r % 2) * (cw * 0.5);
-    for (let col = -1; col <= cols; col++) {
-      const bx = col * cw + offset;
-      const by = r * rh;
-      const v = Math.round((rand() - 0.5) * 26);
-      const R = 82 + v;
-      const G = 91 + v;
-      const B = 90 + v;
-      ctx.fillStyle = `rgb(${R},${G},${B})`;
-      ctx.fillRect(bx + 1, by + 1, cw - 2, rh - 2);
+  // Subtle warm plaster & aged timber grain patches
+  for (let i = 0; i < 180; i++) {
+    const x = rand() * 512;
+    const y = rand() * 512;
+    const w = 16 + rand() * 44;
+    const h = 10 + rand() * 28;
+    const d = Math.round((rand() - 0.5) * 24);
+    ctx.fillStyle = `rgba(${116 + d}, ${94 + d}, ${74 + d}, 0.24)`;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  // Horizontal warm chestnut-redwood beams (额枋/腰檐木构)
+  ctx.fillStyle = "#4d2a20";
+  ctx.fillRect(0, 0, 512, 52);
+  ctx.fillRect(0, 446, 512, 66);
+  ctx.fillStyle = "#5f3528";
+  ctx.fillRect(0, 52, 512, 22);
+  ctx.fillRect(0, 424, 512, 22);
+
+  // Vertical chestnut-mahogany pillars & timber frame bays (古木立柱与隔扇)
+  const bays = 4;
+  const bw = 512 / bays;
+  for (let b = 0; b <= bays; b++) {
+    const px = b * bw;
+    ctx.fillStyle = "#4c281e";
+    ctx.fillRect(px - 15, 0, 30, 512);
+    ctx.fillStyle = "#693a2b";
+    ctx.fillRect(px - 7, 0, 10, 512);
+  }
+
+  // Fine dark timber window muntins inside each bay
+  ctx.strokeStyle = "rgba(62, 34, 24, 0.78)";
+  ctx.lineWidth = 4;
+  for (let b = 0; b < bays; b++) {
+    const x0 = b * bw + 20;
+    const x1 = (b + 1) * bw - 20;
+    ctx.strokeRect(x0, 96, x1 - x0, 306);
+    for (let k = 1; k < 3; k++) {
+      const mx = x0 + ((x1 - x0) * k) / 3;
+      ctx.beginPath();
+      ctx.moveTo(mx, 96);
+      ctx.lineTo(mx, 402);
+      ctx.stroke();
+    }
+    for (let r = 1; r < 4; r++) {
+      const my = 96 + (306 * r) / 4;
+      ctx.beginPath();
+      ctx.moveTo(x0, my);
+      ctx.lineTo(x1, my);
+      ctx.stroke();
     }
   }
 
-  // Mortar lines
-  ctx.strokeStyle = "rgba(42, 48, 47, 0.55)";
-  ctx.lineWidth = 1.2;
-  for (let r = 0; r <= rows; r++) {
-    ctx.beginPath();
-    ctx.moveTo(0, r * rh);
-    ctx.lineTo(512, r * rh);
-    ctx.stroke();
-  }
+  // Soft rain-weathering shadow gradient from upper eaves downward
+  const eaveShade = ctx.createLinearGradient(0, 0, 0, 185);
+  eaveShade.addColorStop(0, "rgba(24, 16, 13, 0.56)");
+  eaveShade.addColorStop(1, "rgba(24, 16, 13, 0)");
+  ctx.fillStyle = eaveShade;
+  ctx.fillRect(0, 0, 512, 185);
 
-  // Vertical rain weathering streaks from eaves downward
-  for (let i = 0; i < 48; i++) {
-    const x = rand() * 512;
-    const w = 3 + rand() * 14;
-    const h = 110 + rand() * 340;
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, `rgba(28, 34, 34, ${0.14 + rand() * 0.16})`);
-    grad.addColorStop(1, "rgba(28, 34, 34, 0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(x, 0, w, h);
-  }
-
-  // Soft mossy dampness gradient near bottom of each story
-  const moss = ctx.createLinearGradient(0, 360, 0, 512);
-  moss.addColorStop(0, "rgba(52, 66, 52, 0)");
-  moss.addColorStop(1, "rgba(42, 56, 44, 0.42)");
-  ctx.fillStyle = moss;
-  ctx.fillRect(0, 360, 512, 152);
+  const baseShade = ctx.createLinearGradient(0, 390, 0, 512);
+  baseShade.addColorStop(0, "rgba(32, 26, 20, 0)");
+  baseShade.addColorStop(1, "rgba(26, 22, 18, 0.48)");
+  ctx.fillStyle = baseShade;
+  ctx.fillRect(0, 390, 512, 122);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -896,20 +915,20 @@ function createPagodaTileTexture() {
   c.height = 512;
   const ctx = c.getContext("2d");
 
-  ctx.fillStyle = "#22292b";
+  // Deep ink-teal dark slate tiles (黛青深灰小青瓦，在雾中轮廓沉稳)
+  ctx.fillStyle = "#162022";
   ctx.fillRect(0, 0, 512, 512);
 
-  // Vertical barrel tile ribs (小青瓦楞纹) running from ridge to eave
   const ribs = 28;
   const rw = 512 / ribs;
   for (let i = 0; i < ribs; i++) {
     const x = i * rw;
     const grad = ctx.createLinearGradient(x, 0, x + rw, 0);
-    grad.addColorStop(0.0, "#171c1e");
-    grad.addColorStop(0.32, "#2f383a");
-    grad.addColorStop(0.55, "#3d474a");
-    grad.addColorStop(0.85, "#1f2628");
-    grad.addColorStop(1.0, "#141819");
+    grad.addColorStop(0.0, "#0f1517");
+    grad.addColorStop(0.32, "#1f2c2f");
+    grad.addColorStop(0.56, "#2c3c40");
+    grad.addColorStop(0.85, "#162022");
+    grad.addColorStop(1.0, "#0c1113");
     ctx.fillStyle = grad;
     ctx.fillRect(x, 0, rw + 0.5, 512);
   }
@@ -919,18 +938,18 @@ function createPagodaTileTexture() {
   const ch = 512 / courses;
   for (let r = 0; r < courses; r++) {
     const y = r * ch;
-    ctx.fillStyle = "rgba(12, 16, 17, 0.52)";
-    ctx.fillRect(0, y, 512, 3);
-    ctx.fillStyle = "rgba(105, 118, 122, 0.14)";
-    ctx.fillRect(0, y + 3, 512, 2);
+    ctx.fillStyle = "rgba(8, 12, 13, 0.62)";
+    ctx.fillRect(0, y, 512, 3.5);
+    ctx.fillStyle = "rgba(96, 122, 126, 0.16)";
+    ctx.fillRect(0, y + 3.5, 512, 2);
   }
 
-  // Slight damp moss along lower eave edge
-  const edge = ctx.createLinearGradient(0, 410, 0, 512);
-  edge.addColorStop(0, "rgba(44, 58, 48, 0)");
-  edge.addColorStop(1, "rgba(38, 52, 42, 0.34)");
+  // Subtle warm-bronze eave drip rim & damp moss patina
+  const edge = ctx.createLinearGradient(0, 420, 0, 512);
+  edge.addColorStop(0, "rgba(32, 46, 42, 0)");
+  edge.addColorStop(1, "rgba(24, 36, 32, 0.42)");
   ctx.fillStyle = edge;
-  ctx.fillRect(0, 410, 512, 102);
+  ctx.fillRect(0, 420, 512, 92);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -947,36 +966,40 @@ function createPagodaDoorTexture() {
   c.height = 256;
   const ctx = c.getContext("2d");
 
-  ctx.fillStyle = "#1c2020";
+  // Warm chestnut-redwood surround (暗红木门框)
+  ctx.fillStyle = "#4d271e";
   ctx.fillRect(0, 0, 256, 256);
 
-  // Carved stone/timber arched surround
-  ctx.fillStyle = "#3a403f";
-  ctx.fillRect(18, 18, 220, 238);
+  ctx.fillStyle = "#69382a";
+  ctx.fillRect(14, 14, 228, 242);
 
-  // Dark arched interior doorway (券门)
-  ctx.fillStyle = "#121515";
+  // Recessed warm dark timber doorway with faint amber-ochre depth
+  const innerGrad = ctx.createLinearGradient(0, 40, 0, 256);
+  innerGrad.addColorStop(0, "#1c120d");
+  innerGrad.addColorStop(0.55, "#2b1b12");
+  innerGrad.addColorStop(1, "#180f0b");
+  ctx.fillStyle = innerGrad;
   ctx.beginPath();
-  ctx.moveTo(42, 256);
-  ctx.lineTo(42, 118);
-  ctx.arc(128, 118, 86, Math.PI, 0, false);
-  ctx.lineTo(214, 256);
+  ctx.moveTo(38, 256);
+  ctx.lineTo(38, 114);
+  ctx.arc(128, 114, 90, Math.PI, 0, false);
+  ctx.lineTo(218, 256);
   ctx.closePath();
   ctx.fill();
 
-  // Subtle Suzhou wooden lattice mullions (花窗格栅)
-  ctx.strokeStyle = "rgba(86, 78, 66, 0.72)";
-  ctx.lineWidth = 4;
-  for (let x = 70; x <= 186; x += 29) {
+  // Warm carved lattice mullions (微暖古木花窗)
+  ctx.strokeStyle = "rgba(138, 86, 58, 0.82)";
+  ctx.lineWidth = 4.5;
+  for (let x = 68; x <= 188; x += 30) {
     ctx.beginPath();
-    ctx.moveTo(x, 78);
+    ctx.moveTo(x, 72);
     ctx.lineTo(x, 248);
     ctx.stroke();
   }
-  for (let y = 104; y <= 232; y += 32) {
+  for (let y = 100; y <= 232; y += 33) {
     ctx.beginPath();
-    ctx.moveTo(48, y);
-    ctx.lineTo(208, y);
+    ctx.moveTo(44, y);
+    ctx.lineTo(212, y);
     ctx.stroke();
   }
 
@@ -988,9 +1011,9 @@ function createPagodaDoorTexture() {
 }
 
 /**
- * Authentic 7-Tier Suzhou Octagonal Distant Pagoda (姑苏七层八角古塔 · 仿虎丘塔/北寺塔形制)
- * Flared upturned flying eaves (飞檐翘角), textured ash-brick walls, barrel roof tiles,
- * carved lattice arched niches (券门), stone podium (须弥座), bronze spire (塔刹).
+ * Authentic 7-Tier Suzhou Octagonal Distant Pagoda (姑苏七层八角古塔 · 黛瓦栗木微暖形制)
+ * Flared upturned flying eaves (飞檐翘角), weathered warm timber & ochre bays, dark teal-slate tiles,
+ * redwood railings/brackets, stone podium (须弥座), antique bronze spire (古铜塔刹).
  */
 function buildUpturnedOctagonRoof(rInner, rOuter, hRoof, curlLift = 0.24) {
   const segs = 8;
@@ -1055,54 +1078,74 @@ function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
 
     const body = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#c8cfcd",
-      uvScale: 2.0,
-      wetnessStrength: 0.18,
-      aoStrength: 0.48,
-      aoFloor: 0.56,
-      fogStart: 85.0,
-      fogEnd: 295.0
+      baseColor: "#b89b82",
+      uvScale: 1.0,
+      wetnessStrength: 0.14,
+      aoStrength: 0.56,
+      aoFloor: 0.48,
+      fogStart: 120.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.34,
+      fogMax: 0.30
     });
     const eave = createJiangnanBakedMaterial({
       map: tileTex,
-      baseColor: "#cfd8da",
+      baseColor: "#63797d",
       uvScale: 1.0,
-      wetnessStrength: 0.22,
-      aoStrength: 0.52,
-      aoFloor: 0.50,
-      fogStart: 85.0,
-      fogEnd: 295.0,
+      wetnessStrength: 0.24,
+      aoStrength: 0.62,
+      aoFloor: 0.38,
+      fogStart: 120.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.28,
+      fogMax: 0.24,
       side: THREE.DoubleSide
     });
     const door = createJiangnanBakedMaterial({
       map: doorTex,
-      baseColor: "#d8dcd8",
+      baseColor: "#d6b69c",
       uvScale: 1.0,
-      wetnessStrength: 0.10,
-      aoStrength: 0.40,
-      aoFloor: 0.55,
-      fogStart: 85.0,
-      fogEnd: 295.0
+      wetnessStrength: 0.08,
+      aoStrength: 0.46,
+      aoFloor: 0.52,
+      fogStart: 120.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.30,
+      fogMax: 0.26
     });
     const trim = createJiangnanBakedMaterial({
-      baseColor: "#202728",
-      wetnessStrength: 0.16,
-      aoStrength: 0.45,
-      aoFloor: 0.52,
-      fogStart: 85.0,
-      fogEnd: 295.0
+      baseColor: "#582e22",
+      wetnessStrength: 0.14,
+      aoStrength: 0.52,
+      aoFloor: 0.46,
+      fogStart: 120.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.28,
+      fogMax: 0.25
+    });
+    const spire = createJiangnanBakedMaterial({
+      baseColor: "#a8874a",
+      wetnessStrength: 0.10,
+      aoStrength: 0.42,
+      aoFloor: 0.56,
+      fogStart: 120.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.26,
+      fogMax: 0.22
     });
     const podium = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#9aa2a0",
-      uvScale: 3.0,
-      wetnessStrength: 0.20,
-      aoStrength: 0.50,
-      aoFloor: 0.54,
-      fogStart: 85.0,
-      fogEnd: 295.0
+      baseColor: "#6e655a",
+      uvScale: 2.0,
+      wetnessStrength: 0.24,
+      aoStrength: 0.58,
+      aoFloor: 0.46,
+      fogStart: 120.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.42,
+      fogMax: 0.38
     });
-    return { body, eave, door, trim, podium, textures: [brickTex, tileTex, doorTex] };
+    return { body, eave, door, trim, spire, podium, textures: [brickTex, tileTex, doorTex] };
   }, []);
 
   useEffect(() => {
@@ -1111,6 +1154,7 @@ function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
       mats.eave.dispose();
       mats.door.dispose();
       mats.trim.dispose();
+      mats.spire.dispose();
       mats.podium.dispose();
       mats.textures.forEach((t) => t.dispose());
     };
@@ -1141,8 +1185,8 @@ function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
       const t = i / (tierCount - 1);
       const rWall = 2.68 * Math.pow(0.875, i);
       const hWall = 2.85 * Math.pow(0.905, i);
-      const rEave = rWall * (1.56 - 0.05 * t);
-      const hEave = 0.88 * Math.pow(0.92, i);
+      const rEave = rWall * (1.72 - 0.04 * t);
+      const hEave = 0.96 * Math.pow(0.92, i);
 
       const wGeo = ensureColor(new THREE.CylinderGeometry(rWall * 0.96, rWall, hWall, 8), 0.96);
       wGeo.translate(0, curY + hWall * 0.5, 0);
@@ -1169,31 +1213,31 @@ function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
       fascia.translate(0, curY + hWall - 0.12, 0);
       out.push({ geo: fascia, mat: mats.trim });
 
-      const roof = buildUpturnedOctagonRoof(rWall * 0.86, rEave, hEave, 0.28 * Math.pow(0.92, i));
+      const roof = buildUpturnedOctagonRoof(rWall * 0.86, rEave, hEave, 0.36 * Math.pow(0.92, i));
       roof.translate(0, curY + hWall - 0.08, 0);
       out.push({ geo: roof, mat: mats.eave });
 
       curY += hWall + hEave * 0.52;
     }
 
-    const lotus = ensureColor(new THREE.CylinderGeometry(0.46, 0.86, 0.56, 8), 0.92);
+    const lotus = ensureColor(new THREE.CylinderGeometry(0.48, 0.90, 0.58, 8), 0.95);
     lotus.translate(0, curY + 0.16, 0);
-    out.push({ geo: lotus, mat: mats.trim });
+    out.push({ geo: lotus, mat: mats.spire });
 
-    const spireShaft = ensureColor(new THREE.CylinderGeometry(0.055, 0.18, 4.4, 8), 0.85);
-    spireShaft.translate(0, curY + 2.45, 0);
-    out.push({ geo: spireShaft, mat: mats.trim });
+    const spireShaft = ensureColor(new THREE.CylinderGeometry(0.06, 0.19, 4.6, 8), 0.92);
+    spireShaft.translate(0, curY + 2.55, 0);
+    out.push({ geo: spireShaft, mat: mats.spire });
 
-    [0.95, 1.55, 2.15].forEach((dy, idx) => {
-      const ring = ensureColor(new THREE.TorusGeometry(0.28 - idx * 0.05, 0.045, 6, 12), 0.88);
+    [0.95, 1.45, 1.95, 2.45].forEach((dy, idx) => {
+      const ring = ensureColor(new THREE.TorusGeometry(0.32 - idx * 0.045, 0.048, 6, 12), 0.94);
       ring.rotateX(Math.PI / 2);
       ring.translate(0, curY + dy, 0);
-      out.push({ geo: ring, mat: mats.trim });
+      out.push({ geo: ring, mat: mats.spire });
     });
 
-    const finialTip = ensureColor(new THREE.SphereGeometry(0.14, 8, 8), 0.92);
-    finialTip.translate(0, curY + 4.72, 0);
-    out.push({ geo: finialTip, mat: mats.trim });
+    const finialTip = ensureColor(new THREE.SphereGeometry(0.24, 10, 10), 0.96);
+    finialTip.translate(0, curY + 4.75, 0);
+    out.push({ geo: finialTip, mat: mats.spire });
 
     return out;
   }, [mats]);

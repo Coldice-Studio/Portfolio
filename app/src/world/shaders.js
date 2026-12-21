@@ -359,6 +359,8 @@ export function createJiangnanBakedMaterial({
   aoFloor = 0.48,
   fogStart = 20.0,
   fogEnd = 305.0,
+  fogDensityMul = 1.0,
+  fogMax = 1.0,
   isInstanced = false,
   worldTriplanar = false,
   side = THREE.FrontSide
@@ -379,7 +381,9 @@ export function createJiangnanBakedMaterial({
       uAoFloor: { value: aoFloor },
       uFogColor: { value: JIANGNAN_PALETTE.fogColor },
       uFogStart: { value: fogStart },
-      uFogEnd: { value: fogEnd }
+      uFogEnd: { value: fogEnd },
+      uFogDensityMul: { value: fogDensityMul },
+      uFogMax: { value: fogMax }
     },
     defines,
     vertexShader: /* glsl */ `
@@ -430,6 +434,8 @@ export function createJiangnanBakedMaterial({
       uniform vec3 uFogColor;
       uniform float uFogStart;
       uniform float uFogEnd;
+      uniform float uFogDensityMul;
+      uniform float uFogMax;
 
       varying vec2 vUv;
       varying vec3 vWorldPos;
@@ -487,7 +493,7 @@ export function createJiangnanBakedMaterial({
 
         vec3 col = albedo * lighting * bakedAo;
 
-        float fogAmt = computeJiangnanHeightFog(vWorldPos, cameraPosition, 1.0);
+        float fogAmt = min(computeJiangnanHeightFog(vWorldPos, cameraPosition, uFogDensityMul), uFogMax);
         float lum = dot(col, vec3(0.299, 0.587, 0.114));
         col = mix(col, vec3(lum), fogAmt * 0.24);
         col = mix(col, uFogColor, fogAmt);

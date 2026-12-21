@@ -79,7 +79,7 @@ export default function WorldHud({
       <div className={`world-hud ${active ? "is-active" : ""} ${zenMode ? "is-zen" : ""}`}>
         <header className="ink-hud-top">
           <button type="button" className="ink-brand" onClick={onReturnVista}>
-            <span className="ink-seal-mark" aria-hidden="true">沈</span>
+            <img src="./shen-seal.webp" alt="沈" className="seal ink-seal-mark" draggable={false} />
             <span className="ink-brand__text">
               <span className="ink-brand__name">{zh ? "沈文松 Cold" : "Wensong Shen"}</span>
               <span className="ink-brand__sub">{zh ? "烟雨江南 · 太湖水墨长卷" : "MISTY JIANGNAN · INK SCROLL"}</span>

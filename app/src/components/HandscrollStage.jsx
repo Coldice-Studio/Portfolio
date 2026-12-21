@@ -89,7 +89,7 @@ export default function HandscrollStage({
           <div className="h-scroll-heart">
             <div className="hs-head">
               <div className="hs-identity">
-                <span className="hs-seal" aria-hidden="true">沈</span>
+                <img src="./shen-seal.webp" alt="沈" className="seal hs-seal" draggable={false} />
                 <div>
                   <h1 className="hs-title">
                     {zh ? "沈文松 Cold · 履历手卷" : "Wensong Shen (Cold) · Resume Scroll"}
@@ -261,9 +261,7 @@ export default function HandscrollStage({
                 </svg>
 
                 <div className="hs-antique-body">
-                  <div className="hs-antique-seal" aria-hidden="true">
-                    <span>沈</span>
-                  </div>
+                  <img src="./shen-seal.webp" alt="沈" className="seal hs-antique-seal" draggable={false} />
                   <div className="hs-antique-title">
                     {zh ? "烟雨江南 · 展卷入画" : "MISTY JIANGNAN · UNROLLING"}
                   </div>
