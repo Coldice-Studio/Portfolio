@@ -30,7 +30,7 @@ function detectWebGLSupport() {
  * Every single work (5-leaf fan, Intel monitor, LinkedIn feed, posters, videos, HUALAN web demo)
  * remains 100% accessible!
  */
-function FallbackGallery2D({ lang, isRuntimeError = false, onRetry3D, onReopenHandscroll, onOpenWork }) {
+function FallbackGallery2D({ lang, isRuntimeError = false, errorDetail = "", onRetry3D, onReopenHandscroll, onOpenWork }) {
   const zh = lang === "zh";
   return (
     <div className="fallback-2d-gallery" role="region" aria-label={zh ? "江南七折作品画廊" : "Portfolio Gallery"}>
@@ -63,6 +63,11 @@ function FallbackGallery2D({ lang, isRuntimeError = false, onRetry3D, onReopenHa
               </button>
             )}
           </div>
+          {errorDetail && (
+            <div style={{ marginTop: 8, fontSize: 11, color: "#8a8e88", wordBreak: "break-all" }}>
+              {errorDetail}
+            </div>
+          )}
         </div>
         <div className="fallback-2d-grid">
           {ARTIFACT_ORDER.map((key, idx) => {
@@ -100,7 +105,7 @@ class WorldErrorBoundary extends React.Component {
   }
   componentDidCatch(err) {
     console.error("[JiangnanWorld]", err);
-    if (this.props.onError) this.props.onError();
+    if (this.props.onError) this.props.onError(err);
   }
   render() {
     if (this.state.hasError) {
@@ -150,6 +155,7 @@ export default function App() {
   const [mountWorld, setMountWorld] = useState(false);
   const [worldReady, setWorldReady] = useState(() => !detectWebGLSupport());
   const [worldError, setWorldError] = useState(false);
+  const [worldErrorDetail, setWorldErrorDetail] = useState("");
   const [worldRetryKey, setWorldRetryKey] = useState(0);
   const [loadInfo, setLoadInfo] = useState(() => ({
     progress: detectWebGLSupport() ? 0 : 100,
@@ -447,8 +453,7 @@ export default function App() {
     [currentWaypoint, handleOpenWork, handleFlyTo]
   );
 
-  // Keep WebGL active while !worldReady so real GPU frames & shaders finish behind the scroll; pause once ready if still reading resume
-  const isPaused = scrollEntered ? (fanOpen || !!activeSheetKey) : worldReady;
+  const isPaused = !scrollEntered || fanOpen || !!activeSheetKey;
   const handleRetry3D = useCallback(() => {
     setWorldError(false);
     worldReadyRef.current = false;
@@ -461,6 +466,7 @@ export default function App() {
     <FallbackGallery2D
       lang={lang}
       isRuntimeError={worldError && webglSupported}
+      errorDetail={worldErrorDetail}
       onRetry3D={handleRetry3D}
       onReopenHandscroll={reopenHandscroll}
       onOpenWork={handleOpenWork}
@@ -477,10 +483,11 @@ export default function App() {
             <WorldErrorBoundary
               key={worldRetryKey}
               fallback={fallbackEl}
-              onError={() => {
+              onError={(err) => {
                 worldReadyRef.current = true;
                 setWorldReady(true);
                 setWorldError(true);
+                setWorldErrorDetail(err && err.message ? String(err.message).slice(0, 140) : "");
                 setEnteringOnScroll(false);
               }}
             >

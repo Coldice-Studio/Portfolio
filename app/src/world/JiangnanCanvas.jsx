@@ -9,7 +9,7 @@ import React, {
 } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerformanceMonitor, useProgress } from "@react-three/drei";
+import { PerformanceMonitor } from "@react-three/drei";
 import { ARTIFACT_ORDER } from "../data/portfolioData";
 import { WAYPOINTS, getBankGroundHeight, riverCenterX } from "./riverMath";
 import TaihuHills from "./TaihuHills";
@@ -444,6 +444,24 @@ function ShaderPrewarmer() {
  * Reports real-time THREE.DefaultLoadingManager progress (all GLB models & WebP textures)
  * up to the Resume Handscroll & Cloud-Parting Veil, and triggers onReady ONLY once 100% loaded!
  */
+class PartErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err) {
+    console.warn(`[JiangnanPart:${this.props.name || "part"}]`, err);
+    if (this.props.onFail) this.props.onFail();
+  }
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
 function MountSignal({ onMounted }) {
   const firedRef = useRef(false);
   useEffect(() => {
@@ -456,20 +474,13 @@ function MountSignal({ onMounted }) {
 }
 
 /**
- * Truly synchronous 3D readiness bridge:
- * 1) Caps displayed progress at 96% until ALL 3 Suspense worlds (TaihuHills, SevenExhibits, SuzhouVillage)
- *    have finished downloading, Draco-decoding, building InstancedMeshes, and mounting into the scene.
- * 2) Runs gl.compile(scene, camera) + 2 real gl.render(scene, camera) frames behind the opaque Xuan-paper
- *    handscroll so every shader, texture, and house is already painted on the GPU before the scroll opens!
- * 3) Only then advances to 100% and calls onReady() -> ZERO empty-ground flash or 1-second pop-in!
+ * Crash-proof progress bridge using THREE.DefaultLoadingManager directly (no drei useProgress/Zustand
+ * inside Canvas, no manual gl.render calls). Throttled to 120ms so mobile never stutters.
  */
 function LoadProgressBridge({ allMounted, onLoadProgress, onReady }) {
-  const { active, progress, loaded, total } = useProgress();
-  const { gl, scene, camera } = useThree();
   const readyFiredRef = useRef(false);
-  const compiledRef = useRef(false);
-  const paintedFramesRef = useRef(0);
   const maxPctRef = useRef(0);
+  const lastEmitRef = useRef(0);
   const onReadyRef = useRef(onReady);
   const onLoadProgressRef = useRef(onLoadProgress);
 
@@ -479,70 +490,84 @@ function LoadProgressBridge({ allMounted, onLoadProgress, onReady }) {
   }, [onReady, onLoadProgress]);
 
   useEffect(() => {
-    if (readyFiredRef.current) return;
-    const rawPct =
-      total > 0
-        ? Math.min(100, Math.max(0, Math.round((loaded / total) * 100)))
-        : Math.min(100, Math.max(0, Math.round(progress)));
-    // Hold at <= 95% until all 3 Suspense worlds (TaihuHills + SevenExhibits + SuzhouVillage) are mounted
-    const cappedPct = allMounted && !active ? Math.max(96, Math.min(99, rawPct)) : Math.min(95, rawPct);
-    if (cappedPct > maxPctRef.current) maxPctRef.current = cappedPct;
+    const mgr = THREE.DefaultLoadingManager;
+    const prevProgress = mgr.onProgress;
+    const prevLoad = mgr.onLoad;
+    const prevError = mgr.onError;
 
-    if (onLoadProgressRef.current) {
-      onLoadProgressRef.current({
-        progress: maxPctRef.current,
-        loaded,
-        total,
-        active: active || !allMounted
-      });
-    }
-  }, [active, progress, loaded, total, allMounted]);
-
-  // Count 4 REAL WebGL rendered frames AFTER all 3 Suspense worlds mount and loading finishes!
-  // This guarantees scene.updateMatrixWorld, gl.compile, InstancedMesh buffers, and all textures are 100% painted on GPU before unrolling.
-  useFrame(() => {
-    if (readyFiredRef.current || !allMounted || active) return;
-
-    if (!compiledRef.current) {
-      compiledRef.current = true;
-      try {
-        scene.updateMatrixWorld(true);
-        gl.compile(scene, camera);
-      } catch (_) {}
-      return;
-    }
-
-    paintedFramesRef.current += 1;
-    if (paintedFramesRef.current >= 4) {
-      readyFiredRef.current = true;
-      maxPctRef.current = 100;
+    const emit = (pct, loaded, total, force = false) => {
+      if (readyFiredRef.current && !force) return;
+      const now = performance.now();
+      if (!force && now - lastEmitRef.current < 120) return;
+      lastEmitRef.current = now;
+      const safePct = Math.min(99, Math.max(0, Math.round(pct)));
+      if (safePct > maxPctRef.current) maxPctRef.current = safePct;
       if (onLoadProgressRef.current) {
-        onLoadProgressRef.current({ progress: 100, loaded, total, active: false });
+        onLoadProgressRef.current({
+          progress: force ? 100 : maxPctRef.current,
+          loaded,
+          total,
+          active: !force
+        });
       }
-      if (onReadyRef.current) {
-        onReadyRef.current();
-      }
-    }
-  });
+    };
 
-  // Generous 45s safety fallback for very slow mobile / GitHub Pages connections so we never cut short prematurely
+    mgr.onProgress = (url, itemsLoaded, itemsTotal) => {
+      try {
+        if (typeof prevProgress === "function") prevProgress(url, itemsLoaded, itemsTotal);
+      } catch (_) {}
+      const pct = itemsTotal > 0 ? (itemsLoaded / itemsTotal) * 95 : 0;
+      emit(pct, itemsLoaded, itemsTotal, false);
+    };
+
+    mgr.onLoad = () => {
+      try {
+        if (typeof prevLoad === "function") prevLoad();
+      } catch (_) {}
+      emit(98, 1, 1, false);
+    };
+
+    mgr.onError = (url) => {
+      try {
+        if (typeof prevError === "function") prevError(url);
+      } catch (_) {}
+    };
+
+    return () => {
+      mgr.onProgress = prevProgress;
+      mgr.onLoad = prevLoad;
+      mgr.onError = prevError;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!allMounted || readyFiredRef.current) return undefined;
+    const tid = setTimeout(() => {
+      if (!readyFiredRef.current) {
+        readyFiredRef.current = true;
+        maxPctRef.current = 100;
+        if (onLoadProgressRef.current) {
+          onLoadProgressRef.current({ progress: 100, loaded: 1, total: 1, active: false });
+        }
+        if (onReadyRef.current) onReadyRef.current();
+      }
+    }, 280);
+    return () => clearTimeout(tid);
+  }, [allMounted]);
+
+  // Safety fallback (35s)
   useEffect(() => {
     const tSafe = setTimeout(() => {
       if (!readyFiredRef.current) {
-        try {
-          scene.updateMatrixWorld(true);
-          gl.compile(scene, camera);
-          gl.render(scene, camera);
-        } catch (_) {}
         readyFiredRef.current = true;
         if (onLoadProgressRef.current) {
           onLoadProgressRef.current({ progress: 100, loaded: 1, total: 1, active: false });
         }
         if (onReadyRef.current) onReadyRef.current();
       }
-    }, 45000);
+    }, 35000);
     return () => clearTimeout(tSafe);
-  }, [gl, scene, camera]);
+  }, []);
 
   return null;
 }
@@ -671,22 +696,28 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
           1) Sky + 360° Mountains + 3-Layer Ground render instantly (<200ms)
           2) Interactive 7 Exhibits stream in immediately next
           3) Dense 10-archetype Suzhou Village renders without blocking sky/water/exhibits! */}
-      <Suspense fallback={null}>
-        <TaihuHills quality={quality} />
-        <MountSignal onMounted={markHillsMounted} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <SevenExhibits
-          bridgeFanFlipped={bridgeFanFlipped}
-          onHoverArtifact={onHoverArtifact}
-          onClickArtifact={onClickArtifact}
-        />
-        <MountSignal onMounted={markExhibitsMounted} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <SuzhouVillage quality={quality} />
-        <MountSignal onMounted={markVillageMounted} />
-      </Suspense>
+      <PartErrorBoundary name="TaihuHills" onFail={markHillsMounted}>
+        <Suspense fallback={null}>
+          <TaihuHills quality={quality} />
+          <MountSignal onMounted={markHillsMounted} />
+        </Suspense>
+      </PartErrorBoundary>
+      <PartErrorBoundary name="SevenExhibits" onFail={markExhibitsMounted}>
+        <Suspense fallback={null}>
+          <SevenExhibits
+            bridgeFanFlipped={bridgeFanFlipped}
+            onHoverArtifact={onHoverArtifact}
+            onClickArtifact={onClickArtifact}
+          />
+          <MountSignal onMounted={markExhibitsMounted} />
+        </Suspense>
+      </PartErrorBoundary>
+      <PartErrorBoundary name="SuzhouVillage" onFail={markVillageMounted}>
+        <Suspense fallback={null}>
+          <SuzhouVillage quality={quality} />
+          <MountSignal onMounted={markVillageMounted} />
+        </Suspense>
+      </PartErrorBoundary>
       <LoadProgressBridge allMounted={allMounted} onLoadProgress={onLoadProgress} onReady={onReady} />
     </Canvas>
   );
