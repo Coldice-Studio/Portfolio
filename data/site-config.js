@@ -237,7 +237,7 @@ window.SITE_CONFIG = {
         shortName: { zh: "华兰股份", en: "Hualan" },
         period: "2025.06 — 至今",
         periodEn: "2025.06 – Present",
-        logo: "assets/media/logos/hualan.png",
+        logo: "assets/media/logos/hualan.webp",
         logoStyle: "light",
         role: { zh: "市场经理", en: "Marketing Manager" },
         org: {
@@ -266,7 +266,7 @@ window.SITE_CONFIG = {
         shortName: { zh: "励展中国", en: "RX Global" },
         period: "2024.02 — 2025.04",
         periodEn: "2024.02 – 2025.04",
-        logo: "assets/media/logos/rx.png",
+        logo: "assets/media/logos/rx.webp",
         logoStyle: "dark",
         role: { zh: "市场传讯主任", en: "Marketing Communication Executive" },
         org: {
@@ -293,7 +293,7 @@ window.SITE_CONFIG = {
         shortName: { zh: "中国金茂", en: "Jinmao" },
         period: "2023.02 — 2024.02",
         periodEn: "2023.02 – 2024.02",
-        logo: "assets/media/logos/jinmao.png",
+        logo: "assets/media/logos/jinmao.webp",
         logoStyle: "bleed",
         role: { zh: "营销策划专员", en: "Group Marketing Staff" },
         org: {
@@ -320,7 +320,7 @@ window.SITE_CONFIG = {
         shortName: { zh: "协鑫集团", en: "GCL" },
         period: "2021.11 — 2023.01",
         periodEn: "2021.11 – 2023.01",
-        logo: "assets/media/logos/gcl.png",
+        logo: "assets/media/logos/gcl.webp",
         logoStyle: "light",
         role: { zh: "品牌经理", en: "Brand Manager" },
         org: {
@@ -406,7 +406,7 @@ window.SITE_CONFIG = {
       },
       media: {
         coverImage: "",
-        posterSrc: "assets/media/medgraph-poster.jpg",
+        posterSrc: "assets/media/medgraph-poster.webp",
         videoSrc: "assets/media/MedGraphFilm.mp4",
         durationLabel: "01:00"
       }
@@ -428,15 +428,15 @@ window.SITE_CONFIG = {
         coverImage: "",
         posterImages: [
           {
-            src: "assets/media/posters/cphi-europe.jpg",
+            src: "assets/media/posters/cphi-europe.webp",
             label: { zh: "CPHI欧洲展会海报", en: "CPHI Europe Poster" }
           },
           {
-            src: "assets/media/posters/usa-invitation.jpg",
+            src: "assets/media/posters/usa-invitation.webp",
             label: { zh: "美国展会海报", en: "USA Expo Poster" }
           },
           {
-            src: "assets/media/posters/russia-poster.jpg",
+            src: "assets/media/posters/russia-poster.webp",
             label: { zh: "俄罗斯展会海报", en: "Russia Expo Poster" }
           }
         ]
@@ -463,40 +463,40 @@ window.SITE_CONFIG = {
             label: { zh: "01 卡式瓶组件", en: "01 Cartridge" },
             frontTitle: "Cartridge Components",
             backTitle: "卡式瓶组件",
-            frontEn: "assets/media/brochure/page-01.jpg",
-            backZh: "assets/media/brochure/page-02.jpg"
+            frontEn: "assets/media/brochure/page-01.webp",
+            backZh: "assets/media/brochure/page-02.webp"
           },
           {
             id: "pfs",
             label: { zh: "02 预灌封组件", en: "02 PFS Components" },
             frontTitle: "Pre-Fillable Syringe Components",
             backTitle: "预灌封注射器组件",
-            frontEn: "assets/media/brochure/page-03.jpg",
-            backZh: "assets/media/brochure/page-04.jpg"
+            frontEn: "assets/media/brochure/page-03.webp",
+            backZh: "assets/media/brochure/page-04.webp"
           },
           {
             id: "cop-pfs",
             label: { zh: "03 COP 预灌封系统", en: "03 COP Syringe" },
             frontTitle: "Pre-Filled Syringe System (COP)",
             backTitle: "预灌封注射器系统 (COP)",
-            frontEn: "assets/media/brochure/page-05.jpg",
-            backZh: "assets/media/brochure/page-06.jpg"
+            frontEn: "assets/media/brochure/page-05.webp",
+            backZh: "assets/media/brochure/page-06.webp"
           },
           {
             id: "blood-gasket",
             label: { zh: "04 采血塞 & 活塞", en: "04 Blood & Gasket" },
             frontTitle: "Blood Collection & Syringe Gasket",
             backTitle: "采血塞 / 预冲洗活塞",
-            frontEn: "assets/media/brochure/page-07.jpg",
-            backZh: "assets/media/brochure/page-08.jpg"
+            frontEn: "assets/media/brochure/page-07.webp",
+            backZh: "assets/media/brochure/page-08.webp"
           },
           {
             id: "vial-cap",
             label: { zh: "05 COP 西林瓶 & 组合盖", en: "05 COP Vial & Cap" },
             frontTitle: "COP Vial & CombiCap",
             backTitle: "西林瓶 / 组合盖",
-            frontEn: "assets/media/brochure/page-09.jpg",
-            backZh: "assets/media/brochure/page-10.jpg"
+            frontEn: "assets/media/brochure/page-09.webp",
+            backZh: "assets/media/brochure/page-10.webp"
           }
         ]
       }
@@ -540,7 +540,7 @@ window.SITE_CONFIG = {
       },
       media: {
         coverImage: "",
-        posterSrc: "assets/media/cphi-recap-poster.jpg?v=2",
+        posterSrc: "assets/media/cphi-recap-poster.webp?v=2",
         videoSrc: "assets/media/cphi-recap.mp4",
         durationLabel: "01:07"
       }

@@ -87,26 +87,26 @@ export const ARTIFACT_META = {
 };
 
 export const OPTIMIZED_LOGOS = {
-  "assets/media/logos/hualan.png": "assets/media/opt/logos/hualan.webp",
-  "assets/media/logos/rx.png": "assets/media/opt/logos/rx.webp",
-  "assets/media/logos/jinmao.png": "assets/media/opt/logos/jinmao.webp",
-  "assets/media/logos/gcl.png": "assets/media/opt/logos/gcl.webp"
+  "assets/media/logos/hualan.webp": "assets/media/opt/logos/hualan.webp",
+  "assets/media/logos/rx.webp": "assets/media/opt/logos/rx.webp",
+  "assets/media/logos/jinmao.webp": "assets/media/opt/logos/jinmao.webp",
+  "assets/media/logos/gcl.webp": "assets/media/opt/logos/gcl.webp"
 };
 
 export const OPTIMIZED_HD_MEDIA = {
-  "assets/media/posters/cphi-europe.jpg": "assets/media/opt/hd/poster-cphi-europe.webp",
-  "assets/media/posters/usa-invitation.jpg": "assets/media/opt/hd/poster-usa-invitation.webp",
-  "assets/media/posters/russia-poster.jpg": "assets/media/opt/hd/poster-russia.webp",
-  "assets/media/brochure/page-01.jpg": "assets/media/opt/hd/brochure-01.webp",
-  "assets/media/brochure/page-02.jpg": "assets/media/opt/hd/brochure-02.webp",
-  "assets/media/brochure/page-03.jpg": "assets/media/opt/hd/brochure-03.webp",
-  "assets/media/brochure/page-04.jpg": "assets/media/opt/hd/brochure-04.webp",
-  "assets/media/brochure/page-05.jpg": "assets/media/opt/hd/brochure-05.webp",
-  "assets/media/brochure/page-06.jpg": "assets/media/opt/hd/brochure-06.webp",
-  "assets/media/brochure/page-07.jpg": "assets/media/opt/hd/brochure-07.webp",
-  "assets/media/brochure/page-08.jpg": "assets/media/opt/hd/brochure-08.webp",
-  "assets/media/brochure/page-09.jpg": "assets/media/opt/hd/brochure-09.webp",
-  "assets/media/brochure/page-10.jpg": "assets/media/opt/hd/brochure-10.webp"
+  "assets/media/posters/cphi-europe.webp": "assets/media/opt/hd/poster-cphi-europe.webp",
+  "assets/media/posters/usa-invitation.webp": "assets/media/opt/hd/poster-usa-invitation.webp",
+  "assets/media/posters/russia-poster.webp": "assets/media/opt/hd/poster-russia.webp",
+  "assets/media/brochure/page-01.webp": "assets/media/opt/hd/brochure-01.webp",
+  "assets/media/brochure/page-02.webp": "assets/media/opt/hd/brochure-02.webp",
+  "assets/media/brochure/page-03.webp": "assets/media/opt/hd/brochure-03.webp",
+  "assets/media/brochure/page-04.webp": "assets/media/opt/hd/brochure-04.webp",
+  "assets/media/brochure/page-05.webp": "assets/media/opt/hd/brochure-05.webp",
+  "assets/media/brochure/page-06.webp": "assets/media/opt/hd/brochure-06.webp",
+  "assets/media/brochure/page-07.webp": "assets/media/opt/hd/brochure-07.webp",
+  "assets/media/brochure/page-08.webp": "assets/media/opt/hd/brochure-08.webp",
+  "assets/media/brochure/page-09.webp": "assets/media/opt/hd/brochure-09.webp",
+  "assets/media/brochure/page-10.webp": "assets/media/opt/hd/brochure-10.webp"
 };
 
 export function resolveLogoSrc(src) {

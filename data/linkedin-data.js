@@ -7,7 +7,7 @@
 window.LINKEDIN_DATA = {
   brand: {
     initials: "HL",
-    avatar: "assets/media/linkedin/hualan-avatar.jpg",
+    avatar: "assets/media/linkedin/hualan-avatar.webp",
     name: "HUALAN",
     author: "HUALAN",
     industry: "Pharmaceutical Manufacturing",
@@ -36,7 +36,7 @@ window.LINKEDIN_DATA = {
       copy: "Connect & Collaborate ✨\nFind HUALAN Team Here: 🏢",
       zhCopy: "连接与协作 ✨\n在这里找到 HUALAN 团队： 🏢",
       hashtags: "",
-      imageSrc: "assets/media/linkedin/post-2-connect.jpg",
+      imageSrc: "assets/media/linkedin/post-2-connect.webp",
       imageAlt: "Connect & Collaborate — Find HUALAN Team Here"
     },
     {
@@ -46,7 +46,7 @@ window.LINKEDIN_DATA = {
       copy: "HUALAN is joining the pharmaceutical community in Moscow for Pharmtech & Ingredients 2026! 🇷🇺\n\nFind us at Booth #A1021 for scientific exchange and strategic partnership building. Our team is ready to explore how HUALAN's pharmaceutical elastomers and drug delivery system solutions can effectively meet your diverse packaging requirements.\n\n🗓️ November 24–27, 2026\n📍 Crocus Expo IEC, Moscow",
       zhCopy: "HUALAN 正在莫斯科加入制药界，参加 Pharmtech & Ingredients 2026！🇷🇺\n\n在Booth #A1021 找到我们，开展科学交流与战略合作伙伴关系建设。我们的团队已准备好探索华兰的药用弹性体和药物递送系统解决方案如何有效满足您多样化的包装需求。\n\n🗓️ 2026年11月24–27日\n📍 Crocus Expo IEC，莫斯科",
       hashtags: "#HUALAN #Pharmtech2026 #RussiaPharmatech #DrugDelivery #Pharmaceutical",
-      posterSrc: "assets/media/linkedin/post-3-pharmtech-moscow-cover.jpg",
+      posterSrc: "assets/media/linkedin/post-3-pharmtech-moscow-cover.webp",
       videoSrc: "assets/media/linkedin/post-3-pharmtech-moscow.mp4",
       durationLabel: "0:07"
     },
@@ -57,7 +57,7 @@ window.LINKEDIN_DATA = {
       copy: "HUALAN NPM is pleased to announce a strategic partnership with Ningbo Guangfeng Capsule Co., Ltd. This collaboration marks HUALAN’s official expansion into the hollow capsule field, perfecting our Pharmaceutical Packaging and Drug Delivery Systems.💊\n\nBoth capsules and rubber stoppers are critical to drug delivery. By combining HUALAN’s expertise in rubber stoppers with Guangfeng’s specialized capsule manufacturing, we are creating powerful synergies within the Drug Delivery Systems.\n\nThis partnership delivers streamlined, high-value solutions to pharmaceutical partners worldwide. We look forward to this new chapter of innovation! 🚀",
       zhCopy: "HUALAN NPM 很高兴宣布与宁波广丰胶囊有限公司建立战略合作伙伴关系。此次合作标志着华岚正式进军空心胶囊领域，完善我们的药品包装与药物递送系统。 💊\n\n胶囊和橡胶塞对药物递送至关重要。通过结合华兰在橡胶塞方面的专业能力与广丰专业的胶囊制造，我们在药物递送系统中创造出强大的协同效应。\n\n这一合作为全球制药合作伙伴提供高效且高价值的解决方案。我们期待这一创新的新篇章！🚀",
       hashtags: "#HUALAN #PharmaPackaging #DrugDelivery #Capsules #PharmaInnovation",
-      imageSrc: "assets/media/linkedin/post-4-guangfeng.jpg",
+      imageSrc: "assets/media/linkedin/post-4-guangfeng.webp",
       imageAlt: "HUALAN NPM strategic partnership with Ningbo Guangfeng Capsule Co., Ltd."
     }
   ]
