@@ -24,6 +24,7 @@ export default function HandscrollStage({
   onCopyEmail
 }) {
   const [activeExpIndex, setActiveExpIndex] = useState(0);
+  const [mobileSheetIdx, setMobileSheetIdx] = useState(null);
   const cfg = getSiteConfig();
   const ui = getUiCopy(lang);
   const zh = lang === "zh";
@@ -141,7 +142,12 @@ export default function HandscrollStage({
                       role="tab"
                       aria-selected={active}
                       className={`exp-tab ${active ? "is-active" : ""}`}
-                      onClick={() => setActiveExpIndex(idx)}
+                      onClick={() => {
+                        setActiveExpIndex(idx);
+                        if (typeof window !== "undefined" && window.innerWidth <= 768) {
+                          setMobileSheetIdx(idx);
+                        }
+                      }}
                     >
                       <span className={logoBadgeClass(ex.logoStyle, "exp-tab__logo")}>
                         <img
@@ -157,6 +163,7 @@ export default function HandscrollStage({
                           {lang === "en" ? ex.periodEn : ex.period}
                         </div>
                       </span>
+                      <span className="exp-tab__chevron" aria-hidden="true">›</span>
                     </button>
                   );
                 })}
@@ -164,7 +171,7 @@ export default function HandscrollStage({
 
               <div className="exp-detail" role="tabpanel">
                 {curExp && (
-                  <div>
+                  <div className="exp-detail__role-block">
                     <div className="exp-detail__head">
                       <div>
                         <div className="exp-detail__title">{pickText(curExp.role, lang)}</div>
@@ -236,6 +243,81 @@ export default function HandscrollStage({
               </button>
             </div>
 
+            {mobileSheetIdx !== null && exps[mobileSheetIdx] && (
+              <div
+                className="exp-mobile-drawer-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-label={pickText(exps[mobileSheetIdx].org, lang)}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setMobileSheetIdx(null);
+                }}
+              >
+                <div className="exp-mobile-drawer">
+                  <div className="exp-mobile-drawer__handle" aria-hidden="true" />
+                  <div className="exp-mobile-drawer__head">
+                    <span className={logoBadgeClass(exps[mobileSheetIdx].logoStyle, "exp-tab__logo")}>
+                      <img
+                        src={resolveLogoSrc(exps[mobileSheetIdx].logo)}
+                        alt={pickText(exps[mobileSheetIdx].org, lang)}
+                        decoding="async"
+                      />
+                    </span>
+                    <div className="exp-mobile-drawer__titles">
+                      <div className="exp-detail__title">{pickText(exps[mobileSheetIdx].role, lang)}</div>
+                      <div className="exp-detail__org">{pickText(exps[mobileSheetIdx].org, lang)}</div>
+                      <div className="exp-mobile-drawer__period">
+                        {lang === "en" ? exps[mobileSheetIdx].periodEn : exps[mobileSheetIdx].period}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="exp-mobile-drawer__close"
+                      onClick={() => setMobileSheetIdx(null)}
+                      aria-label={zh ? "关闭详情" : "Close details"}
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div className="exp-mobile-drawer__body">
+                    <ul className="exp-bullets">
+                      {(
+                        (exps[mobileSheetIdx].bullets && exps[mobileSheetIdx].bullets[lang]) ||
+                        (exps[mobileSheetIdx].bullets && exps[mobileSheetIdx].bullets.zh) ||
+                        []
+                      ).map((bullet, bIdx) => (
+                        <li key={bIdx}>{bullet}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="exp-mobile-drawer__foot">
+                    <button
+                      type="button"
+                      className="exp-mobile-drawer__nav"
+                      onClick={() => {
+                        const prev = (mobileSheetIdx - 1 + exps.length) % exps.length;
+                        setActiveExpIndex(prev);
+                        setMobileSheetIdx(prev);
+                      }}
+                    >
+                      {zh ? "← 上一段" : "← Prev"}
+                    </button>
+                    <button
+                      type="button"
+                      className="exp-mobile-drawer__nav"
+                      onClick={() => {
+                        const next = (mobileSheetIdx + 1) % exps.length;
+                        setActiveExpIndex(next);
+                        setMobileSheetIdx(next);
+                      }}
+                    >
+                      {zh ? "下一段 →" : "Next →"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {isEntering && !worldReady && (
               <div className="hs-antique-loader" role="status" aria-live="polite">
                 <div className="hs-antique-frame" aria-hidden="true" />
@@ -271,13 +353,9 @@ export default function HandscrollStage({
                     {zh ? "烟雨江南 · 展卷入画" : "MISTY JIANGNAN · UNROLLING"}
                   </div>
                   <div className="hs-antique-sub">
-                    {loadIssue
-                      ? zh
-                        ? "水乡画卷仍在后台持续加载，可稍候或先赏 2D 宣纸版"
-                        : "Still loading 3D scene in background — wait or open 2D view"
-                      : zh
-                        ? "墨色晕染中，静候水乡徐徐展开"
-                        : "Ink washing onto Xuan paper…"}
+                    {zh
+                      ? "墨色晕染中，静候水乡徐徐展开"
+                      : "Ink washing onto Xuan paper…"}
                   </div>
 
                   <div className="hs-antique-bar-row">
@@ -325,18 +403,6 @@ export default function HandscrollStage({
                   <div className="hs-antique-meta hs-antique-meta--center">
                     <span className="hs-antique-pct">{loadProgress}%</span>
                   </div>
-
-                  {loadIssue && onSwitch2D && (
-                    <div className="hs-antique-actions">
-                      <button
-                        type="button"
-                        className="hs-antique-action"
-                        onClick={onSwitch2D}
-                      >
-                        {zh ? "浏览 2D 宣纸版" : "Open 2D Gallery"}
-                      </button>
-                    </div>
-                  )}
 
                   {onCancelEnter && (
                     <button

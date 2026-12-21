@@ -484,10 +484,11 @@ function MountSignal({ onMounted }) {
  * Crash-proof progress bridge using THREE.DefaultLoadingManager directly (no drei useProgress/Zustand
  * inside Canvas, no manual gl.render calls). Throttled to 120ms so mobile never stutters.
  */
-function LoadProgressBridge({ allMounted, coreFailed, onLoadProgress, onReady, onLoadIssue }) {
+function LoadProgressBridge({ partStatus, allMounted, coreFailed, onLoadProgress, onReady, onLoadIssue }) {
   const readyFiredRef = useRef(false);
-  const maxPctRef = useRef(0);
-  const lastEmitRef = useRef(0);
+  const displayPctRef = useRef(4);
+  const targetPctRef = useRef(12);
+  const loadedFilesRef = useRef(0);
   const onReadyRef = useRef(onReady);
   const onLoadProgressRef = useRef(onLoadProgress);
   const onLoadIssueRef = useRef(onLoadIssue);
@@ -498,42 +499,30 @@ function LoadProgressBridge({ allMounted, coreFailed, onLoadProgress, onReady, o
     onLoadIssueRef.current = onLoadIssue;
   }, [onReady, onLoadProgress, onLoadIssue]);
 
+  // Track real file arrivals across all 2 waves (~34 total textures + 23 GLBs) without jumping to 90% on Wave 1
   useEffect(() => {
     const mgr = THREE.DefaultLoadingManager;
     const prevProgress = mgr.onProgress;
     const prevLoad = mgr.onLoad;
     const prevError = mgr.onError;
 
-    const emit = (pct, loaded, total, force = false) => {
-      if (readyFiredRef.current && !force) return;
-      const now = performance.now();
-      if (!force && now - lastEmitRef.current < 120) return;
-      lastEmitRef.current = now;
-      const safePct = Math.min(99, Math.max(0, Math.round(pct)));
-      if (safePct > maxPctRef.current) maxPctRef.current = safePct;
-      if (onLoadProgressRef.current) {
-        onLoadProgressRef.current({
-          progress: force ? 100 : maxPctRef.current,
-          loaded,
-          total,
-          active: !force
-        });
-      }
-    };
-
     mgr.onProgress = (url, itemsLoaded, itemsTotal) => {
       try {
         if (typeof prevProgress === "function") prevProgress(url, itemsLoaded, itemsTotal);
       } catch (_) {}
-      const pct = itemsTotal > 0 ? (itemsLoaded / itemsTotal) * 95 : 0;
-      emit(pct, itemsLoaded, itemsTotal, false);
+      loadedFilesRef.current += 1;
+      // Smoothly map real progress across expected total (~38 assets) capped at 84% until allMounted fires
+      const estTotal = Math.max(38, itemsTotal || 38);
+      const fileRatio = Math.min(1, loadedFilesRef.current / estTotal);
+      const nextTarget = Math.min(84, 10 + fileRatio * 74);
+      if (nextTarget > targetPctRef.current) targetPctRef.current = nextTarget;
     };
 
     mgr.onLoad = () => {
       try {
         if (typeof prevLoad === "function") prevLoad();
       } catch (_) {}
-      emit(98, 1, 1, false);
+      if (targetPctRef.current < 88) targetPctRef.current = 88;
     };
 
     mgr.onError = (url) => {
@@ -549,19 +538,60 @@ function LoadProgressBridge({ allMounted, coreFailed, onLoadProgress, onReady, o
     };
   }, []);
 
+  // Raise target smoothly as each 3D stage actually mounts (hills -> exhibits -> village)
   useEffect(() => {
-    if (!allMounted || readyFiredRef.current) return undefined;
-    const tid = setTimeout(() => {
-      if (!readyFiredRef.current) {
-        readyFiredRef.current = true;
-        maxPctRef.current = 100;
-        if (onLoadProgressRef.current) {
-          onLoadProgressRef.current({ progress: 100, loaded: 1, total: 1, active: false });
-        }
-        if (onReadyRef.current) onReadyRef.current();
+    if (!partStatus) return;
+    let stageFloor = 12;
+    if (partStatus.hills === "mounted") stageFloor += 20;
+    if (partStatus.exhibits === "mounted") stageFloor += 26;
+    if (partStatus.village !== "loading") stageFloor += 34;
+    const capped = allMounted ? 100 : Math.min(92, stageFloor);
+    if (capped > targetPctRef.current) targetPctRef.current = capped;
+  }, [partStatus, allMounted]);
+
+  // Steady, uniform 60ms glide ticker so the Wupeng boat sails smoothly instead of jumping to 90% and stalling
+  useEffect(() => {
+    const tid = setInterval(() => {
+      if (readyFiredRef.current) return;
+      const target = allMounted ? 100 : targetPctRef.current;
+      const cur = displayPctRef.current;
+      const gap = target - cur;
+
+      let step = 0;
+      if (allMounted) {
+        // Finish briskly & evenly once 3D world is truly mounted
+        step = Math.max(3.2, Math.min(8.5, gap * 0.35));
+      } else if (gap > 0.2) {
+        // Calm, uniform glide toward current milestone (never teleports!)
+        step = Math.min(gap, Math.max(0.8, Math.min(2.6, gap * 0.14)));
+      } else if (cur < 86) {
+        // Gentle micro-creep during shader compilation so bar never feels frozen
+        step = 0.22;
       }
-    }, 280);
-    return () => clearTimeout(tid);
+
+      const next = Math.min(allMounted ? 100 : 94, cur + step);
+      displayPctRef.current = next;
+      const rounded = Math.round(next);
+
+      if (onLoadProgressRef.current) {
+        onLoadProgressRef.current({
+          progress: rounded,
+          loaded: loadedFilesRef.current,
+          total: 38,
+          active: rounded < 100
+        });
+      }
+
+      if (allMounted && rounded >= 100 && !readyFiredRef.current) {
+        readyFiredRef.current = true;
+        clearInterval(tid);
+        setTimeout(() => {
+          if (onReadyRef.current) onReadyRef.current();
+        }, 140);
+      }
+    }, 60);
+
+    return () => clearInterval(tid);
   }, [allMounted]);
 
   // Notify UI if core scene parts failed to fetch (never falsely open empty water at 100%)
@@ -756,6 +786,7 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
         </PartErrorBoundary>
       )}
       <LoadProgressBridge
+        partStatus={partStatus}
         allMounted={allMounted}
         coreFailed={coreFailed}
         onLoadProgress={onLoadProgress}

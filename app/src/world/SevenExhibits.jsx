@@ -198,87 +198,6 @@ function SuzhouWoodFrame({ width, height, border = 0.068, matPad = 0.045, depth 
  * Lightweight 12-triangle invisible hit-proxy box so dragging/orbiting NEVER raycasts
  * against 12,500-triangle Hunyuan GLB meshes (eliminates 99.8% CPU drag stutter!).
  */
-const _cueTexCache = new Map();
-function getExhibitCueTexture(glyph, accentHex) {
-  const key = `${glyph}_${accentHex}`;
-  if (_cueTexCache.has(key)) return _cueTexCache.get(key);
-  const size = 128;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-
-  // Soft low-saturation Oriental radial aura
-  const grad = ctx.createRadialGradient(64, 64, 14, 64, 64, 60);
-  grad.addColorStop(0, `${accentHex}55`);
-  grad.addColorStop(0.52, `${accentHex}22`);
-  grad.addColorStop(1, `${accentHex}00`);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-
-  // Subtle Xuan-paper circular medallion with fine ink border
-  ctx.beginPath();
-  ctx.arc(64, 64, 27, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(247, 245, 237, 0.88)";
-  ctx.fill();
-  ctx.lineWidth = 2.2;
-  ctx.strokeStyle = accentHex;
-  ctx.stroke();
-
-  // Inner thin hairline ring
-  ctx.beginPath();
-  ctx.arc(64, 64, 23, 0, Math.PI * 2);
-  ctx.lineWidth = 0.8;
-  ctx.strokeStyle = "rgba(28, 32, 29, 0.22)";
-  ctx.stroke();
-
-  // Crisp calligraphic Songti character
-  ctx.fillStyle = "#1c201d";
-  ctx.font = '700 28px "Noto Serif SC", "Songti SC", "STSong", serif';
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(glyph, 64, 66);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  _cueTexCache.set(key, tex);
-  return tex;
-}
-
-/**
- * Ultra-lightweight floating Oriental visual signature (1 sprite per exhibit, <0.01ms GPU):
- * gives each of the 7 chapters an immediately recognizable calligraphic glyph & muted color aura.
- */
-function ExhibitVisualCue({ position = [0, 7.5, 0], glyph, accent = "#5d8580", phase = 0, scale = 1.9 }) {
-  const spriteRef = useRef();
-  const tex = useMemo(() => getExhibitCueTexture(glyph, accent), [glyph, accent]);
-  useFrame(({ clock }) => {
-    if (!spriteRef.current) return;
-    const t = clock.elapsedTime;
-    spriteRef.current.position.y = position[1] + Math.sin(t * 1.15 + phase) * 0.24;
-    const pulse = scale * (0.97 + Math.sin(t * 1.5 + phase) * 0.04);
-    spriteRef.current.scale.set(pulse, pulse, 1);
-  });
-  return (
-    <sprite
-      ref={spriteRef}
-      position={position}
-      scale={[scale, scale, 1]}
-      raycast={NO_RAYCAST}
-      renderOrder={6}
-    >
-      <spriteMaterial
-        map={tex}
-        transparent
-        depthWrite={false}
-        opacity={0.92}
-        fog={true}
-      />
-    </sprite>
-  );
-}
-
 function ExhibitHitProxy({ size = [6, 5, 4], position = [0, 2.5, 0], handlers }) {
   return (
     <mesh position={position} {...handlers}>
@@ -854,7 +773,6 @@ function SevenExhibits({
       {/* ===================================================================== */}
       <group position={[pIntel.x, 0.89, pIntel.z]} rotation={[0, pIntel.rotY, 0]}>
         <ExhibitHitProxy size={[9.0, 7.2, 5.4]} position={[0, 3.6, 0.1]} handlers={makeHandlers("intel")} />
-        <ExhibitVisualCue position={[0, 7.6, 0]} glyph="察" accent="#5d8580" phase={0.0} scale={1.85} />
         <group scale={0.92}>
           {hyExhibitPavilion ? (
             <mesh geometry={hyExhibitPavilion.geometry} material={hyExhibitPavilion.material} raycast={NO_RAYCAST} />
@@ -917,7 +835,6 @@ function SevenExhibits({
       {/* ===================================================================== */}
       <group position={[pCode.x, 0.36, pCode.z]} rotation={[0, pCode.rotY, 0]}>
         <ExhibitHitProxy size={[6.6, 5.6, 6.6]} position={[0, 3.0, 0]} handlers={makeHandlers("codeVideo")} />
-        <ExhibitVisualCue position={[0, 6.4, 0]} glyph="码" accent="#54738e" phase={0.9} scale={1.85} />
         {/* Clean two-tier octagonal mossy bluestone observatory plinth (no noisy mini-fence posts!) */}
         <mesh position={[0, 0.16, 0]} material={ancientStoneMat} raycast={NO_RAYCAST}>
           <cylinderGeometry args={[3.45, 3.85, 1.32, 8]} />
@@ -1000,7 +917,6 @@ function SevenExhibits({
       {/* ===================================================================== */}
       <group position={[pExpo.x, 0.86, pExpo.z]} rotation={[0, pExpo.rotY, 0]}>
         <ExhibitHitProxy size={[8.0, 7.8, 6.4]} position={[0, 3.8, 0]} handlers={makeHandlers("expoVideo")} />
-        <ExhibitVisualCue position={[0, 8.2, 0]} glyph="映" accent="#c88b48" phase={1.8} scale={1.9} />
         {/* Grounded mossy bluestone plinth skirt anchoring stage stairs seamlessly into canal bank */}
         <mesh position={[0, -0.82, 0.0]} material={ancientStoneMat} raycast={NO_RAYCAST}>
           <boxGeometry args={[7.5, 1.72, 5.8]} />
@@ -1046,7 +962,6 @@ function SevenExhibits({
       {/* ===================================================================== */}
       <group position={[pPoster.x, 0.0, pPoster.z]} rotation={[0, pPoster.rotY, 0]}>
         <ExhibitHitProxy size={[9.6, 8.8, 4.2]} position={[0, 4.6, 0.2]} handlers={makeHandlers("poster")} />
-        <ExhibitVisualCue position={[0, 9.2, 0]} glyph="绘" accent="#b24b42" phase={2.7} scale={1.9} />
 
         {/* Clean waterside carved bluestone quay terrace stepping cleanly into canal water */}
         <mesh position={[0, 0.18, 0.15]} material={ancientStoneMat} raycast={NO_RAYCAST}>
@@ -1158,7 +1073,6 @@ function SevenExhibits({
       {/* ===================================================================== */}
       <group position={[pBrochure.x, -0.35, pBrochure.z]} rotation={[0, pBrochure.rotY, 0]}>
         <ExhibitHitProxy size={[8.5, 4.4, 4.8]} position={[0, 6.2, 0]} handlers={makeHandlers("brochure")} />
-        <ExhibitVisualCue position={[0, 8.9, 0]} glyph="扇" accent="#c29950" phase={3.6} scale={1.95} />
         {hyBridge ? (
           <mesh geometry={hyBridge.geometry} material={hyBridge.material} scale={[1.04, 0.72, 0.94]} raycast={NO_RAYCAST} />
         ) : (
@@ -1255,7 +1169,6 @@ function SevenExhibits({
       {/* ===================================================================== */}
       <group position={[pLinkedin.x, 0.0, pLinkedin.z]} rotation={[0, pLinkedin.rotY, 0]}>
         <ExhibitHitProxy size={[15.5, 5.8, 4.6]} position={[0, 4.0, 0]} handlers={makeHandlers("linkedin")} />
-        <ExhibitVisualCue position={[0, 7.6, 0]} glyph="鸿" accent="#5a8174" phase={4.5} scale={2.0} />
         {hyCorridorBridge ? (
           <mesh
             position={[0, 0.92, 0]}
@@ -1350,7 +1263,6 @@ function SevenExhibits({
       {/* ===================================================================== */}
       <group position={[pWeb.x, 0.0, pWeb.z]} rotation={[0, pWeb.rotY, 0]}>
         <ExhibitHitProxy size={[19.5, 12.2, 13.5]} position={[0, 6.2, 0.0]} handlers={makeHandlers("web")} />
-        <ExhibitVisualCue position={[0, 12.6, 0]} glyph="镜" accent="#7994a0" phase={5.4} scale={2.25} />
 
         <group scale={1.06}>
           {/* Photo-faithful Suzhou Museum: Double-tiered translucent octagonal glass water pavilion + white gallery wings! */}
