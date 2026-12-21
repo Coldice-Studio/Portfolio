@@ -1087,6 +1087,37 @@ function SevenExhibits({
             })}
           </group>
         </group>
+
+        {/* Twin suspended warm palace lanterns on slender bridge-parapet bronze lamp brackets flanking the 5-leaf fan */}
+        {[-3.15, 3.15].map((lx, i) => {
+          const armDir = lx < 0 ? 1 : -1;
+          return (
+            <group key={i} position={[lx, 4.55, 1.38]}>
+              <mesh position={[0, 1.28, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                <cylinderGeometry args={[0.042, 0.062, 2.56, 8]} />
+              </mesh>
+              <mesh position={[armDir * 0.34, 2.50, 0]} rotation={[0, 0, Math.PI * 0.5]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                <cylinderGeometry args={[0.026, 0.034, 0.70, 6]} />
+              </mesh>
+              <group position={[armDir * 0.60, 2.00, 0]}>
+                <mesh position={[0, 0.34, 0]} material={accentMats.darkTimber} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.014, 0.014, 0.36, 6]} />
+                </mesh>
+                <mesh position={[0, 0.18, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                  <coneGeometry args={[0.22, 0.12, 6]} />
+                </mesh>
+                <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.16, 0.13, 0.32, 6]} />
+                </mesh>
+                <mesh position={[0, -0.20, 0]} material={accentMats.crimson} raycast={NO_RAYCAST}>
+                  <cylinderGeometry args={[0.02, 0.04, 0.16, 6]} />
+                </mesh>
+                <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+              </group>
+            </group>
+          );
+        })}
+        <pointLight position={[0, 6.7, 1.55]} color="#ffa244" intensity={5.1} distance={13.0} decay={2} />
       </group>
 
       {/* ===================================================================== */}
