@@ -233,7 +233,7 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
                     ? "↻ 翻回正面（EN）"
                     : "↻ Flip to Front"
                   : zh
-                    ? "↻ 翻至反面（中文）"
+                    ? "↻ 翻至反面"
                     : "↻ Flip to Back"}
               </button>
               <button type="button" className="focus-sec-btn" onClick={() => setFocusLeafIdx(null)}>
@@ -259,4 +259,5 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
     </div>
   );
 }
+
 
