@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import {
   getIntelData,
   getLinkedinData,
@@ -422,7 +422,7 @@ export default function WorkSheetModal({ activeKey, lang, onClose }) {
             {webMode === "desktop" ? (
               <div className="web-demo-chrome">
                 <div className="web-demo-dots"><span /><span /><span /></div>
-                <div className="web-demo-url">en.hua-lan.com · Redesign Demo</div>
+                <div className="web-demo-url">Redesign Demo</div>
                 <div style={{ width: 36 }} />
               </div>
             ) : (
@@ -549,3 +549,4 @@ export default function WorkSheetModal({ activeKey, lang, onClose }) {
     </div>
   );
 }
+
