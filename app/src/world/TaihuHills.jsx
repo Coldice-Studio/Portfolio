@@ -813,45 +813,312 @@ function buildMistCylinderGeometry(radius, bottomY, topY, centerZ = -30, segs = 
 }
 
 /**
- * Lightweight 5-Tier Suzhou Octagonal Distant Pagoda (远景五层姑苏古塔 · ~220 tris, 0 extra textures)
- * Half-veiled in left-rear mountain mist to add poetic Gusu depth.
+ * Procedural high-detail Suzhou pagoda textures (CanvasTexture, zero extra downloads):
+ * - Brick wall: aged ash-grey brick courses, vertical rain streaks & mossy damp base
+ * - Slate roof: radial dark barrel tile ribs (小青瓦楞纹) with overlapping rows
+ * - Arched niche: dark carved wood arch (券门) + Suzhou lattice window mullions
  */
-function DistantSuzhouPagoda({ position = [-64, 17.5, -235] }) {
+function createPagodaBrickTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "#525b5a";
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle horizontal brick courses with organic tone variance
+  const rows = 32;
+  const cols = 12;
+  const rh = 512 / rows;
+  const cw = 512 / cols;
+  let seed = 137;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * (cw * 0.5);
+    for (let col = -1; col <= cols; col++) {
+      const bx = col * cw + offset;
+      const by = r * rh;
+      const v = Math.round((rand() - 0.5) * 26);
+      const R = 82 + v;
+      const G = 91 + v;
+      const B = 90 + v;
+      ctx.fillStyle = `rgb(${R},${G},${B})`;
+      ctx.fillRect(bx + 1, by + 1, cw - 2, rh - 2);
+    }
+  }
+
+  // Mortar lines
+  ctx.strokeStyle = "rgba(42, 48, 47, 0.55)";
+  ctx.lineWidth = 1.2;
+  for (let r = 0; r <= rows; r++) {
+    ctx.beginPath();
+    ctx.moveTo(0, r * rh);
+    ctx.lineTo(512, r * rh);
+    ctx.stroke();
+  }
+
+  // Vertical rain weathering streaks from eaves downward
+  for (let i = 0; i < 48; i++) {
+    const x = rand() * 512;
+    const w = 3 + rand() * 14;
+    const h = 110 + rand() * 340;
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, `rgba(28, 34, 34, ${0.14 + rand() * 0.16})`);
+    grad.addColorStop(1, "rgba(28, 34, 34, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, 0, w, h);
+  }
+
+  // Soft mossy dampness gradient near bottom of each story
+  const moss = ctx.createLinearGradient(0, 360, 0, 512);
+  moss.addColorStop(0, "rgba(52, 66, 52, 0)");
+  moss.addColorStop(1, "rgba(42, 56, 44, 0.42)");
+  ctx.fillStyle = moss;
+  ctx.fillRect(0, 360, 512, 152);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createPagodaTileTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "#22292b";
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Vertical barrel tile ribs (小青瓦楞纹) running from ridge to eave
+  const ribs = 28;
+  const rw = 512 / ribs;
+  for (let i = 0; i < ribs; i++) {
+    const x = i * rw;
+    const grad = ctx.createLinearGradient(x, 0, x + rw, 0);
+    grad.addColorStop(0.0, "#171c1e");
+    grad.addColorStop(0.32, "#2f383a");
+    grad.addColorStop(0.55, "#3d474a");
+    grad.addColorStop(0.85, "#1f2628");
+    grad.addColorStop(1.0, "#141819");
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, 0, rw + 0.5, 512);
+  }
+
+  // Overlapping horizontal tile courses
+  const courses = 14;
+  const ch = 512 / courses;
+  for (let r = 0; r < courses; r++) {
+    const y = r * ch;
+    ctx.fillStyle = "rgba(12, 16, 17, 0.52)";
+    ctx.fillRect(0, y, 512, 3);
+    ctx.fillStyle = "rgba(105, 118, 122, 0.14)";
+    ctx.fillRect(0, y + 3, 512, 2);
+  }
+
+  // Slight damp moss along lower eave edge
+  const edge = ctx.createLinearGradient(0, 410, 0, 512);
+  edge.addColorStop(0, "rgba(44, 58, 48, 0)");
+  edge.addColorStop(1, "rgba(38, 52, 42, 0.34)");
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 410, 512, 102);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createPagodaDoorTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+
+  ctx.fillStyle = "#1c2020";
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Carved stone/timber arched surround
+  ctx.fillStyle = "#3a403f";
+  ctx.fillRect(18, 18, 220, 238);
+
+  // Dark arched interior doorway (券门)
+  ctx.fillStyle = "#121515";
+  ctx.beginPath();
+  ctx.moveTo(42, 256);
+  ctx.lineTo(42, 118);
+  ctx.arc(128, 118, 86, Math.PI, 0, false);
+  ctx.lineTo(214, 256);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle Suzhou wooden lattice mullions (花窗格栅)
+  ctx.strokeStyle = "rgba(86, 78, 66, 0.72)";
+  ctx.lineWidth = 4;
+  for (let x = 70; x <= 186; x += 29) {
+    ctx.beginPath();
+    ctx.moveTo(x, 78);
+    ctx.lineTo(x, 248);
+    ctx.stroke();
+  }
+  for (let y = 104; y <= 232; y += 32) {
+    ctx.beginPath();
+    ctx.moveTo(48, y);
+    ctx.lineTo(208, y);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Authentic 7-Tier Suzhou Octagonal Distant Pagoda (姑苏七层八角古塔 · 仿虎丘塔/北寺塔形制)
+ * Flared upturned flying eaves (飞檐翘角), textured ash-brick walls, barrel roof tiles,
+ * carved lattice arched niches (券门), stone podium (须弥座), bronze spire (塔刹).
+ */
+function buildUpturnedOctagonRoof(rInner, rOuter, hRoof, curlLift = 0.24) {
+  const segs = 8;
+  const sub = 2;
+  const rings = 3;
+  const positions = [];
+  const uvs = [];
+  const colors = [];
+  const indices = [];
+
+  for (let ri = 0; ri < rings; ri++) {
+    const t = ri / (rings - 1);
+    const rBase = rInner + (rOuter - rInner) * t;
+    const yDroop = hRoof * Math.pow(1 - t, 1.55);
+
+    for (let si = 0; si < segs; si++) {
+      const a0 = (si / segs) * Math.PI * 2;
+      const a1 = ((si + 1) / segs) * Math.PI * 2;
+      for (let k = 0; k < sub; k++) {
+        const f = k / sub;
+        const x0 = Math.cos(a0), z0 = Math.sin(a0);
+        const x1 = Math.cos(a1), z1 = Math.sin(a1);
+        const px = x0 + (x1 - x0) * f;
+        const pz = z0 + (z1 - z0) * f;
+        const cornerWeight = Math.pow(1 - Math.sin(f * Math.PI), 1.6);
+        const yLift = curlLift * t * t * cornerWeight;
+        const rFlare = rBase * (1 + 0.065 * t * t * cornerWeight);
+        positions.push(px * rFlare, yDroop + yLift, pz * rFlare);
+        uvs.push((si + f) * 1.0, t * 1.0);
+        const ao = 0.78 + 0.22 * (1 - t);
+        colors.push(ao, ao, ao);
+      }
+    }
+  }
+
+  const ringCount = segs * sub;
+  for (let ri = 0; ri < rings - 1; ri++) {
+    for (let i = 0; i < ringCount; i++) {
+      const ni = (i + 1) % ringCount;
+      const a = ri * ringCount + i;
+      const b = ri * ringCount + ni;
+      const c = (ri + 1) * ringCount + i;
+      const d = (ri + 1) * ringCount + ni;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
   const mats = useMemo(() => {
+    const brickTex = createPagodaBrickTexture();
+    const tileTex = createPagodaTileTexture();
+    const doorTex = createPagodaDoorTexture();
+
     const body = createJiangnanBakedMaterial({
-      baseColor: "#8c9394",
-      wetnessStrength: 0.12,
-      aoStrength: 0.35,
-      aoFloor: 0.72
+      map: brickTex,
+      baseColor: "#c8cfcd",
+      uvScale: 2.0,
+      wetnessStrength: 0.18,
+      aoStrength: 0.48,
+      aoFloor: 0.56,
+      fogStart: 85.0,
+      fogEnd: 295.0
     });
     const eave = createJiangnanBakedMaterial({
-      baseColor: "#3c4547",
-      wetnessStrength: 0.12,
-      aoStrength: 0.35,
-      aoFloor: 0.68
+      map: tileTex,
+      baseColor: "#cfd8da",
+      uvScale: 1.0,
+      wetnessStrength: 0.22,
+      aoStrength: 0.52,
+      aoFloor: 0.50,
+      fogStart: 85.0,
+      fogEnd: 295.0,
+      side: THREE.DoubleSide
     });
-    return { body, eave };
+    const door = createJiangnanBakedMaterial({
+      map: doorTex,
+      baseColor: "#d8dcd8",
+      uvScale: 1.0,
+      wetnessStrength: 0.10,
+      aoStrength: 0.40,
+      aoFloor: 0.55,
+      fogStart: 85.0,
+      fogEnd: 295.0
+    });
+    const trim = createJiangnanBakedMaterial({
+      baseColor: "#202728",
+      wetnessStrength: 0.16,
+      aoStrength: 0.45,
+      aoFloor: 0.52,
+      fogStart: 85.0,
+      fogEnd: 295.0
+    });
+    const podium = createJiangnanBakedMaterial({
+      map: brickTex,
+      baseColor: "#9aa2a0",
+      uvScale: 3.0,
+      wetnessStrength: 0.20,
+      aoStrength: 0.50,
+      aoFloor: 0.54,
+      fogStart: 85.0,
+      fogEnd: 295.0
+    });
+    return { body, eave, door, trim, podium, textures: [brickTex, tileTex, doorTex] };
   }, []);
 
   useEffect(() => {
     return () => {
       mats.body.dispose();
       mats.eave.dispose();
+      mats.door.dispose();
+      mats.trim.dispose();
+      mats.podium.dispose();
+      mats.textures.forEach((t) => t.dispose());
     };
   }, [mats]);
 
-  const tiers = [
-    { y: 0.0,  rWall: 2.35, hWall: 3.1, rEave: 3.55, hEave: 1.05 },
-    { y: 3.6,  rWall: 2.02, hWall: 2.7, rEave: 3.12, hEave: 0.96 },
-    { y: 6.7,  rWall: 1.72, hWall: 2.4, rEave: 2.70, hEave: 0.88 },
-    { y: 9.5,  rWall: 1.44, hWall: 2.1, rEave: 2.32, hEave: 0.82 },
-    { y: 12.0, rWall: 1.18, hWall: 1.8, rEave: 1.98, hEave: 0.76 }
-  ];
-
-  // Ensure vertex color attribute exists for createJiangnanBakedMaterial
-  const ensureColor = (geo) => {
+  const ensureColor = (geo, shade = 1.0) => {
     if (!geo.attributes.color) {
-      const arr = new Float32Array(geo.attributes.position.count * 3).fill(1.0);
+      const arr = new Float32Array(geo.attributes.position.count * 3).fill(shade);
       geo.setAttribute("color", new THREE.BufferAttribute(arr, 3));
     }
     return geo;
@@ -859,18 +1126,75 @@ function DistantSuzhouPagoda({ position = [-64, 17.5, -235] }) {
 
   const parts = useMemo(() => {
     const out = [];
-    for (const t of tiers) {
-      const wGeo = ensureColor(new THREE.CylinderGeometry(t.rWall * 0.94, t.rWall, t.hWall, 8));
-      wGeo.translate(0, t.y + t.hWall * 0.5, 0);
+
+    const baseLower = ensureColor(new THREE.CylinderGeometry(3.85, 4.35, 3.6, 8), 0.90);
+    baseLower.translate(0, -1.6, 0);
+    out.push({ geo: baseLower, mat: mats.podium });
+
+    const baseUpper = ensureColor(new THREE.CylinderGeometry(3.25, 3.65, 1.05, 8), 0.96);
+    baseUpper.translate(0, 0.52, 0);
+    out.push({ geo: baseUpper, mat: mats.podium });
+
+    let curY = 1.0;
+    const tierCount = 7;
+    for (let i = 0; i < tierCount; i++) {
+      const t = i / (tierCount - 1);
+      const rWall = 2.68 * Math.pow(0.875, i);
+      const hWall = 2.85 * Math.pow(0.905, i);
+      const rEave = rWall * (1.56 - 0.05 * t);
+      const hEave = 0.88 * Math.pow(0.92, i);
+
+      const wGeo = ensureColor(new THREE.CylinderGeometry(rWall * 0.96, rWall, hWall, 8), 0.96);
+      wGeo.translate(0, curY + hWall * 0.5, 0);
       out.push({ geo: wGeo, mat: mats.body });
 
-      const eGeo = ensureColor(new THREE.ConeGeometry(t.rEave, t.hEave, 8));
-      eGeo.translate(0, t.y + t.hWall + t.hEave * 0.36, 0);
-      out.push({ geo: eGeo, mat: mats.eave });
+      if (i > 0) {
+        const balGeo = ensureColor(new THREE.CylinderGeometry(rWall * 1.14, rWall * 1.08, 0.24, 8), 0.86);
+        balGeo.translate(0, curY + 0.12, 0);
+        out.push({ geo: balGeo, mat: mats.trim });
+      }
+
+      for (let f = 0; f < 8; f++) {
+        const ang = (f / 8) * Math.PI * 2 + Math.PI / 8;
+        const nDist = rWall * 0.94;
+        const nW = rWall * 0.34;
+        const nH = hWall * 0.58;
+        const niche = ensureColor(new THREE.PlaneGeometry(nW, nH), 0.95);
+        niche.rotateY(-ang + Math.PI / 2);
+        niche.translate(Math.cos(ang) * nDist, curY + nH * 0.48, Math.sin(ang) * nDist);
+        out.push({ geo: niche, mat: mats.door });
+      }
+
+      const fascia = ensureColor(new THREE.CylinderGeometry(rWall * 1.18, rWall * 1.02, 0.28, 8), 0.74);
+      fascia.translate(0, curY + hWall - 0.12, 0);
+      out.push({ geo: fascia, mat: mats.trim });
+
+      const roof = buildUpturnedOctagonRoof(rWall * 0.86, rEave, hEave, 0.28 * Math.pow(0.92, i));
+      roof.translate(0, curY + hWall - 0.08, 0);
+      out.push({ geo: roof, mat: mats.eave });
+
+      curY += hWall + hEave * 0.52;
     }
-    const spireGeo = ensureColor(new THREE.ConeGeometry(0.24, 3.4, 6));
-    spireGeo.translate(0, 15.8, 0);
-    out.push({ geo: spireGeo, mat: mats.eave });
+
+    const lotus = ensureColor(new THREE.CylinderGeometry(0.46, 0.86, 0.56, 8), 0.92);
+    lotus.translate(0, curY + 0.16, 0);
+    out.push({ geo: lotus, mat: mats.trim });
+
+    const spireShaft = ensureColor(new THREE.CylinderGeometry(0.055, 0.18, 4.4, 8), 0.85);
+    spireShaft.translate(0, curY + 2.45, 0);
+    out.push({ geo: spireShaft, mat: mats.trim });
+
+    [0.95, 1.55, 2.15].forEach((dy, idx) => {
+      const ring = ensureColor(new THREE.TorusGeometry(0.28 - idx * 0.05, 0.045, 6, 12), 0.88);
+      ring.rotateX(Math.PI / 2);
+      ring.translate(0, curY + dy, 0);
+      out.push({ geo: ring, mat: mats.trim });
+    });
+
+    const finialTip = ensureColor(new THREE.SphereGeometry(0.14, 8, 8), 0.92);
+    finialTip.translate(0, curY + 4.72, 0);
+    out.push({ geo: finialTip, mat: mats.trim });
+
     return out;
   }, [mats]);
 
@@ -1799,8 +2123,8 @@ export default function TaihuHills({ quality }) {
         />
       ))}
 
-      {/* Poetic distant 5-tier Suzhou octagonal pagoda half-veiled in left-rear mountain mist */}
-      <DistantSuzhouPagoda position={[-64, 17.5, -235]} />
+      {/* Rebuilt 7-tier authentic Suzhou octagonal pagoda grounded on hillside mist */}
+      <DistantSuzhouPagoda position={[-62, 10.6, -232]} />
     </group>
   );
 }
