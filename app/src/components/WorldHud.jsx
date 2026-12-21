@@ -341,7 +341,7 @@ export default function WorldHud({
         style={{ transform: "translate3d(-999px, -999px, 0)" }}
         aria-hidden="true"
       >
-        <span ref={cursorSealElRef} className="ink-cursor-tip__seal">飞</span>
+        <span ref={cursorSealElRef} className="ink-cursor-tip__seal">{zh ? "飞" : "→"}</span>
         <span ref={cursorLabelElRef} />
       </div>
     </>

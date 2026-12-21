@@ -7,7 +7,7 @@ import {
   getWorkTitle,
   pickText
 } from "./data/portfolioData";
-import { playEntranceChord, playGuqinChime, toggleGuqinAudio } from "./utils/audio";
+import { playEntranceChord, playGuqinChime, primeAudio, startBgm, toggleGuqinAudio } from "./utils/audio";
 import HandscrollStage from "./components/HandscrollStage";
 import WorldHud from "./components/WorldHud";
 import FanTheaterModal from "./components/FanTheaterModal";
@@ -191,7 +191,7 @@ export default function App() {
   const [currentWaypoint, setCurrentWaypoint] = useState("vista");
   const [cruiseActive, setCruiseActive] = useState(false);
   const [overviewActive, setOverviewActive] = useState(false);
-  const [audioOn, setAudioOn] = useState(false);
+  const [audioOn, setAudioOn] = useState(true);
   const [bridgeFanFlipped, setBridgeFanFlipped] = useState(false);
 
   const [fanOpen, setFanOpen] = useState(false);
@@ -333,10 +333,12 @@ export default function App() {
     setEnteringOnScroll(false);
     setScrollEntered(true);
     setScrollGone(true);
+    startBgm();
   }, []);
 
   // v43: Restore antique Xuan-paper Wupeng-boat loader on Handscroll while keeping v35-v42 weak-network & anti-empty-water fixes!
   const unrollIntoWorld = useCallback(() => {
+    primeAudio();
     setMountWorld(true);
     if (scrollEntered) return;
 
@@ -509,7 +511,7 @@ export default function App() {
         lastHoverKeyRef.current = info.key;
         const zh = lang === "zh";
         const isCurrent = info.key === currentWaypoint;
-        const seal = isCurrent ? (info.key === "brochure" ? "扇" : "启") : "飞";
+        const seal = zh ? (isCurrent ? (info.key === "brochure" ? "扇" : "启") : "飞") : (isCurrent ? (info.key === "brochure" ? "◈" : "↗") : "→");
         const meta = ARTIFACT_META[info.key];
         const label = isCurrent
           ? `${zh ? "细赏 · " : "Open · "}${getWorkTitle(info.key, lang)} ↗`

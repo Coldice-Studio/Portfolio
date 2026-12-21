@@ -935,13 +935,16 @@ export function createExhibitScreenMaterial(
         silkCol *= mix(uPaperTint, vec3(0.96, 0.94, 0.89), revealAmt * 0.65);
         silkCol = clamp(silkCol + vec3(weave), 0.0, 1.0);
 
-        float litGain = mix(uShade, 0.94, revealAmt);
+        float litGain = mix(uShade, uShade + 0.08, closeReveal) * (1.0 + uHover * 0.26);
+        float centerFalloff = 1.0 - smoothstep(0.0, 1.25, r2) * 0.28;
         vec3 col = silkCol * litGain * edgeVig;
-        col += vec3(0.11, 0.085, 0.048) * uHover * (1.0 - smoothstep(0.0, 1.2, r2) * 0.35);
+        // Uniform always-on museum lightbox self-illumination across all distances + warm hover boost
+        col += (silkCol * 0.11 + vec3(0.034, 0.027, 0.016)) * centerFalloff;
+        col += (silkCol * 0.22 + vec3(0.15, 0.115, 0.064)) * uHover * centerFalloff;
 
-        float farMask = smoothstep(28.0, 86.0, dist) * (1.0 - uHover * 0.65);
+        float farMask = smoothstep(42.0, 108.0, dist) * (1.0 - uHover * 0.65);
         float cLum = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(col, vec3(cLum * 0.72 + 0.16), farMask * uSoftenAmount * 0.50);
+        col = mix(col, vec3(cLum * 0.78 + 0.14), farMask * uSoftenAmount * 0.22);
 
         float hFog = computeJiangnanHeightFog(vWorldPos, cameraPosition, uFogBoost);
         float fogAmt = clamp(hFog + farMask * uSoftenAmount * 0.12, 0.0, 0.92);
@@ -1049,9 +1052,11 @@ export function createExhibitBannerMaterial(
         vec3 trimCol = vec3(0.73, 0.68, 0.58);
         silkCol = mix(trimCol, silkCol, innerMask);
 
-        float litGain = mix(uShade, 0.96, revealAmt) * vWaveShade;
+        float litGain = mix(max(uShade, 0.84), 1.06, revealAmt) * (1.0 + uHover * 0.20) * vWaveShade;
         vec3 col = silkCol * litGain;
-        col += vec3(0.10, 0.08, 0.045) * uHover;
+        // Subtle always-on backlit silk glow + warm hover highlight
+        col += silkCol * 0.09 + vec3(0.030, 0.024, 0.015);
+        col += (silkCol * 0.18 + vec3(0.13, 0.10, 0.056)) * uHover;
 
         float farMask = smoothstep(34.0, 94.0, dist) * (1.0 - uHover * 0.65);
         float cLum = dot(col, vec3(0.299, 0.587, 0.114));
@@ -1167,6 +1172,7 @@ export function createCanalWaterMaterial(normalMap = null) {
         value: [
           new THREE.Vector4(0, 999, 0, -1),
           new THREE.Vector4(0, 999, 0, -1),
+          new THREE.Vector4(0, 999, 0, -1),
           new THREE.Vector4(0, 999, 0, -1)
         ]
       },
@@ -1192,7 +1198,7 @@ export function createCanalWaterMaterial(normalMap = null) {
       uniform float uUseReflect;
       uniform sampler2D uNormalMap;
       uniform float uHasNormalMap;
-      uniform vec4 uBoatPos[3];
+      uniform vec4 uBoatPos[4];
       uniform vec3 uDeepColor;
       uniform vec3 uMidColor;
       uniform vec3 uSkyColor;
@@ -1246,7 +1252,7 @@ export function createCanalWaterMaterial(normalMap = null) {
         // 2. Wupeng Boat Kelvin V-wake + subtle bow ripple (0 extra geometry!)
         float wakeFoam = 0.0;
         vec2 wakeNormalOff = vec2(0.0);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
           vec2 bPos = uBoatPos[i].xy;
           vec2 bDir = uBoatPos[i].zw;
           vec2 rel = wp - bPos;
@@ -1381,10 +1387,11 @@ export function createGpuDrizzleMaterial() {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    side: THREE.DoubleSide,
     uniforms: {
       uTime: { value: 0 },
       uCamPos: { value: new THREE.Vector3() },
-      uColor: { value: new THREE.Color("#e6ecee") }
+      uColor: { value: new THREE.Color("#f0f5f7") }
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -1395,11 +1402,11 @@ export function createGpuDrizzleMaterial() {
       varying float vTaper;
 
       void main() {
-        vec3 box = vec3(64.0, 26.0, 64.0);
+        vec3 box = vec3(44.0, 22.0, 44.0);
         vec3 p = aOffset;
         // Gentle, meditative slow Suzhou drizzle with soft breeze slant
         p.y -= uTime * aSpeed;
-        p.x -= uTime * 0.72;
+        p.x -= uTime * 0.88;
 
         vec3 rel = mod(p - uCamPos + box * 0.5, box) - box * 0.5;
         vec3 worldCenter = uCamPos + rel;
@@ -1411,11 +1418,11 @@ export function createGpuDrizzleMaterial() {
         vec3 wp = worldCenter + right * position.x + slantUp * position.y;
 
         float dist = length(rel.xz);
-        float nearFade = smoothstep(3.0, 7.5, dist);
-        float farFade = 1.0 - smoothstep(18.0, 31.0, dist);
-        float groundFade = smoothstep(0.4, 2.6, worldCenter.y);
-        vAlpha = nearFade * farFade * groundFade * 0.14;
-        vTaper = 1.0 - abs(position.y) / 0.72;
+        float nearFade = smoothstep(2.0, 5.5, dist);
+        float farFade = 1.0 - smoothstep(14.0, 23.0, dist);
+        float groundFade = smoothstep(0.15, 1.8, worldCenter.y);
+        vAlpha = nearFade * farFade * groundFade * 0.30;
+        vTaper = 1.0 - abs(position.y) / 0.90;
         gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
       }
     `,
@@ -1424,8 +1431,8 @@ export function createGpuDrizzleMaterial() {
       varying float vAlpha;
       varying float vTaper;
       void main() {
-        float a = vAlpha * smoothstep(0.0, 0.85, vTaper);
-        if (a < 0.006) discard;
+        float a = vAlpha * smoothstep(0.0, 0.72, vTaper);
+        if (a < 0.008) discard;
         gl_FragColor = vec4(uColor, a);
       }
     `

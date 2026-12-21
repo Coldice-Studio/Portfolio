@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { getSiteConfig, pickText, resolveHdMedia } from "../data/portfolioData";
 
 const ANGLES_FRONT = [-46, -23, 0, 23, 46];
@@ -9,6 +9,13 @@ const RIBS = Array.from({ length: 15 }, (_, r) => ({
   angle: (-64 + (r / 14) * 128).toFixed(1),
   isGuard: r === 0 || r === 14
 }));
+
+function cleanLeafTitle(raw) {
+  return String(raw || "")
+    .replace(/^\s*\d+\s+/, "")
+    .replace(/\s*[（(]\s*(?:Front\s*EN|Back\s*ZH|Front\s*ZH|Back\s*EN|正面英文|反面中文|背面中文|正面中文|反面英文|EN|ZH)\s*[)）]\s*$/gi, "")
+    .trim();
+}
 
 export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
   const [allFlipped, setAllFlipped] = useState(false);
@@ -60,6 +67,12 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
 
   const curLeaf = focusLeafIdx !== null ? sheets[focusLeafIdx] : null;
 
+  const getLeafDisplayTitle = (sh) => {
+    if (!sh) return "";
+    const primary = zh ? sh.backTitle : sh.frontTitle;
+    return cleanLeafTitle(primary || pickText(sh.label, lang));
+  };
+
   const handleBackdropClick = (e) => {
     if (e.target === e.currentTarget) {
       if (focusLeafIdx !== null) setFocusLeafIdx(null);
@@ -90,20 +103,18 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
   };
 
   const titleText = curLeaf
-    ? `${pickText(curLeaf.label, lang)} · ${singleFlipped ? curLeaf.backTitle : curLeaf.frontTitle} (${
-        singleFlipped ? (zh ? "反面中文" : "Back ZH") : zh ? "正面英文" : "Front EN"
-      })`
+    ? getLeafDisplayTitle(curLeaf)
     : zh
-      ? `五叶木骨折扇 · 当前：${allFlipped ? "反面中文（5 页）" : "正面英文（5 页）"} — 点击任意一叶立起高清细读`
-      : `5-Leaf Wooden Fan · ${allFlipped ? "Back Chinese (5 Sheets)" : "Front English (5 Sheets)"} — Click any leaf to inspect`;
+      ? `五叶木骨折扇 · ${allFlipped ? "反面" : "正面"}`
+      : `5-Leaf Wooden Fan · ${allFlipped ? "Back" : "Front"}`;
 
   const hintText = curLeaf
     ? zh
       ? "点击空白处返回五叶折扇"
-      : "Click outside to return to 5-leaf fan"
+      : "Click outside to return"
     : zh
       ? "点击空白处返回白石桥"
-      : "Click outside to return to Arch Bridge";
+      : "Click outside to return";
 
   return (
     <div
@@ -116,7 +127,7 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
       <div className="fan-stage-wrap">
         <div className="fan-topbar">
           <div className="fan-header-title">
-            <span className="ink-seal-mark" aria-hidden="true">扇</span>
+            {zh && <span className="ink-seal-mark" aria-hidden="true">扇</span>}
             <span>{titleText}</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -138,14 +149,14 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
                   <div className="fan-single-face fan-single-face--front">
                     <img
                       src={resolveHdMedia(curLeaf.frontEn)}
-                      alt={curLeaf.frontTitle}
+                      alt={getLeafDisplayTitle(curLeaf)}
                       decoding="async"
                     />
                   </div>
                   <div className="fan-single-face fan-single-face--back">
                     <img
                       src={resolveHdMedia(curLeaf.backZh)}
-                      alt={curLeaf.backTitle}
+                      alt={getLeafDisplayTitle(curLeaf)}
                       decoding="async"
                     />
                   </div>
@@ -171,12 +182,12 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
                       className="fan-leaf-slot"
                       style={{ "--leaf-ang": `${ANGLES_FRONT[i]}deg`, "--leaf-z": Z_ORDERS[i] }}
                       onClick={() => handleFocusLeaf(i)}
-                      title={pickText(sh.label, lang)}
+                      title={getLeafDisplayTitle(sh)}
                     >
                       <div className="fan-leaf-card">
                         <img
                           src={resolveHdMedia(sh.frontEn)}
-                          alt={sh.frontTitle}
+                          alt={getLeafDisplayTitle(sh)}
                           decoding="async"
                         />
                       </div>
@@ -201,12 +212,12 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
                       className="fan-leaf-slot"
                       style={{ "--leaf-ang": `${ANGLES_BACK[i]}deg`, "--leaf-z": Z_ORDERS[i] }}
                       onClick={() => handleFocusLeaf(i)}
-                      title={pickText(sh.label, lang)}
+                      title={getLeafDisplayTitle(sh)}
                     >
                       <div className="fan-leaf-card">
                         <img
                           src={resolveHdMedia(sh.backZh)}
-                          alt={sh.backTitle}
+                          alt={getLeafDisplayTitle(sh)}
                           decoding="async"
                           loading="lazy"
                         />
@@ -230,7 +241,7 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
               <button type="button" className="focus-cta" onClick={handleFlipSingle}>
                 {singleFlipped
                   ? zh
-                    ? "↻ 翻回正面（EN）"
+                    ? "↻ 翻回正面"
                     : "↻ Flip to Front"
                   : zh
                     ? "↻ 翻至反面"
@@ -247,10 +258,10 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
             <button type="button" className="focus-cta" onClick={handleFlipAll}>
               {allFlipped
                 ? zh
-                  ? "↻ 整扇翻回正面（英文 5 页）"
+                  ? "↻ 整扇翻回正面"
                   : "↻ Flip Whole Fan to Front"
                 : zh
-                  ? "↻ 整扇翻至反面（中文 5 页）"
+                  ? "↻ 整扇翻至反面"
                   : "↻ Flip Whole Fan to Back"}
             </button>
           )}
@@ -259,5 +270,3 @@ export default function FanTheaterModal({ open, lang, onClose, onPlayChime }) {
     </div>
   );
 }
-
-

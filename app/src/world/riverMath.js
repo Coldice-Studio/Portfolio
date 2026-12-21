@@ -18,16 +18,18 @@ const LEFT_BANK_PTS = [
   [ 110, -13.3], [  62, -10.4], [  48,  -8.2], [  38,  -4.6],
   [  28,  -2.4], [  20,  -1.0], [  15,  -0.7], [   8,  -2.2],
   [  -2,  -4.3], [ -10,  -6.8], [ -14.5, -7.7], [ -22,  -9.4],
-  [ -29, -10.8], [ -34, -13.7], [ -54, -14.1], [ -60,  -9.0],
-  [ -72, -10.0], [-105, -17.3], [-155, -32.0], [-210, -50.0]
+  [ -29, -10.8], [ -34, -13.7], [ -54, -14.1], [ -61,  -9.8],
+  [ -74,  -8.2], [ -90, -11.6], [-108, -18.5], [-128, -22.2],
+  [-152, -19.8], [-180, -25.4], [-210, -34.0]
 ];
 
 const RIGHT_BANK_PTS = [
   [ 110,  -0.1], [  62,   3.0], [  46,   5.1], [  36,   7.1],
   [  26,   8.7], [  18,   9.5], [  15,   9.6], [   6,   9.6],
   [  -4,   8.0], [ -11,   3.8], [ -14.5,  2.4], [ -21,   2.4],
-  [ -27,   7.0], [ -32,  16.5], [ -52,  16.1], [ -59,   7.8],
-  [ -70,   2.2], [-105,  -5.7], [-155, -20.0], [-210, -38.0]
+  [ -27,   7.0], [ -32,  16.5], [ -52,  16.1], [ -60,   6.2],
+  [ -73,   2.4], [ -89,  -2.2], [-108,  -8.1], [-128, -13.4],
+  [-152, -11.8], [-180, -18.2], [-210, -27.4]
 ];
 
 function samplePolylineX(pts, z) {
@@ -338,8 +340,8 @@ export function buildWaypoints() {
     },
     web: {
       // Iconic I.M. Pei postcard view: unobstructed Desktop + Mobile demos (left-center) + glass octagonal pavilion (right)!
-      pos: [pWeb.x - 1.2, 4.9, pWeb.z + 19.6],
-      target: [pWeb.x + 0.4, 4.1, pWeb.z - 1.6],
+      pos: [pWeb.x - 0.6, 5.1, pWeb.z + 22.4],
+      target: [pWeb.x + 1.8, 4.0, pWeb.z - 2.5],
       anchor: [pWeb.x, pWeb.y, pWeb.z],
       placement: pWeb
     }
@@ -354,6 +356,7 @@ export const WAYPOINTS = buildWaypoints();
  * to render zero-geometry Kelvin V-wakes & bow ripples in the water shader.
  */
 export const CRUISING_BOAT_STATES = [
+  { x: 0, z: 999, dirX: 0, dirZ: -1, active: false },
   { x: 0, z: 999, dirX: 0, dirZ: -1, active: false },
   { x: 0, z: 999, dirX: 0, dirZ: -1, active: false },
   { x: 0, z: 999, dirX: 0, dirZ: -1, active: false }

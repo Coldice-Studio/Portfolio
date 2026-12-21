@@ -217,7 +217,7 @@ function SevenExhibits({
   const hyExhibitPavilionGltf = useGLTF("assets/models/hy-exhibit-pavilion.glb?v=warm3", DRACO_PATH);
   const hyOperaStageGltf = useGLTF("assets/models/hy-opera-stage.glb?v=warm3", DRACO_PATH);
   const hyCorridorBridgeGltf = useGLTF("assets/models/hy-corridor-bridge.glb", DRACO_PATH);
-  const museumHallGltf = useGLTF("assets/models/suzhou-museum-hall.glb?v=v3", DRACO_PATH);
+  const museumHallGltf = useGLTF("assets/models/suzhou-museum-hall-v4.glb", DRACO_PATH);
   const mats = useJiangnanMaterials(false);
 
   const ancientStoneTex = useTexture({
@@ -286,6 +286,10 @@ function SevenExhibits({
   const hyCorridorBridge = useMemo(
     () => extractFirstPbrMesh(hyCorridorBridgeGltf.scene, "hy-corridor-bridge-v1", 1.06, null, -1.0, "#ffffff", 0.26, 0.92),
     [hyCorridorBridgeGltf.scene]
+  );
+  const hyMuseumHall = useMemo(
+    () => extractFirstPbrMesh(museumHallGltf.scene, "hy-museum-hall-v4-rain", 0.76, null, -1.0, "#d7dcd6", 0.30, 0.72),
+    [museumHallGltf.scene]
   );
 
   // Real Three.js PBR (MeshStandardMaterial + Normal + Roughness + Baked Vertex AO + Waterline Dampness!)
@@ -444,8 +448,7 @@ function SevenExhibits({
     doublePavilion: extractMeshes(landmarksGltf.scene, "Landmark_DoublePavilion"),
     stoneBridge: extractMeshes(landmarksGltf.scene, "Landmark_StoneBridge"),
     corridorBridge: extractMeshes(landmarksGltf.scene, "Landmark_CorridorBridge"),
-    museumHall: extractMeshes(museumHallGltf.scene, "MuseumHall")
-  }), [landmarksGltf.scene, museumHallGltf.scene]);
+  }), [landmarksGltf.scene]);
 
   const thumbs = useTexture({
     intelDash: "assets/media/opt/thumbs/intelDash.webp",
@@ -540,68 +543,68 @@ function SevenExhibits({
       paperTint: "#ebe5d7"
     }),
     code: createExhibitScreenMaterial(thumbs.code, {
-      softenAmount: 0.62,
-      fogBoost: 1.20,
-      shade: 0.66,
-      desat: 0.32,
-      paperTint: "#d5ccb5"
+      softenAmount: 0.32,
+      fogBoost: 1.02,
+      shade: 0.80,
+      desat: 0.18,
+      paperTint: "#e2dac8"
     }),
     expo: createExhibitScreenMaterial(thumbs.expo, {
-      softenAmount: 0.62,
-      fogBoost: 1.20,
-      shade: 0.68,
-      desat: 0.30,
-      paperTint: "#d8cfb9"
+      softenAmount: 0.32,
+      fogBoost: 1.02,
+      shade: 0.80,
+      desat: 0.18,
+      paperTint: "#e2dac8"
     }),
-    // Chapter IV: 3 Wind-Billowing Riverside Silk Banners (woven cloth tone, zero backlit glare!)
+    // Chapter IV: 3 Wind-Billowing Riverside Silk Banners (unified exhibit luminance!)
     banners: [
-      createExhibitBannerMaterial(thumbs.p1, { phase: 0.0, swayAmp: 0.11, shade: 0.62, desat: 0.34, paperTint: "#d5cebc" }),
-      createExhibitBannerMaterial(thumbs.p2, { phase: 1.9, swayAmp: 0.12, shade: 0.62, desat: 0.34, paperTint: "#d5cebc" }),
-      createExhibitBannerMaterial(thumbs.p3, { phase: 3.7, swayAmp: 0.11, shade: 0.62, desat: 0.34, paperTint: "#d5cebc" })
+      createExhibitBannerMaterial(thumbs.p1, { phase: 0.0, swayAmp: 0.11, shade: 0.80, desat: 0.18, paperTint: "#e2dac8", softenAmount: 0.32, fogBoost: 1.02 }),
+      createExhibitBannerMaterial(thumbs.p2, { phase: 1.9, swayAmp: 0.12, shade: 0.80, desat: 0.18, paperTint: "#e2dac8", softenAmount: 0.32, fogBoost: 1.02 }),
+      createExhibitBannerMaterial(thumbs.p3, { phase: 3.7, swayAmp: 0.11, shade: 0.80, desat: 0.18, paperTint: "#e2dac8", softenAmount: 0.32, fogBoost: 1.02 })
     ],
     fanEn: [thumbs.b1_en, thumbs.b2_en, thumbs.b3_en, thumbs.b4_en, thumbs.b5_en].map((t) =>
       createExhibitScreenMaterial(t, {
         side: THREE.DoubleSide,
-        softenAmount: 0.26,
-        fogBoost: 1.05,
-        shade: 0.78,
-        desat: 0.20,
-        paperTint: "#e2dac6"
+        softenAmount: 0.32,
+        fogBoost: 1.02,
+        shade: 0.80,
+        desat: 0.18,
+        paperTint: "#e2dac8"
       })
     ),
     fanZh: [thumbs.b1_zh, thumbs.b2_zh, thumbs.b3_zh, thumbs.b4_zh, thumbs.b5_zh].map((t) =>
       createExhibitScreenMaterial(t, {
         side: THREE.DoubleSide,
-        softenAmount: 0.26,
-        fogBoost: 1.05,
-        shade: 0.78,
-        desat: 0.20,
-        paperTint: "#e2dac6"
+        softenAmount: 0.32,
+        fogBoost: 1.02,
+        shade: 0.80,
+        desat: 0.18,
+        paperTint: "#e2dac8"
       })
     ),
     linkedin: [thumbs.li1, thumbs.li2, thumbs.li4].map((t) =>
       createExhibitScreenMaterial(t, {
         side: THREE.DoubleSide,
-        softenAmount: 0.70,
-        fogBoost: 1.38,
-        shade: 0.68,
-        desat: 0.28,
-        paperTint: "#dcd3bd"
+        softenAmount: 0.32,
+        fogBoost: 1.02,
+        shade: 0.80,
+        desat: 0.18,
+        paperTint: "#e2dac8"
       })
     ),
     webDesk: createExhibitScreenMaterial(thumbs.webDesk, {
-      softenAmount: 0.68,
-      fogBoost: 1.32,
-      shade: 0.64,
-      desat: 0.34,
-      paperTint: "#d6cdb6"
+      softenAmount: 0.32,
+      fogBoost: 1.02,
+      shade: 0.80,
+      desat: 0.18,
+      paperTint: "#e2dac8"
     }),
     webMob: createExhibitScreenMaterial(thumbs.webMob, {
-      softenAmount: 0.68,
-      fogBoost: 1.32,
-      shade: 0.64,
-      desat: 0.34,
-      paperTint: "#d6cdb6"
+      softenAmount: 0.32,
+      fogBoost: 1.02,
+      shade: 0.80,
+      desat: 0.18,
+      paperTint: "#e2dac8"
     })
   }), [thumbs, taijiTex]);
 
@@ -1262,35 +1265,80 @@ function SevenExhibits({
       {/*   curtain bays (2,324 tris, 38 KB Draco GLB — 30x lighter than tower!) */}
       {/* ===================================================================== */}
       <group position={[pWeb.x, 0.0, pWeb.z]} rotation={[0, pWeb.rotY, 0]}>
-        <ExhibitHitProxy size={[19.5, 12.2, 13.5]} position={[0, 6.2, 0.0]} handlers={makeHandlers("web")} />
+        {/* Offset +3.4m East (+X) so West (-X) leaves a ~6.8m wide open navigable canal channel for Wupeng boats! */}
+        <group position={[3.4, -0.04, -2.5]}>
+          <ExhibitHitProxy size={[22.5, 10.6, 16.5]} position={[0, 5.2, 0.0]} handlers={makeHandlers("web")} />
 
-        <group scale={1.06}>
-          {/* Photo-faithful Suzhou Museum: Double-tiered translucent octagonal glass water pavilion + white gallery wings! */}
-          <BlenderGroup parts={kits.museumHall} materials={museumMats} />
+          {/* New Custom Modern Suzhou Waterfront Pavilion (white plaster glass wing + moon gate + timber lattice glass hall) */}
+          {hyMuseumHall && (
+            <mesh
+              geometry={hyMuseumHall.geometry}
+              material={hyMuseumHall.material}
+              scale={22.0}
+              castShadow
+              receiveShadow
+              raycast={NO_RAYCAST}
+              onUpdate={(self) => self.layers.enable(1)}
+            />
+          )}
 
-          {/* Center-Left Main Gallery Glass Portal: exact 1.722 Desktop Website view (4.30 x 2.50m, 100% unobstructed!) */}
-          <mesh position={[-2.10, 3.30, -3.32]} material={screenMats.webDesk} raycast={NO_RAYCAST}>
-            <planeGeometry args={[4.30, 2.50]} />
-          </mesh>
-          <mesh position={[-2.10, 3.30, -3.22]} material={accentMats.museumGlass} raycast={NO_RAYCAST}>
-            <planeGeometry args={[4.34, 2.54]} />
-          </mesh>
+          {/* Left White Wing Gallery Display Board: Desktop Website Demo (黑框美术馆展板) */}
+          <group position={[-3.70, 2.68, 4.26]}>
+            <mesh position={[0, 0, -0.05]} castShadow receiveShadow raycast={NO_RAYCAST}>
+              <boxGeometry args={[4.44, 2.68, 0.09]} />
+              <meshStandardMaterial color="#181b1c" roughness={0.44} metalness={0.32} />
+            </mesh>
+            <mesh position={[0, 0, -0.002]} raycast={NO_RAYCAST}>
+              <planeGeometry args={[4.28, 2.52]} />
+              <meshStandardMaterial color="#0d0f10" roughness={0.75} metalness={0.1} />
+            </mesh>
+            <mesh position={[0, 0, 0.005]} material={screenMats.webDesk} raycast={NO_RAYCAST}>
+              <planeGeometry args={[4.20, 2.44]} />
+            </mesh>
+            <mesh position={[0, 0, 0.016]} material={accentMats.museumGlass} raycast={NO_RAYCAST}>
+              <planeGeometry args={[4.22, 2.46]} />
+            </mesh>
+          </group>
 
-          {/* Left Stepped White Wing Tall Gallery Window: exact 0.613 Mobile Website view (1.48 x 2.42m, beside Desktop!) */}
-          <mesh position={[-7.65, 3.26, -3.52]} material={screenMats.webMob} raycast={NO_RAYCAST}>
-            <planeGeometry args={[1.48, 2.42]} />
-          </mesh>
-          <mesh position={[-7.65, 3.26, -3.42]} material={accentMats.museumGlass} raycast={NO_RAYCAST}>
-            <planeGeometry args={[1.52, 2.46]} />
-          </mesh>
+          {/* Left White Wing Adjacent Gallery Display Board: Mobile Website Demo (黑框美术馆展板) */}
+          <group position={[-6.97, 2.66, 4.26]}>
+            <mesh position={[0, 0, -0.05]} castShadow receiveShadow raycast={NO_RAYCAST}>
+              <boxGeometry args={[1.64, 2.56, 0.09]} />
+              <meshStandardMaterial color="#181b1c" roughness={0.44} metalness={0.32} />
+            </mesh>
+            <mesh position={[0, 0, -0.002]} raycast={NO_RAYCAST}>
+              <planeGeometry args={[1.49, 2.41]} />
+              <meshStandardMaterial color="#0d0f10" roughness={0.75} metalness={0.1} />
+            </mesh>
+            <mesh position={[0, 0, 0.005]} material={screenMats.webMob} raycast={NO_RAYCAST}>
+              <planeGeometry args={[1.42, 2.34]} />
+            </mesh>
+            <mesh position={[0, 0, 0.016]} material={accentMats.museumGlass} raycast={NO_RAYCAST}>
+              <planeGeometry args={[1.44, 2.36]} />
+            </mesh>
+          </group>
 
-          {/* Organic Lakeside Courtyard Trees & Bamboo flanking strictly outside both website portals & right glass pavilion! */}
+          {/* Twin suspended warm hexagonal eave lanterns matching Chapters I-VI exact luminance */}
+          {[-8.60, -0.60].map((lx, i) => (
+            <group key={i} position={[lx, 4.02, 4.46]}>
+              <mesh position={[0, 0.24, 0]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                <cylinderGeometry args={[0.015, 0.015, 0.34, 5]} />
+              </mesh>
+              <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
+                <cylinderGeometry args={[0.15, 0.13, 0.30, 6]} />
+              </mesh>
+              <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+            </group>
+          ))}
+
+          {/* Unified restrained warm amber PointLight matching all other 6 exhibits (intensity 5.1) */}
+          <pointLight position={[-4.65, 3.6, 4.9]} color="#ffa244" intensity={5.1} distance={13.0} decay={2} />
+          <pointLight position={[5.6, 3.6, 3.6]} color="#ffa244" intensity={5.1} distance={13.0} decay={2} />
+
+          {/* Restraint lakeside pine & bamboo on right embankment only (keep left boat channel 100% open!) */}
           {[
-            { pos: [-11.8, 1.35,  1.2], w: 4.4, h: 5.0, mat: museumMats.gardenPine },
-            { pos: [-10.8, 1.25, -2.0], w: 3.2, h: 4.6, mat: museumMats.gardenBamboo },
-            { pos: [  1.6, 1.30, -2.2], w: 3.0, h: 4.4, mat: museumMats.gardenBamboo },
-            { pos: [ 11.9, 1.35,  1.4], w: 4.0, h: 4.8, mat: museumMats.gardenPine },
-            { pos: [ 11.2, 1.25, -2.4], w: 3.2, h: 4.7, mat: museumMats.gardenBamboo }
+            { pos: [ 11.4, 1.10,  2.8], w: 3.8, h: 4.5, mat: museumMats.gardenPine },
+            { pos: [ 11.0, 1.05, -2.6], w: 3.0, h: 4.4, mat: museumMats.gardenBamboo }
           ].map((tr, idx) => (
             <group key={idx} position={tr.pos} rotation={[0, idx * 0.9, 0]}>
               <mesh position={[0, tr.h * 0.5, 0]} material={tr.mat} raycast={NO_RAYCAST}>

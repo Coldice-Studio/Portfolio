@@ -1179,7 +1179,7 @@ function InstancedWatersideRailings({ posts, spans, stoneMat }) {
   );
 }
 
-function CruisingWupengBoats({ boatMesh, count = 3 }) {
+function CruisingWupengBoats({ boatMesh, count = 4 }) {
   const meshRef = useRef(null);
   const minY = boatMesh ? boatMesh.minY : 0;
 
@@ -1194,23 +1194,27 @@ function CruisingWupengBoats({ boatMesh, count = 3 }) {
       const rx = riverCenterX(z);
       const nearB1 = Math.exp(-Math.pow((z - 15.0) / 6.2, 2));
       const nearB2 = Math.exp(-Math.pow((z + 14.5) / 6.2, 2));
-      const bridgePinch = Math.max(nearB1, nearB2);
-      const off = laneSign * 1.95 * (1.0 - bridgePinch);
-      return new THREE.Vector3(rx + off, 0, z);
+      // Smoothly steer into the 6.8m-wide West (-X) navigable channel beside the 7th Water Mirror Hall (z = -34..-56)
+      const nearHall = Math.exp(-Math.pow((z + 45.0) / 13.5, 4));
+      const bridgePinch = Math.max(nearB1, nearB2, nearHall);
+      const laneW = z < -62 ? 1.55 : 1.95;
+      const off = laneSign * laneW * (1.0 - bridgePinch);
+      const center = rx * (1.0 - nearHall) + (-10.85) * nearHall;
+      return new THREE.Vector3(center + off, 0, z);
     };
     const pts = [];
-    // Northbound leg (+66 -> -24, East/+X lane)
-    for (let z = 66; z >= -24; z -= 6) pts.push(lanePt(z, 1));
-    // Smooth wide counter-clockwise U-turn inside open lotus basin south of Suzhou Museum (z = -27..-33.4)
-    const rxN = riverCenterX(-30);
-    pts.push(new THREE.Vector3(rxN + 2.6, 0, -28.6));
-    pts.push(new THREE.Vector3(rxN + 2.1, 0, -32.2));
-    pts.push(new THREE.Vector3(rxN + 0.0, 0, -33.4));
-    pts.push(new THREE.Vector3(rxN - 2.1, 0, -32.2));
-    pts.push(new THREE.Vector3(rxN - 2.6, 0, -28.6));
-    // Southbound leg (-24 -> +66, West/-X lane)
-    for (let z = -24; z <= 66; z += 6) pts.push(lanePt(z, -1));
-    // Symmetric off-camera southern turnaround behind opening vista (z = +69..+74.8, canal ~13.3m wide)
+    // Northbound leg (+66 -> -112): passes under both bridges AND through West navigable channel beside 7th museum!
+    for (let z = 66; z >= -112; z -= 6) pts.push(lanePt(z, 1));
+    // Smooth northern turnaround at rear canal tree-line (z = -115..-121)
+    const rxN = riverCenterX(-118);
+    pts.push(new THREE.Vector3(rxN + 1.8, 0, -116.5));
+    pts.push(new THREE.Vector3(rxN + 1.4, 0, -119.8));
+    pts.push(new THREE.Vector3(rxN + 0.0, 0, -121.0));
+    pts.push(new THREE.Vector3(rxN - 1.4, 0, -119.8));
+    pts.push(new THREE.Vector3(rxN - 1.8, 0, -116.5));
+    // Southbound leg (-112 -> +66)
+    for (let z = -112; z <= 66; z += 6) pts.push(lanePt(z, -1));
+    // Symmetric southern turnaround behind opening vista (z = +69..+74.6)
     const rxS = riverCenterX(71);
     pts.push(new THREE.Vector3(rxS - 2.5, 0, 69.8));
     pts.push(new THREE.Vector3(rxS - 2.0, 0, 73.4));
@@ -1223,9 +1227,10 @@ function CruisingWupengBoats({ boatMesh, count = 3 }) {
   // Exact 1/3 phase spacing guarantees all 3 boats only ever pass each other in wide open canal (z ~ +38m & +2.5m)
   const boatConfigs = useMemo(
     () => [
-      { phase: 0.12, scale: 0.92, swayPh: 0.0 },
-      { phase: 0.12 + 1 / 3, scale: 0.89, swayPh: 2.1 },
-      { phase: 0.12 + 2 / 3, scale: 0.91, swayPh: 4.3 }
+      { phase: 0.08, scale: 0.92, swayPh: 0.0 },
+      { phase: 0.33, scale: 0.89, swayPh: 1.6 },
+      { phase: 0.58, scale: 0.91, swayPh: 3.2 },
+      { phase: 0.83, scale: 0.90, swayPh: 4.8 }
     ].slice(0, count),
     [count]
   );
@@ -1303,14 +1308,14 @@ function CruisingWupengBoats({ boatMesh, count = 3 }) {
   }, [boatLanterns]);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const posList = useMemo(() => [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], []);
-  const tangList = useMemo(() => [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], []);
+  const posList = useMemo(() => boatConfigs.map(() => new THREE.Vector3()), [boatConfigs]);
+  const tangList = useMemo(() => boatConfigs.map(() => new THREE.Vector3()), [boatConfigs]);
 
   useFrame((state, delta) => {
     if (!meshRef.current || !boatConfigs.length) return;
     const dt = Math.min(delta, 0.05);
     const elapsed = state.clock.elapsedTime;
-    const baseSpeed = 0.0036; // ~0.82 m/s peaceful gliding drift along ~228m symmetric loop
+    const baseSpeed = 0.00215; // ~0.85 m/s peaceful gliding drift along full ~395m south-to-north canal loop
     const us = uRef.current;
     const n = boatConfigs.length;
 
@@ -1319,9 +1324,12 @@ function CruisingWupengBoats({ boatMesh, count = 3 }) {
       curve.getTangentAt(us[i], tangList[i]);
     }
 
-    const inBridgeZone = (z) => (z > 8.5 && z < 21.5) ? 1 : (z > -21.0 && z < -8.0) ? 2 : 0;
+    const inBridgeZone = (z) =>
+      (z > 8.5 && z < 21.5) ? 1 :
+      (z > -21.0 && z < -8.0) ? 2 :
+      (z > -57.0 && z < -33.0) ? 3 : 0;
 
-    // Runtime defense-in-depth yield: never allow two boats inside the same bridge arch simultaneously
+    // Runtime defense-in-depth yield: never allow two boats inside the same bridge arch or museum channel simultaneously
     for (let i = 0; i < n; i++) {
       const zi = posList[i].z;
       const tzi = tangList[i].z;
@@ -1330,10 +1338,11 @@ function CruisingWupengBoats({ boatMesh, count = 3 }) {
       if (myZone === 0) {
         const approB1 = (zi >= 21.5 && zi < 25.5 && tzi < 0) || (zi <= 8.5 && zi > 4.5 && tzi > 0);
         const approB2 = (zi >= -8.0 && zi < -4.0 && tzi < 0) || (zi <= -21.0 && zi > -25.0 && tzi > 0);
+        const approH  = (zi >= -33.0 && zi < -28.0 && tzi < 0) || (zi <= -57.0 && zi > -62.0 && tzi > 0);
         for (let j = 0; j < n; j++) {
           if (i === j) continue;
           const oz = inBridgeZone(posList[j].z);
-          if ((approB1 && oz === 1) || (approB2 && oz === 2)) {
+          if ((approB1 && oz === 1) || (approB2 && oz === 2) || (approH && oz === 3)) {
             speedMul = 0.04;
             break;
           }
@@ -3594,7 +3603,7 @@ export default function SuzhouVillage({ quality }) {
       <InstancedInkFoliage placements={layout.woodland} material={foliageMats.woodland} width={8.0} height={7.6} crossCount={3} addCanopyCap />
 
       {/* 3 Gently Drifting / Cruising Wupeng Boats (continuous slow closed-loop flow passing under both bridges!) */}
-      <CruisingWupengBoats boatMesh={boatMesh} count={3} />
+      <CruisingWupengBoats boatMesh={boatMesh} count={4} />
     </group>
   );
 }

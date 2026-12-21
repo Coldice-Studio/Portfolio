@@ -824,8 +824,8 @@ function createPagodaBrickTexture() {
   c.height = 512;
   const ctx = c.getContext("2d");
 
-  // Weathered dark warm-slate & damp umber masonry/timber (色调贴近黛青瓦片，保留微暖古朴底韵)
-  ctx.fillStyle = "#3b3835";
+  // Authentic Suzhou warm chalk-cream limewash plaster wall so dark arched windows pop cleanly
+  ctx.fillStyle = "#cfc8ba";
   ctx.fillRect(0, 0, 512, 512);
 
   let seed = 137;
@@ -834,71 +834,57 @@ function createPagodaBrickTexture() {
     return (seed - 1) / 2147483646;
   };
 
-  // Subtle dark slate-umber stone/plaster weathering patches
+  // Gentle Suzhou limewash weathering patches
   for (let i = 0; i < 180; i++) {
     const x = rand() * 512;
     const y = rand() * 512;
-    const w = 16 + rand() * 44;
+    const w = 18 + rand() * 48;
     const h = 10 + rand() * 28;
-    const d = Math.round((rand() - 0.5) * 18);
-    ctx.fillStyle = `rgba(${62 + d}, ${56 + d}, ${51 + d}, 0.26)`;
+    const d = Math.round((rand() - 0.5) * 26);
+    ctx.fillStyle = `rgba(${198 + d}, ${190 + d}, ${176 + d}, 0.28)`;
     ctx.fillRect(x, y, w, h);
   }
 
-  // Horizontal smoked chestnut-umber beams (深栗暗木额枋/腰檐)
-  ctx.fillStyle = "#261c18";
-  ctx.fillRect(0, 0, 512, 52);
-  ctx.fillRect(0, 446, 512, 66);
-  ctx.fillStyle = "#342620";
-  ctx.fillRect(0, 52, 512, 22);
-  ctx.fillRect(0, 424, 512, 22);
+  // Subtle warm chestnut-umber horizontal beams (栗木额枋/腰檐)
+  ctx.fillStyle = "#5c4234";
+  ctx.fillRect(0, 0, 512, 46);
+  ctx.fillRect(0, 452, 512, 60);
+  ctx.fillStyle = "#765746";
+  ctx.fillRect(0, 46, 512, 18);
+  ctx.fillRect(0, 434, 512, 18);
 
-  // Vertical dark weathered timber pillars
+  // Clean vertical chestnut timber corner pillars
   const bays = 4;
   const bw = 512 / bays;
   for (let b = 0; b <= bays; b++) {
     const px = b * bw;
-    ctx.fillStyle = "#251b18";
-    ctx.fillRect(px - 15, 0, 30, 512);
-    ctx.fillStyle = "#3a2a23";
-    ctx.fillRect(px - 7, 0, 10, 512);
+    ctx.fillStyle = "#5a4032";
+    ctx.fillRect(px - 13, 0, 26, 512);
+    ctx.fillStyle = "#785948";
+    ctx.fillRect(px - 5, 0, 8, 512);
   }
 
-  // Deep dark timber window mullions inside each bay
-  ctx.strokeStyle = "rgba(32, 24, 20, 0.84)";
-  ctx.lineWidth = 4;
+  // Soft recessed framing lines around each bay (keeps wall bright so door niches dominate contrast)
+  ctx.strokeStyle = "rgba(88, 66, 52, 0.36)";
+  ctx.lineWidth = 3;
   for (let b = 0; b < bays; b++) {
     const x0 = b * bw + 20;
     const x1 = (b + 1) * bw - 20;
     ctx.strokeRect(x0, 96, x1 - x0, 306);
-    for (let k = 1; k < 3; k++) {
-      const mx = x0 + ((x1 - x0) * k) / 3;
-      ctx.beginPath();
-      ctx.moveTo(mx, 96);
-      ctx.lineTo(mx, 402);
-      ctx.stroke();
-    }
-    for (let r = 1; r < 4; r++) {
-      const my = 96 + (306 * r) / 4;
-      ctx.beginPath();
-      ctx.moveTo(x0, my);
-      ctx.lineTo(x1, my);
-      ctx.stroke();
-    }
   }
 
-  // Rain-weathering shadow gradient from upper eaves downward
-  const eaveShade = ctx.createLinearGradient(0, 0, 0, 195);
-  eaveShade.addColorStop(0, "rgba(14, 13, 12, 0.64)");
-  eaveShade.addColorStop(1, "rgba(14, 13, 12, 0)");
+  // Gentle eave ambient shadow (26% instead of 64% so upper tiers stay readable)
+  const eaveShade = ctx.createLinearGradient(0, 0, 0, 170);
+  eaveShade.addColorStop(0, "rgba(28, 24, 20, 0.26)");
+  eaveShade.addColorStop(1, "rgba(28, 24, 20, 0)");
   ctx.fillStyle = eaveShade;
-  ctx.fillRect(0, 0, 512, 195);
+  ctx.fillRect(0, 0, 512, 170);
 
-  const baseShade = ctx.createLinearGradient(0, 385, 0, 512);
-  baseShade.addColorStop(0, "rgba(18, 17, 16, 0)");
-  baseShade.addColorStop(1, "rgba(16, 15, 14, 0.54)");
+  const baseShade = ctx.createLinearGradient(0, 400, 0, 512);
+  baseShade.addColorStop(0, "rgba(32, 28, 24, 0)");
+  baseShade.addColorStop(1, "rgba(32, 28, 24, 0.22)");
   ctx.fillStyle = baseShade;
-  ctx.fillRect(0, 385, 512, 127);
+  ctx.fillRect(0, 400, 512, 112);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1078,72 +1064,72 @@ function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
 
     const body = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#7c7873",
+      baseColor: "#9e9d97",
       uvScale: 1.0,
-      wetnessStrength: 0.18,
-      aoStrength: 0.60,
-      aoFloor: 0.42,
-      fogStart: 120.0,
-      fogEnd: 460.0,
-      fogDensityMul: 0.32,
-      fogMax: 0.28
+      wetnessStrength: 0.12,
+      aoStrength: 0.38,
+      aoFloor: 0.62,
+      fogStart: 100.0,
+      fogEnd: 360.0,
+      fogDensityMul: 0.68,
+      fogMax: 0.56
     });
     const eave = createJiangnanBakedMaterial({
       map: tileTex,
-      baseColor: "#5c7074",
+      baseColor: "#4f6066",
       uvScale: 1.0,
-      wetnessStrength: 0.24,
-      aoStrength: 0.62,
-      aoFloor: 0.38,
-      fogStart: 120.0,
-      fogEnd: 460.0,
-      fogDensityMul: 0.28,
-      fogMax: 0.24,
+      wetnessStrength: 0.16,
+      aoStrength: 0.46,
+      aoFloor: 0.54,
+      fogStart: 100.0,
+      fogEnd: 360.0,
+      fogDensityMul: 0.66,
+      fogMax: 0.54,
       side: THREE.DoubleSide
     });
     const door = createJiangnanBakedMaterial({
       map: doorTex,
-      baseColor: "#85766c",
+      baseColor: "#4a3b33",
       uvScale: 1.0,
-      wetnessStrength: 0.12,
-      aoStrength: 0.62,
-      aoFloor: 0.34,
-      fogStart: 120.0,
-      fogEnd: 460.0,
-      fogDensityMul: 0.24,
-      fogMax: 0.20
+      wetnessStrength: 0.10,
+      aoStrength: 0.48,
+      aoFloor: 0.46,
+      fogStart: 100.0,
+      fogEnd: 360.0,
+      fogDensityMul: 0.60,
+      fogMax: 0.48
     });
     const trim = createJiangnanBakedMaterial({
-      baseColor: "#382620",
-      wetnessStrength: 0.16,
-      aoStrength: 0.56,
-      aoFloor: 0.42,
-      fogStart: 120.0,
-      fogEnd: 460.0,
-      fogDensityMul: 0.28,
-      fogMax: 0.24
-    });
-    const spire = createJiangnanBakedMaterial({
-      baseColor: "#a8874a",
+      baseColor: "#634b3d",
       wetnessStrength: 0.10,
       aoStrength: 0.42,
       aoFloor: 0.56,
-      fogStart: 120.0,
-      fogEnd: 460.0,
-      fogDensityMul: 0.26,
-      fogMax: 0.22
+      fogStart: 100.0,
+      fogEnd: 360.0,
+      fogDensityMul: 0.66,
+      fogMax: 0.54
+    });
+    const spire = createJiangnanBakedMaterial({
+      baseColor: "#a38f67",
+      wetnessStrength: 0.08,
+      aoStrength: 0.34,
+      aoFloor: 0.66,
+      fogStart: 100.0,
+      fogEnd: 360.0,
+      fogDensityMul: 0.62,
+      fogMax: 0.50
     });
     const podium = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#6e655a",
+      baseColor: "#8c8b85",
       uvScale: 2.0,
-      wetnessStrength: 0.24,
-      aoStrength: 0.58,
-      aoFloor: 0.46,
-      fogStart: 120.0,
-      fogEnd: 460.0,
-      fogDensityMul: 0.42,
-      fogMax: 0.38
+      wetnessStrength: 0.14,
+      aoStrength: 0.40,
+      aoFloor: 0.62,
+      fogStart: 100.0,
+      fogEnd: 360.0,
+      fogDensityMul: 0.72,
+      fogMax: 0.60
     });
     return { body, eave, door, trim, spire, podium, textures: [brickTex, tileTex, doorTex] };
   }, []);

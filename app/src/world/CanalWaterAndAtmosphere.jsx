@@ -88,9 +88,9 @@ export default function CanalWaterAndAtmosphere({ quality }) {
   }, [reflectSetup, waterMat]);
 
   // 100% GPU instanced slow Suzhou drizzle geometry (delicate slanted threads, near-zero GPU cost)
-  const drizzleCount = quality === "high" ? 320 : quality === "medium" ? 210 : 120;
+  const drizzleCount = quality === "high" ? 620 : quality === "medium" ? 420 : 240;
   const drizzleGeo = useMemo(() => {
-    const base = new THREE.PlaneGeometry(0.018, 1.32);
+    const base = new THREE.PlaneGeometry(0.042, 1.75);
     const geo = new THREE.InstancedBufferGeometry();
     geo.index = base.index;
     geo.attributes.position = base.attributes.position;
@@ -98,10 +98,10 @@ export default function CanalWaterAndAtmosphere({ quality }) {
     const offsets = new Float32Array(drizzleCount * 3);
     const speeds = new Float32Array(drizzleCount);
     for (let i = 0; i < drizzleCount; i++) {
-      offsets[i * 3 + 0] = (Math.random() - 0.5) * 64;
-      offsets[i * 3 + 1] = Math.random() * 26;
-      offsets[i * 3 + 2] = (Math.random() - 0.5) * 64;
-      speeds[i] = 4.6 + Math.random() * 2.8;
+      offsets[i * 3 + 0] = (Math.random() - 0.5) * 44;
+      offsets[i * 3 + 1] = Math.random() * 22;
+      offsets[i * 3 + 2] = (Math.random() - 0.5) * 44;
+      speeds[i] = 5.2 + Math.random() * 3.4;
     }
     geo.setAttribute("aOffset", new THREE.InstancedBufferAttribute(offsets, 3));
     geo.setAttribute("aSpeed", new THREE.InstancedBufferAttribute(speeds, 1));
@@ -120,7 +120,7 @@ export default function CanalWaterAndAtmosphere({ quality }) {
 
     // Sync live cruising Wupeng boat world positions & heading directions for zero-geometry V-wakes
     const uBoats = waterMat.uniforms.uBoatPos.value;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < uBoats.length; i++) {
       const b = CRUISING_BOAT_STATES[i];
       if (b && b.active) {
         uBoats[i].set(b.x, b.z, b.dirX, b.dirZ);
