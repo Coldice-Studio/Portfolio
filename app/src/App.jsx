@@ -224,6 +224,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+  }, [lang]);
+
+  useEffect(() => {
     const href = "./shen-seal.webp";
     let icon = document.querySelector('link[rel="icon"]');
     if (!icon) {

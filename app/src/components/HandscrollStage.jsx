@@ -88,46 +88,51 @@ export default function HandscrollStage({
 
         <div className="h-scroll-silk">
           <div className="h-scroll-heart">
-            <div className="hs-head">
-              <div className="hs-identity">
-                <img src="./shen-seal.webp" alt="沈" className="seal hs-seal" draggable={false} />
-                <div>
+            <div className="hs-head-wrap">
+              <div className="hs-head">
+                <div className="hs-identity">
+                  <img src="./shen-seal.webp" alt="沈" className="seal hs-seal" draggable={false} />
                   <h1 className="hs-title">
-                    {zh ? "沈文松 Cold · 履历手卷" : "Wensong Shen (Cold) · Resume Scroll"}
+                    <span className="hs-title--desktop">
+                      {zh ? "沈文松 Cold · 履历手卷" : "Wensong Shen (Cold) · Resume Scroll"}
+                    </span>
+                    <span className="hs-title--mobile">
+                      {zh ? "沈文松 Cold · 履历" : "Wensong Shen · CV"}
+                    </span>
                   </h1>
-                  <div className="hs-sub">
-                    {zh
-                      ? "香港浸会大学传媒本硕 · 品牌战略与全域传播 · 亦以 Python / 代码造物"
-                      : "HKBU M.A. & B.A. · Brand Strategy & Global Comms · Code-Built Tools"}
+                </div>
+
+                <div className="hs-head-right">
+                  <div className="ink-lang" role="group" aria-label="Language switch">
+                    <button
+                      type="button"
+                      className={lang === "zh" ? "is-active" : ""}
+                      onClick={() => onSetLang("zh")}
+                    >
+                      中
+                    </button>
+                    <button
+                      type="button"
+                      className={lang === "en" ? "is-active" : ""}
+                      onClick={() => onSetLang("en")}
+                    >
+                      EN
+                    </button>
                   </div>
-                  <div className="hs-highlights">
-                    {zh
-                      ? "核心交付：20+ 场全球医药展会 · 企业官网重塑 · Python 行业监测 · 代码宣传片 · AI 知识图谱传播"
-                      : "Key Delivery: 20+ Global Pharma Expos · Corporate Web Redesign · Python Intel Tool · Code Promo Film"}
-                  </div>
+                  <button type="button" className="ink-pill" onClick={onUnroll}>
+                    {zh ? "展卷入画 ↗" : "Enter Scroll ↗"}
+                  </button>
                 </div>
               </div>
-
-              <div className="hs-head-right">
-                <div className="ink-lang" role="group" aria-label="Language switch">
-                  <button
-                    type="button"
-                    className={lang === "zh" ? "is-active" : ""}
-                    onClick={() => onSetLang("zh")}
-                  >
-                    中
-                  </button>
-                  <button
-                    type="button"
-                    className={lang === "en" ? "is-active" : ""}
-                    onClick={() => onSetLang("en")}
-                  >
-                    EN
-                  </button>
-                </div>
-                <button type="button" className="ink-pill" onClick={onUnroll}>
-                  {zh ? "展卷入画 ↗" : "Enter Scroll ↗"}
-                </button>
+              <div className="hs-sub">
+                {zh
+                  ? "香港浸会大学传媒本硕 · 品牌战略与全域传播 · 亦以 Python / 代码造物"
+                  : "HKBU M.A./B.A. · Brand Strategy, Comms & Code"}
+              </div>
+              <div className="hs-highlights">
+                {zh
+                  ? "核心交付：20+ 场全球医药展会 · 企业官网重塑 · Python 行业监测 · 代码宣传片 · AI 知识图谱传播"
+                  : "20+ Global Expos · Corp Web · Python Tool · Code Film"}
               </div>
             </div>
 
@@ -238,7 +243,7 @@ export default function HandscrollStage({
 
               <button type="button" className="hs-open-btn" onClick={onUnroll}>
                 <span className="hs-open-btn__seal" aria-hidden="true">入</span>
-                <span>{zh ? "展开画卷 · 步入烟雨江南" : "Unroll Scroll · Enter Jiangnan"}</span>
+                <span>{zh ? "展开画卷 · 步入烟雨江南" : "Enter 3D Jiangnan"}</span>
                 <span aria-hidden="true">→</span>
               </button>
             </div>
@@ -350,12 +355,12 @@ export default function HandscrollStage({
                 <div className="hs-antique-body">
                   <img src="./shen-seal.webp" alt="沈" className="seal hs-antique-seal" draggable={false} />
                   <div className="hs-antique-title">
-                    {zh ? "烟雨江南 · 展卷入画" : "MISTY JIANGNAN · UNROLLING"}
+                    {zh ? "烟雨江南 · 展卷入画" : "MISTY JIANGNAN"}
                   </div>
                   <div className="hs-antique-sub">
                     {zh
                       ? "墨色晕染中，静候水乡徐徐展开"
-                      : "Ink washing onto Xuan paper…"}
+                      : "Unrolling 3D scroll…"}
                   </div>
 
                   <div className="hs-antique-bar-row">

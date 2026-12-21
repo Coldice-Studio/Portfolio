@@ -13,11 +13,11 @@ const QUALITY_TIERS = [
 ];
 
 const WORK_TAGS = {
-  intel:     { zh: "行业监测工具", en: "Intel Tool" },
+  intel:     { zh: "行业监测工具", en: "Intel" },
   codeVideo: { zh: "代码宣传片",   en: "Code Film" },
-  expoVideo: { zh: "展会实景片",   en: "Expo Video" },
-  poster:    { zh: "展会视觉海报", en: "Expo Posters" },
-  brochure:  { zh: "双语产品画册", en: "5-Leaf Fan" },
+  expoVideo: { zh: "展会实景片",   en: "Expo Film" },
+  poster:    { zh: "展会视觉海报", en: "Posters" },
+  brochure:  { zh: "双语产品画册", en: "Brochure" },
   linkedin:  { zh: "海外社媒传播", en: "LinkedIn" },
   web:       { zh: "企业官网重塑", en: "Corp Web" }
 };
@@ -74,12 +74,12 @@ export default function WorldHud({
   const openLbl =
     currentWaypoint === "brochure"
       ? zh
-        ? "大展开五叶折扇 ↗"
-        : "Open 5-Leaf Fan ↗"
+        ? "展开五叶折扇 ↗"
+        : "Open Fan ↗"
       : currentWaypoint === "poster"
         ? zh
           ? "展卷细赏 ↗"
-          : "Unroll Scrolls ↗"
+          : "View Scrolls ↗"
         : zh
           ? "启封细赏 ↗"
           : "Inspect ↗";
@@ -91,7 +91,10 @@ export default function WorldHud({
           <button type="button" className="ink-brand" onClick={onReturnVista}>
             <img src="./shen-seal.webp" alt="沈" className="seal ink-seal-mark" draggable={false} />
             <span className="ink-brand__text">
-              <span className="ink-brand__name">{zh ? "沈文松 Cold" : "Wensong Shen"}</span>
+              <span className="ink-brand__name">
+                <span className="hud-label-desktop">{zh ? "沈文松 Cold" : "Wensong Shen"}</span>
+                <span className="hud-label-mobile">{zh ? "沈文松" : "Cold"}</span>
+              </span>
               <span className="ink-brand__sub">{zh ? "烟雨江南 · 太湖水墨长卷" : "MISTY JIANGNAN · INK SCROLL"}</span>
             </span>
           </button>
@@ -303,7 +306,7 @@ export default function WorldHud({
                   {cruiseActive ? (zh ? "暂停漫游" : "Pause Cruise") : zh ? "顺流漫游" : "Cruise"}
                 </button>
                 <button type="button" className="focus-cta" onClick={() => onFlyTo("intel")}>
-                  {zh ? "第一折 · 行业监测工具 →" : "Chapter I · Intel Tool →"}
+                  {zh ? "第一折 · 行业监测工具 →" : "Ch.1 · Intel Tool →"}
                 </button>
               </>
             ) : (
