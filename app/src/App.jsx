@@ -13,7 +13,26 @@ import WorldHud from "./components/WorldHud";
 import FanTheaterModal from "./components/FanTheaterModal";
 import WorkSheetModal from "./components/WorkSheetModal";
 
-const JiangnanCanvas = lazy(() => import("./world/JiangnanCanvas"));
+function isChunkLoadError(err) {
+  const msg = String((err && err.message) || err || "");
+  return /dynamically imported module|Loading chunk|Importing a module script failed|Failed to fetch/i.test(msg);
+}
+
+const JiangnanCanvas = lazy(() =>
+  import("./world/JiangnanCanvas").catch((err) => {
+    if (typeof window !== "undefined" && isChunkLoadError(err)) {
+      try {
+        const last = Number(sessionStorage.getItem("jn_chunk_reload_ts") || 0);
+        if (Date.now() - last > 20000) {
+          sessionStorage.setItem("jn_chunk_reload_ts", String(Date.now()));
+          window.location.reload();
+          return new Promise(() => {});
+        }
+      } catch (_) {}
+    }
+    throw err;
+  })
+);
 
 function detectWebGLSupport() {
   if (typeof window === "undefined") return true;
@@ -479,13 +498,19 @@ export default function App() {
 
   const isPaused = !scrollEntered || fanOpen || !!activeSheetKey;
   const handleRetry3D = useCallback(() => {
+    if (isChunkLoadError(worldErrorDetail)) {
+      try {
+        window.location.reload();
+        return;
+      } catch (_) {}
+    }
     setLoadIssue(null);
     setWorldError(false);
     worldReadyRef.current = false;
     setWorldReady(false);
     setLoadInfo({ progress: 0, loaded: 0, total: 0 });
     setWorldRetryKey((k) => k + 1);
-  }, []);
+  }, [worldErrorDetail]);
 
   const fallbackEl = (
     <FallbackGallery2D
