@@ -318,24 +318,53 @@ export function createXuanSkyMaterial(skyMap = null) {
       uniform vec3 uFogColor;
       varying vec3 vWorldDir;
 
+      float skyHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float skyNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(skyHash(i), skyHash(i + vec2(1.0, 0.0)), f.x),
+          mix(skyHash(i + vec2(0.0, 1.0)), skyHash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+      float skyFbm(vec2 p) {
+        return skyNoise(p) * 0.65 + skyNoise(p * 2.15 + vec2(7.3, 11.4)) * 0.35;
+      }
+
       void main() {
         vec3 dir = normalize(vWorldDir);
         vec3 col;
+        float az = atan(dir.x, -dir.z);
+        float elev = clamp(dir.y, 0.0, 1.0);
 
         if (uHasSkyMap > 0.5) {
-          // Equirectangular projection: dir = (0, 0, -1) maps to u = 0.5 (bright pearl break above canal axis!)
-          float az = atan(dir.x, -dir.z);
           float u = fract(az / 6.2831853 + 0.5 + uTime * 0.0012);
           float v = clamp(0.5 + asin(clamp(dir.y, -1.0, 1.0)) / 3.14159265, 0.002, 0.998);
-          // Decouple visible sky dome from PMREM reflection: press visible sky down to moody cool cyan-slate (~0.68x)
-          col = texture2D(uSkyMap, vec2(u, v)).rgb * vec3(0.62, 0.70, 0.73);
+          col = texture2D(uSkyMap, vec2(u, v)).rgb * vec3(0.66, 0.72, 0.74);
         } else {
-          float h = clamp(dir.y, 0.0, 1.0);
-          col = mix(uHorizon, uZenith, smoothstep(0.0, 0.55, h));
+          col = mix(uHorizon, uZenith, smoothstep(0.0, 0.55, elev));
         }
 
+        // v63: Soft Xuan-paper watercolor cloud washes & luminous sky break (eliminates flat lead-grey slab)
+        vec2 cloudUv = vec2(az * 1.65 + uTime * 0.0055, elev * 4.4);
+        float cloudWash = skyFbm(cloudUv);
+        float cloudWisp = skyFbm(cloudUv * 2.1 - vec2(uTime * 0.008, 3.2));
+        float cloudMask = smoothstep(0.04, 0.42, elev) * (1.0 - smoothstep(0.55, 0.95, elev));
+        vec3 xuanCloud = vec3(0.84, 0.86, 0.84);
+        vec3 indigoWash = vec3(0.52, 0.60, 0.64);
+        col = mix(col, xuanCloud, smoothstep(0.46, 0.80, cloudWash) * cloudMask * 0.34);
+        col = mix(col, indigoWash, smoothstep(0.50, 0.84, cloudWisp) * smoothstep(0.18, 0.68, elev) * 0.24);
+
+        // Soft warm-ivory break right above the north canal horizon so mountains silhouette crisply
+        float northBreak = exp(-pow(az * 1.15, 2.0)) * smoothstep(0.0, 0.14, elev) * (1.0 - smoothstep(0.16, 0.48, elev));
+        col = mix(col, vec3(0.87, 0.88, 0.85), northBreak * 0.22);
+
         // Seamless horizon mist blend below/at the skyline so distant hills dissolve cleanly
-        float horizonFade = 1.0 - smoothstep(-0.02, 0.075, dir.y);
+        float horizonFade = 1.0 - smoothstep(-0.02, 0.085, dir.y);
         col = mix(col, uFogColor, horizonFade * 0.92);
 
         gl_FragColor = vec4(col, 1.0);
@@ -730,13 +759,17 @@ export function createTaihuHillMaterial({
         float valleyMist = footMistBand * (0.42 + 0.58 * smoothstep(0.24, 0.78, wispField)) * uWispOpacity;
         col = mix(col, uCloudColor, clamp(valleyMist, 0.0, 0.72));
 
-        // 4. Layered aerial perspective: keep upper forested ridges readable (never washed into flat cardboard!)
-        float hFog = computeJiangnanHeightFog(vWorldPos, cameraPosition, 0.72);
+        // 4. v63 Ink-wash ridge contour ("远山淡、中景透、前景实"):
+        // Subtle darker ink-brush edge along upper ridge crest while lower slope melts softly into Xuan mist
+        float ridgeInkStroke = smoothstep(0.62, 0.96, heightNorm) * (1.0 - uLayerFade * 1.15);
+        col = mix(col, col * vec3(0.76, 0.81, 0.84), clamp(ridgeInkStroke * 0.42, 0.0, 0.38));
+
+        float hFog = computeJiangnanHeightFog(vWorldPos, cameraPosition, 0.74);
         float camHigh = smoothstep(18.0, 62.0, cameraPosition.y);
-        float upperClarity = 1.0 - smoothstep(0.25, 0.92, heightNorm) * 0.24;
-        float aerialAmt = clamp(max(hFog * upperClarity, uLayerFade * (1.0 - camHigh * 0.35)), 0.0, 0.80);
+        float upperClarity = 1.0 - smoothstep(0.32, 0.95, heightNorm) * 0.30;
+        float aerialAmt = clamp(max(hFog * upperClarity, uLayerFade * (1.0 - camHigh * 0.30)), 0.0, 0.84);
         float lum = dot(col, vec3(0.299, 0.587, 0.114));
-        col = mix(col, vec3(lum), aerialAmt * 0.22);
+        col = mix(col, vec3(lum), aerialAmt * 0.28);
         col = mix(col, uFogColor, aerialAmt);
 
         gl_FragColor = vec4(col, 1.0);
@@ -1302,11 +1335,11 @@ export function createCanalWaterMaterial(normalMap = null) {
                     * rippleFade * (0.018 + fresnel * 0.065) * (0.35 + 0.65 * centerSkyMask);
         col += uSkyColor * glint;
 
-        // Delicate foreground raindrop micro-ripples (only close to camera < 26m)
-        if (dist < 26.0) {
-          float rainFade = 1.0 - smoothstep(10.0, 26.0, dist);
-          float rings = rainRings(wp * 0.82, uTime);
-          col += uSkyColor * rings * rainFade * 0.042;
+        // Delicate foreground raindrop micro-ripples (v63: readable concentric ink-water rings up to 38m)
+        if (dist < 38.0) {
+          float rainFade = 1.0 - smoothstep(14.0, 38.0, dist);
+          float rings = rainRings(wp * 0.78, uTime * 0.85);
+          col += uSkyColor * rings * rainFade * 0.078;
         }
 
         // Soft muted pearl-white V-wake foam behind cruising Wupeng boats
@@ -1328,7 +1361,7 @@ export function createCanalWaterMaterial(normalMap = null) {
 
         // Unified Height-Aware Exponential Fog + soft north/south canal horizon dissolve
         float hFog = computeJiangnanHeightFog(vWorldPos, cameraPosition, 1.02);
-        float farHorizonMelt = 1.0 - smoothstep(-215.0, -128.0, vWorldPos.z);
+        float farHorizonMelt = 1.0 - smoothstep(-178.0, -118.0, vWorldPos.z);
         float rearHorizonMelt = smoothstep(135.0, 230.0, vWorldPos.z);
         float fogAmt = clamp(max(hFog, max(farHorizonMelt * 0.94, rearHorizonMelt * 0.92)), 0.0, 0.96);
         col = mix(col, uFogColor, fogAmt);
@@ -1359,31 +1392,41 @@ export function createGpuDrizzleMaterial() {
       attribute vec3 aOffset;
       attribute float aSpeed;
       varying float vAlpha;
+      varying float vTaper;
 
       void main() {
-        vec3 box = vec3(68.0, 28.0, 68.0);
+        vec3 box = vec3(64.0, 26.0, 64.0);
         vec3 p = aOffset;
+        // Gentle, meditative slow Suzhou drizzle with soft breeze slant
         p.y -= uTime * aSpeed;
-        p.x -= uTime * 1.15;
+        p.x -= uTime * 0.72;
 
         vec3 rel = mod(p - uCamPos + box * 0.5, box) - box * 0.5;
         vec3 worldCenter = uCamPos + rel;
 
-        vec3 streak = position;
-        streak.x += streak.y * 0.085;
-        vec3 wp = worldCenter + streak;
+        // Billboard horizontally toward camera while keeping delicate diagonal rain slant
+        vec3 toCam = normalize(vec3(uCamPos.x - worldCenter.x, 0.0, uCamPos.z - worldCenter.z) + vec3(0.0001));
+        vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), toCam));
+        vec3 slantUp = normalize(vec3(0.14, 1.0, 0.0));
+        vec3 wp = worldCenter + right * position.x + slantUp * position.y;
 
         float dist = length(rel.xz);
-        vAlpha = 0.0;
+        float nearFade = smoothstep(3.0, 7.5, dist);
+        float farFade = 1.0 - smoothstep(18.0, 31.0, dist);
+        float groundFade = smoothstep(0.4, 2.6, worldCenter.y);
+        vAlpha = nearFade * farFade * groundFade * 0.14;
+        vTaper = 1.0 - abs(position.y) / 0.72;
         gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor;
       varying float vAlpha;
+      varying float vTaper;
       void main() {
-        if (vAlpha < 0.01) discard;
-        gl_FragColor = vec4(uColor, vAlpha);
+        float a = vAlpha * smoothstep(0.0, 0.85, vTaper);
+        if (a < 0.006) discard;
+        gl_FragColor = vec4(uColor, a);
       }
     `
   });

@@ -718,17 +718,19 @@ body.ink-body,
 .sheet-panel--taiji { background: #fafafa; border: 1.5px solid rgba(17, 17, 20, 0.22); }
 .sheet-panel--taiji .sheet-head { background: #141715; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
 .sheet-panel--taiji .sheet-head__title { color: #fff; font-family: var(--font-serif-cn); letter-spacing: 0.08em; }
-.sheet-panel--taiji .sheet-close { color: #e4e4e7; border-color: rgba(255, 255, 255, 0.24); }
+.sheet-panel--taiji .sheet-close { background: rgba(255, 255, 255, 0.14); color: #ffffff; border-color: rgba(255, 255, 255, 0.28); }
+.sheet-panel--taiji .sheet-close:hover { background: rgba(255, 255, 255, 0.26); color: #ffffff; }
 .sheet-panel--xuan { background: #faf9f5; border: 1px solid rgba(17, 17, 20, 0.16); }
 .sheet-panel--xuan .sheet-head { background: #f1f0e8; border-bottom: 1px solid rgba(17, 17, 20, 0.1); }
 .sheet-panel--xuan .sheet-head__title { font-family: var(--font-serif-cn); letter-spacing: 0.06em; }
-.sheet-panel--obsidian { background: #0c0e0e; border: 1px solid rgba(255, 255, 255, 0.18); color: #f4f4f5; }
+.sheet-panel--obsidian { background: #0c0e0e; border: 1px solid rgba(255, 255, 255, 0.18); color: #18181b; }
 .sheet-panel--obsidian .sheet-head { background: #070808; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
 .sheet-panel--obsidian .sheet-head__title { color: #fff; font-family: var(--font-serif-cn); }
-.sheet-panel--obsidian .sheet-close { color: #e4e4e7; border-color: rgba(255, 255, 255, 0.22); }
-.sheet-panel--obsidian .t-meta-label { color: #a1a1aa; }
-.sheet-panel--obsidian .t-meta-val { color: #f4f4f5; }
-.sheet-panel--obsidian .t-meta-val--muted { color: #a1a1aa; }
+.sheet-panel--obsidian .sheet-close { background: rgba(255, 255, 255, 0.14); color: #ffffff; border-color: rgba(255, 255, 255, 0.28); }
+.sheet-panel--obsidian .sheet-close:hover { background: rgba(255, 255, 255, 0.26); color: #ffffff; }
+.sheet-panel--obsidian .t-meta-label { color: #52525b; }
+.sheet-panel--obsidian .t-meta-val { color: #18181b; }
+.sheet-panel--obsidian .t-meta-val--muted { color: #3f3f46; }
 
 /* Single persistent iframe wrapper for HUALAN Web Demo DESKTOP / MOBILE smooth switch */
 .web-demo-frame {
@@ -1995,4 +1997,286 @@ body.ink-body,
   background: #a62c24;
   border-color: #8f221b;
   color: #faf6eb;
+}
+
+/* ==========================================================================
+   v62: NAVIGATION CLARITY, CONTRAST, SCROLLBAR & MOBILE UX POLISH
+   ========================================================================== */
+.hs-highlights {
+  margin-top: 5px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #8f231e;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+@media (max-width: 768px) {
+  .hs-highlights {
+    font-size: 10.5px !important;
+    line-height: 1.38 !important;
+    margin-top: 4px !important;
+  }
+}
+
+/* Styled ink-wash internal scrollbars & anti-clipping bottom breathing room */
+.h-scroll-heart .exp-shell,
+.h-scroll-heart .exp-detail {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(24, 28, 25, 0.24) transparent;
+  scroll-padding-bottom: 24px;
+}
+.h-scroll-heart .exp-shell::-webkit-scrollbar,
+.h-scroll-heart .exp-detail::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.h-scroll-heart .exp-shell::-webkit-scrollbar-track,
+.h-scroll-heart .exp-detail::-webkit-scrollbar-track {
+  background: transparent;
+}
+.h-scroll-heart .exp-shell::-webkit-scrollbar-thumb,
+.h-scroll-heart .exp-detail::-webkit-scrollbar-thumb {
+  background: rgba(24, 28, 25, 0.22);
+  border-radius: 999px;
+}
+.h-scroll-heart .exp-shell::-webkit-scrollbar-thumb:hover,
+.h-scroll-heart .exp-detail::-webkit-scrollbar-thumb:hover {
+  background: rgba(24, 28, 25, 0.40);
+}
+.h-scroll-heart .exp-detail {
+  padding-bottom: 26px !important;
+}
+
+/* Higher-contrast desktop 3D left rail with functional 4-6 char tags */
+.spatial-left-rail {
+  background: rgba(249, 248, 242, 0.94);
+  padding: 12px 14px;
+}
+.srail-group {
+  color: #464c46;
+}
+.srail-item {
+  color: #1a1f1c;
+  padding: 5px 6px 5px 0;
+}
+.srail-dot {
+  opacity: 0.55;
+}
+.srail-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.srail-name {
+  color: inherit;
+}
+.srail-tag {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #505751;
+  background: rgba(22, 26, 23, 0.06);
+  padding: 1px 6px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+.srail-item.is-active .srail-tag {
+  color: #8f231e;
+  background: rgba(184, 41, 36, 0.10);
+  font-weight: 600;
+}
+
+/* Slightly slimmer desktop focus-card so foreground canal stays open */
+@media (min-width: 820px) {
+  .focus-card {
+    bottom: 14px;
+    width: min(560px, calc(100vw - 28px));
+    padding: 8px 13px;
+    border-radius: 13px;
+    background: rgba(249, 248, 242, 0.92);
+  }
+  .focus-card__line {
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .focus-cta {
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+}
+
+/* Mobile 7-chapter bottom dock with two-line functional tags + right-edge fade hint */
+.mobile-dock-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 38;
+  max-width: calc(100vw - 16px);
+  border-radius: 999px;
+  background: rgba(249, 248, 242, 0.92);
+  border: 1px solid rgba(22, 26, 23, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;
+  pointer-events: auto;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+@media (min-width: 820px) {
+  .mobile-dock-wrap { display: none; }
+}
+.mobile-dock-wrap .mobile-dock {
+  position: static !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  max-width: 100% !important;
+  background: transparent !important;
+  border: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 4px 26px 4px 6px !important;
+  gap: 3px !important;
+}
+.mobile-dock-wrap .mobile-dock button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px !important;
+  line-height: 1.15 !important;
+  gap: 1px;
+}
+.mdock-name {
+  font-size: 11px;
+  font-weight: 700;
+}
+.mdock-tag {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 9px;
+  font-weight: 500;
+  opacity: 0.72;
+}
+.mobile-dock button.is-active .mdock-tag {
+  opacity: 0.9;
+}
+.mobile-dock-fade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #4a4f4a;
+  background: linear-gradient(to right, rgba(249, 248, 242, 0), rgba(249, 248, 242, 0.96) 65%);
+  pointer-events: none;
+}
+@media (max-width: 819px) {
+  .focus-card {
+    bottom: 64px !important;
+  }
+  .world-hud.is-zen .mobile-dock-wrap {
+    opacity: 0 !important;
+    transform: translate(-50%, 16px) !important;
+    pointer-events: none !important;
+  }
+  /* Compact mobile topbar so 俯瞰 / 履历 / EN / 清屏 / ⚙ fit cleanly on one row */
+  .ink-hud-top {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+  .ink-hud-right {
+    gap: 4px !important;
+  }
+  .ink-hud-right .ink-pill {
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+  }
+  .ink-brand {
+    padding: 4px 8px 4px 5px !important;
+    gap: 6px !important;
+  }
+  .ink-brand__name {
+    font-size: 12px !important;
+  }
+}
+
+/* Mobile Handscroll: horizontal scrollable company tabs revealing full org + role (replaces cramped 2x2) */
+@media (max-width: 768px) {
+  .h-scroll-heart .exp-tabs {
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    gap: 7px !important;
+    padding: 2px 2px 6px !important;
+    scrollbar-width: none;
+  }
+  .h-scroll-heart .exp-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .h-scroll-heart .exp-tab {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 148px !important;
+    max-width: 220px !important;
+    padding: 7px 10px !important;
+    scroll-snap-align: start;
+  }
+  .h-scroll-heart .exp-tab__role {
+    display: block !important;
+    margin-top: 2px !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    opacity: 0.78 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .h-scroll-heart .exp-tab__period {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   v63: ART DIRECTION — UNIFIED XUAN-PAPER GRAIN & INK-WASH BLOOM ENTRANCE
+   ========================================================================== */
+.ink-paper-grain {
+  background-image:
+    radial-gradient(ellipse 78% 72% at 50% 54%, rgba(244, 241, 232, 0) 56%, rgba(26, 33, 35, 0.14) 100%),
+    repeating-linear-gradient(
+      115deg,
+      rgba(248, 246, 238, 0.022) 0px,
+      rgba(248, 246, 238, 0.022) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  mix-blend-mode: multiply;
+  opacity: 0.72;
+}
+
+.dream-mist-veil.is-active .dream-mist-glow {
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(248, 247, 240, 0.96) 0%,
+      rgba(226, 230, 224, 0.78) 28%,
+      rgba(56, 72, 76, 0.24) 54%,
+      rgba(32, 44, 48, 0.10) 70%,
+      rgba(208, 212, 204, 0) 100%
+    );
+  animation: v63InkBloom 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+@keyframes v63InkBloom {
+  0%   { opacity: 0.88; transform: scale(0.55); filter: blur(6px); }
+  26%  { opacity: 0.96; transform: scale(1.06); filter: blur(10px); }
+  64%  { opacity: 0.36; transform: scale(1.38); filter: blur(16px); }
+  100% { opacity: 0;    transform: scale(1.62); filter: blur(20px); }
 }

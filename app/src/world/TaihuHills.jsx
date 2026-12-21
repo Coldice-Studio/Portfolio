@@ -621,7 +621,7 @@ function createOuterWaterPaddyMaterial() {
         col = mix(col, dikeCol, dike * 0.72);
 
         float rad = length(p - vec2(0.0, -30.0));
-        float outerFade = smoothstep(140.0, 225.0, rad);
+        float outerFade = smoothstep(118.0, 182.0, rad);
         float hFog = computeJiangnanHeightFog(vWorldPos, cameraPosition, 1.02);
         float fogFinal = clamp(max(hFog, outerFade * 0.90), 0.0, 0.95);
         col = mix(col, uFogColor, fogFinal);
@@ -824,8 +824,8 @@ function createPagodaBrickTexture() {
   c.height = 512;
   const ctx = c.getContext("2d");
 
-  // Warm weathered ochre-earth plaster panels (微暖古旧米褐，绝非冷白)
-  ctx.fillStyle = "#7a6754";
+  // Weathered dark warm-slate & damp umber masonry/timber (色调贴近黛青瓦片，保留微暖古朴底韵)
+  ctx.fillStyle = "#3b3835";
   ctx.fillRect(0, 0, 512, 512);
 
   let seed = 137;
@@ -834,38 +834,38 @@ function createPagodaBrickTexture() {
     return (seed - 1) / 2147483646;
   };
 
-  // Subtle warm plaster & aged timber grain patches
+  // Subtle dark slate-umber stone/plaster weathering patches
   for (let i = 0; i < 180; i++) {
     const x = rand() * 512;
     const y = rand() * 512;
     const w = 16 + rand() * 44;
     const h = 10 + rand() * 28;
-    const d = Math.round((rand() - 0.5) * 24);
-    ctx.fillStyle = `rgba(${116 + d}, ${94 + d}, ${74 + d}, 0.24)`;
+    const d = Math.round((rand() - 0.5) * 18);
+    ctx.fillStyle = `rgba(${62 + d}, ${56 + d}, ${51 + d}, 0.26)`;
     ctx.fillRect(x, y, w, h);
   }
 
-  // Horizontal warm chestnut-redwood beams (额枋/腰檐木构)
-  ctx.fillStyle = "#4d2a20";
+  // Horizontal smoked chestnut-umber beams (深栗暗木额枋/腰檐)
+  ctx.fillStyle = "#261c18";
   ctx.fillRect(0, 0, 512, 52);
   ctx.fillRect(0, 446, 512, 66);
-  ctx.fillStyle = "#5f3528";
+  ctx.fillStyle = "#342620";
   ctx.fillRect(0, 52, 512, 22);
   ctx.fillRect(0, 424, 512, 22);
 
-  // Vertical chestnut-mahogany pillars & timber frame bays (古木立柱与隔扇)
+  // Vertical dark weathered timber pillars
   const bays = 4;
   const bw = 512 / bays;
   for (let b = 0; b <= bays; b++) {
     const px = b * bw;
-    ctx.fillStyle = "#4c281e";
+    ctx.fillStyle = "#251b18";
     ctx.fillRect(px - 15, 0, 30, 512);
-    ctx.fillStyle = "#693a2b";
+    ctx.fillStyle = "#3a2a23";
     ctx.fillRect(px - 7, 0, 10, 512);
   }
 
-  // Fine dark timber window muntins inside each bay
-  ctx.strokeStyle = "rgba(62, 34, 24, 0.78)";
+  // Deep dark timber window mullions inside each bay
+  ctx.strokeStyle = "rgba(32, 24, 20, 0.84)";
   ctx.lineWidth = 4;
   for (let b = 0; b < bays; b++) {
     const x0 = b * bw + 20;
@@ -887,18 +887,18 @@ function createPagodaBrickTexture() {
     }
   }
 
-  // Soft rain-weathering shadow gradient from upper eaves downward
-  const eaveShade = ctx.createLinearGradient(0, 0, 0, 185);
-  eaveShade.addColorStop(0, "rgba(24, 16, 13, 0.56)");
-  eaveShade.addColorStop(1, "rgba(24, 16, 13, 0)");
+  // Rain-weathering shadow gradient from upper eaves downward
+  const eaveShade = ctx.createLinearGradient(0, 0, 0, 195);
+  eaveShade.addColorStop(0, "rgba(14, 13, 12, 0.64)");
+  eaveShade.addColorStop(1, "rgba(14, 13, 12, 0)");
   ctx.fillStyle = eaveShade;
-  ctx.fillRect(0, 0, 512, 185);
+  ctx.fillRect(0, 0, 512, 195);
 
-  const baseShade = ctx.createLinearGradient(0, 390, 0, 512);
-  baseShade.addColorStop(0, "rgba(32, 26, 20, 0)");
-  baseShade.addColorStop(1, "rgba(26, 22, 18, 0.48)");
+  const baseShade = ctx.createLinearGradient(0, 385, 0, 512);
+  baseShade.addColorStop(0, "rgba(18, 17, 16, 0)");
+  baseShade.addColorStop(1, "rgba(16, 15, 14, 0.54)");
   ctx.fillStyle = baseShade;
-  ctx.fillRect(0, 390, 512, 122);
+  ctx.fillRect(0, 385, 512, 127);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -966,40 +966,40 @@ function createPagodaDoorTexture() {
   c.height = 256;
   const ctx = c.getContext("2d");
 
-  // Warm chestnut-redwood surround (暗红木门框)
-  ctx.fillStyle = "#4d271e";
+  // Deep smoked chestnut-umber surround (深暗木门框)
+  ctx.fillStyle = "#241814";
   ctx.fillRect(0, 0, 256, 256);
 
-  ctx.fillStyle = "#69382a";
+  ctx.fillStyle = "#34231c";
   ctx.fillRect(14, 14, 228, 242);
 
-  // Recessed warm dark timber doorway with faint amber-ochre depth
-  const innerGrad = ctx.createLinearGradient(0, 40, 0, 256);
-  innerGrad.addColorStop(0, "#1c120d");
-  innerGrad.addColorStop(0.55, "#2b1b12");
-  innerGrad.addColorStop(1, "#180f0b");
+  // Much deeper dark recessed arched doorway (深邃券门洞口)
+  const innerGrad = ctx.createLinearGradient(0, 36, 0, 256);
+  innerGrad.addColorStop(0, "#070505");
+  innerGrad.addColorStop(0.55, "#110c09");
+  innerGrad.addColorStop(1, "#060404");
   ctx.fillStyle = innerGrad;
   ctx.beginPath();
-  ctx.moveTo(38, 256);
-  ctx.lineTo(38, 114);
-  ctx.arc(128, 114, 90, Math.PI, 0, false);
-  ctx.lineTo(218, 256);
+  ctx.moveTo(32, 256);
+  ctx.lineTo(32, 110);
+  ctx.arc(128, 110, 96, Math.PI, 0, false);
+  ctx.lineTo(224, 256);
   ctx.closePath();
   ctx.fill();
 
-  // Warm carved lattice mullions (微暖古木花窗)
-  ctx.strokeStyle = "rgba(138, 86, 58, 0.82)";
-  ctx.lineWidth = 4.5;
+  // Subtle dark timber lattice mullions (暗木花窗格栅，保持门洞深邃感)
+  ctx.strokeStyle = "rgba(74, 48, 35, 0.58)";
+  ctx.lineWidth = 3.5;
   for (let x = 68; x <= 188; x += 30) {
     ctx.beginPath();
-    ctx.moveTo(x, 72);
+    ctx.moveTo(x, 68);
     ctx.lineTo(x, 248);
     ctx.stroke();
   }
-  for (let y = 100; y <= 232; y += 33) {
+  for (let y = 98; y <= 232; y += 34) {
     ctx.beginPath();
-    ctx.moveTo(44, y);
-    ctx.lineTo(212, y);
+    ctx.moveTo(38, y);
+    ctx.lineTo(218, y);
     ctx.stroke();
   }
 
@@ -1078,19 +1078,19 @@ function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
 
     const body = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#b89b82",
+      baseColor: "#7c7873",
       uvScale: 1.0,
-      wetnessStrength: 0.14,
-      aoStrength: 0.56,
-      aoFloor: 0.48,
+      wetnessStrength: 0.18,
+      aoStrength: 0.60,
+      aoFloor: 0.42,
       fogStart: 120.0,
       fogEnd: 460.0,
-      fogDensityMul: 0.34,
-      fogMax: 0.30
+      fogDensityMul: 0.32,
+      fogMax: 0.28
     });
     const eave = createJiangnanBakedMaterial({
       map: tileTex,
-      baseColor: "#63797d",
+      baseColor: "#5c7074",
       uvScale: 1.0,
       wetnessStrength: 0.24,
       aoStrength: 0.62,
@@ -1103,25 +1103,25 @@ function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
     });
     const door = createJiangnanBakedMaterial({
       map: doorTex,
-      baseColor: "#d6b69c",
+      baseColor: "#85766c",
       uvScale: 1.0,
-      wetnessStrength: 0.08,
-      aoStrength: 0.46,
-      aoFloor: 0.52,
+      wetnessStrength: 0.12,
+      aoStrength: 0.62,
+      aoFloor: 0.34,
       fogStart: 120.0,
       fogEnd: 460.0,
-      fogDensityMul: 0.30,
-      fogMax: 0.26
+      fogDensityMul: 0.24,
+      fogMax: 0.20
     });
     const trim = createJiangnanBakedMaterial({
-      baseColor: "#582e22",
-      wetnessStrength: 0.14,
-      aoStrength: 0.52,
-      aoFloor: 0.46,
+      baseColor: "#382620",
+      wetnessStrength: 0.16,
+      aoStrength: 0.56,
+      aoFloor: 0.42,
       fogStart: 120.0,
       fogEnd: 460.0,
       fogDensityMul: 0.28,
-      fogMax: 0.25
+      fogMax: 0.24
     });
     const spire = createJiangnanBakedMaterial({
       baseColor: "#a8874a",
@@ -1201,8 +1201,8 @@ function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
       for (let f = 0; f < 8; f++) {
         const ang = (f / 8) * Math.PI * 2 + Math.PI / 8;
         const nDist = rWall * 0.94;
-        const nW = rWall * 0.34;
-        const nH = hWall * 0.58;
+        const nW = rWall * 0.40;
+        const nH = hWall * 0.66;
         const niche = ensureColor(new THREE.PlaneGeometry(nW, nH), 0.95);
         niche.rotateY(-ang + Math.PI / 2);
         niche.translate(Math.cos(ang) * nDist, curY + nH * 0.48, Math.sin(ang) * nDist);
@@ -1930,8 +1930,8 @@ export default function TaihuHills({ quality }) {
   // Wide panoramic radii (R = 235 / 315 / 405m) eliminate the close "grey donut ring" look in high aerial overview!
   const mountainRanges = useMemo(() => {
     const geoNear = buildRingTaihuRangeGeometry({
-      radius: 248,
-      radialDepth: 76,
+      radius: 192,
+      radialDepth: 66,
       segsTheta: 200,
       segsR: 12,
       baseY: -2.8,
@@ -1954,8 +1954,8 @@ export default function TaihuHills({ quality }) {
     });
 
     const geoMid = buildRingTaihuRangeGeometry({
-      radius: 332,
-      radialDepth: 92,
+      radius: 266,
+      radialDepth: 84,
       segsTheta: 200,
       segsR: 12,
       baseY: -3.0,
@@ -1977,8 +1977,8 @@ export default function TaihuHills({ quality }) {
     });
 
     const geoFar = buildRingTaihuRangeGeometry({
-      radius: 425,
-      radialDepth: 108,
+      radius: 348,
+      radialDepth: 98,
       segsTheta: 168,
       segsR: 10,
       baseY: -3.2,
@@ -2063,21 +2063,21 @@ export default function TaihuHills({ quality }) {
   // Inter-range flowing valley mist rings + outer-perimeter low ground mist + north canal terminus mist curtain
   const valleyMists = useMemo(() => {
     const outerSkirt = {
-      geo: buildMistCylinderGeometry(148, 0.5, 18.0, -28, 64),
+      geo: buildMistCylinderGeometry(128, 0.5, 18.0, -28, 64),
       mat: createValleyMistMaterial(0.04, 0.005, true)
     };
     const midValley = {
-      geo: buildMistCylinderGeometry(274, 1.5, 29.0, -30, 72),
+      geo: buildMistCylinderGeometry(222, 1.5, 29.0, -30, 72),
       mat: createValleyMistMaterial(0.22, 0.0055, true)
     };
     const farValley = {
-      geo: buildMistCylinderGeometry(358, 3.0, 40.0, -30, 72),
+      geo: buildMistCylinderGeometry(300, 3.0, 40.0, -30, 72),
       mat: createValleyMistMaterial(0.26, -0.0045, true)
     };
     const northSeal = {
       geo: new THREE.PlaneGeometry(110, 22),
       mat: createValleyMistMaterial(0.58, 0.009, false),
-      pos: [0, 9.5, -142]
+      pos: [0, 9.5, -134]
     };
     return [outerSkirt, midValley, farValley, northSeal];
   }, []);

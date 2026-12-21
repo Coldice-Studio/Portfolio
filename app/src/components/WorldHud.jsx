@@ -12,6 +12,16 @@ const QUALITY_TIERS = [
   { id: "low", zh: "流畅", en: "Fast" }
 ];
 
+const WORK_TAGS = {
+  intel:     { zh: "行业监测工具", en: "Intel Tool" },
+  codeVideo: { zh: "代码宣传片",   en: "Code Film" },
+  expoVideo: { zh: "展会实景片",   en: "Expo Video" },
+  poster:    { zh: "展会视觉海报", en: "Expo Posters" },
+  brochure:  { zh: "双语产品画册", en: "5-Leaf Fan" },
+  linkedin:  { zh: "海外社媒传播", en: "LinkedIn" },
+  web:       { zh: "企业官网重塑", en: "Corp Web" }
+};
+
 export default function WorldHud({
   active,
   lang,
@@ -110,6 +120,23 @@ export default function WorldHud({
 
             <button
               type="button"
+              className="ink-pill hud-mobile-only"
+              onClick={onReopenHandscroll}
+            >
+              {zh ? "履历" : "CV"}
+            </button>
+
+            <button
+              type="button"
+              className="ink-pill hud-mobile-only"
+              onClick={() => onSetLang(zh ? "en" : "zh")}
+              aria-label={zh ? "切换英文" : "Switch to Chinese"}
+            >
+              {zh ? "EN" : "中"}
+            </button>
+
+            <button
+              type="button"
               className={`ink-pill hud-mobile-only ${zenMode ? "is-active" : ""}`}
               onClick={() => setZenMode((prev) => !prev)}
             >
@@ -153,48 +180,17 @@ export default function WorldHud({
               {settingsOpen && (
                 <div className="ink-settings-popover" role="dialog" aria-label={zh ? "画质与音效" : "Settings"}>
                   <div className="ink-settings-row hud-mobile-row">
-                    <span className="ink-settings-label">{zh ? "游览导航" : "Navigate"}</span>
-                    <div className="ink-settings-inline-btns">
-                      <button
-                        type="button"
-                        className={`ink-pill ${cruiseActive ? "is-active" : ""}`}
-                        onClick={() => {
-                          onToggleCruise();
-                          setSettingsOpen(false);
-                        }}
-                      >
-                        {cruiseActive ? (zh ? "暂停漫游" : "Pause") : zh ? "漫游长卷" : "Cruise"}
-                      </button>
-                      <button
-                        type="button"
-                        className="ink-pill"
-                        onClick={() => {
-                          setSettingsOpen(false);
-                          onReopenHandscroll();
-                        }}
-                      >
-                        {zh ? "履历手卷" : "Resume"}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="ink-settings-row hud-mobile-row">
-                    <span className="ink-settings-label">{zh ? "语言" : "Lang"}</span>
-                    <div className="ink-lang" role="group" aria-label="Language switch">
-                      <button
-                        type="button"
-                        className={lang === "zh" ? "is-active" : ""}
-                        onClick={() => onSetLang("zh")}
-                      >
-                        中
-                      </button>
-                      <button
-                        type="button"
-                        className={lang === "en" ? "is-active" : ""}
-                        onClick={() => onSetLang("en")}
-                      >
-                        EN
-                      </button>
-                    </div>
+                    <span className="ink-settings-label">{zh ? "自动漫游" : "Cruise"}</span>
+                    <button
+                      type="button"
+                      className={`ink-pill ${cruiseActive ? "is-active" : ""}`}
+                      onClick={() => {
+                        onToggleCruise();
+                        setSettingsOpen(false);
+                      }}
+                    >
+                      {cruiseActive ? (zh ? "暂停漫游" : "Pause") : zh ? "漫游长卷" : "Start Cruise"}
+                    </button>
                   </div>
                   <div className="ink-settings-row">
                     <span className="ink-settings-label">{zh ? "画质档位" : "Quality"}</span>
@@ -230,17 +226,23 @@ export default function WorldHud({
 
         <nav className="spatial-left-rail" aria-label={zh ? "3D 水墨地标导航" : "3D Jiangnan landmarks"}>
           <div className="srail-group">{zh ? "江南长卷 · 七折顺游" : "7 CHAPTERS · CANAL"}</div>
-          {ARTIFACT_ORDER.map((k) => (
-            <button
-              key={k}
-              type="button"
-              className={`srail-item ${currentWaypoint === k ? "is-active" : ""}`}
-              onClick={() => onFlyTo(k)}
-            >
-              <span className="srail-dot" />
-              <span>{pickText(ARTIFACT_META[k].rail, lang)}</span>
-            </button>
-          ))}
+          {ARTIFACT_ORDER.map((k) => {
+            const tag = WORK_TAGS[k] ? pickText(WORK_TAGS[k], lang) : "";
+            return (
+              <button
+                key={k}
+                type="button"
+                className={`srail-item ${currentWaypoint === k ? "is-active" : ""}`}
+                onClick={() => onFlyTo(k)}
+              >
+                <span className="srail-dot" />
+                <span className="srail-text">
+                  <span className="srail-name">{pickText(ARTIFACT_META[k].rail, lang)}</span>
+                  {tag && <span className="srail-tag">{tag}</span>}
+                </span>
+              </button>
+            );
+          })}
           <div className="srail-group" style={{ marginTop: 8 }}>
             {zh ? "卷首" : "SCROLL"}
           </div>
@@ -248,24 +250,27 @@ export default function WorldHud({
             <span className="srail-dot" />
             <span>{zh ? "◎ 长卷开篇" : "◎ Scroll Opening"}</span>
           </button>
-          <button type="button" className="srail-item" onClick={onReopenHandscroll}>
-            <span className="srail-dot" />
-            <span>{zh ? "↺ 重展履历手卷" : "↺ Reopen Resume"}</span>
-          </button>
         </nav>
 
-        <nav className="mobile-dock" aria-label={zh ? "移动端地标导航" : "Mobile landmark dock"}>
-          {ARTIFACT_ORDER.map((k) => (
-            <button
-              key={k}
-              type="button"
-              className={currentWaypoint === k ? "is-active" : ""}
-              onClick={() => onFlyTo(k)}
-            >
-              {pickText(ARTIFACT_META[k].short, lang)}
-            </button>
-          ))}
-        </nav>
+        <div className="mobile-dock-wrap">
+          <nav className="mobile-dock" aria-label={zh ? "移动端地标导航" : "Mobile landmark dock"}>
+            {ARTIFACT_ORDER.map((k) => {
+              const tag = WORK_TAGS[k] ? pickText(WORK_TAGS[k], lang) : "";
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  className={currentWaypoint === k ? "is-active" : ""}
+                  onClick={() => onFlyTo(k)}
+                >
+                  <span className="mdock-name">{pickText(ARTIFACT_META[k].short, lang)}</span>
+                  {tag && <span className="mdock-tag">{tag}</span>}
+                </button>
+              );
+            })}
+          </nav>
+          <span className="mobile-dock-fade" aria-hidden="true">›</span>
+        </div>
 
         <aside
           className={`focus-card ${mobileCardOpen ? "is-mobile-expanded" : "is-mobile-compact"}`}
@@ -294,11 +299,11 @@ export default function WorldHud({
           <div className="focus-card__actions">
             {meta.isVista ? (
               <>
-                <button type="button" className="focus-sec-btn" onClick={onToggleCruise}>
+                <button type="button" className="focus-sec-btn hud-mobile-only" onClick={onToggleCruise}>
                   {cruiseActive ? (zh ? "暂停漫游" : "Pause Cruise") : zh ? "顺流漫游" : "Cruise"}
                 </button>
                 <button type="button" className="focus-cta" onClick={() => onFlyTo("intel")}>
-                  {zh ? "第一折 · 两仪亭 →" : "Chapter I · Pavilion →"}
+                  {zh ? "第一折 · 行业监测工具 →" : "Chapter I · Intel Tool →"}
                 </button>
               </>
             ) : (

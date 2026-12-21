@@ -99,6 +99,11 @@ export default function HandscrollStage({
                       ? "香港浸会大学传媒本硕 · 品牌战略与全域传播 · 亦以 Python / 代码造物"
                       : "HKBU M.A. & B.A. · Brand Strategy & Global Comms · Code-Built Tools"}
                   </div>
+                  <div className="hs-highlights">
+                    {zh
+                      ? "核心交付：20+ 场全球医药展会 · 企业官网重塑 · Python 行业监测 · 代码宣传片 · AI 知识图谱传播"
+                      : "Key Delivery: 20+ Global Pharma Expos · Corporate Web Redesign · Python Intel Tool · Code Promo Film"}
+                  </div>
                 </div>
               </div>
 

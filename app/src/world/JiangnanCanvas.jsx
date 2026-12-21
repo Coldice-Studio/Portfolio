@@ -118,9 +118,15 @@ function CameraController({
     const pos = new THREE.Vector3(...wp.pos);
     const target = new THREE.Vector3(...wp.target);
     if (isPortraitViewport()) {
-      const pullFactor = key === "overview" ? 1.16 : key === "vista" ? 1.08 : 1.10;
+      const pullFactor = key === "overview" ? 1.16 : key === "vista" ? 1.04 : 1.10;
       const offset = pos.clone().sub(target).multiplyScalar(pullFactor);
       pos.copy(target).add(offset);
+      if (key === "vista") {
+        // Gently lower camera height & lift horizon target on tall portrait screens:
+        // foreshortens the north mountain-foot plain and frames the 7-tier pagoda cleanly below the top HUD
+        pos.y = Math.max(17.2, pos.y - 2.6);
+        target.y += 1.6;
+      }
       clampCameraInValley(pos);
     }
     return { pos, target };
@@ -147,8 +153,9 @@ function CameraController({
         s.isCruise = false;
         s.isOverview = false;
         const { pos, target } = computeWaypointVectors("vista");
-        s.currentPos.set(pos.x, pos.y + 5.5, pos.z + 15.0);
-        s.currentTarget.set(target.x, target.y + 2.5, target.z);
+        // v63: Restrained "入画" push-in glide — descends gently from misty cloud height onto bridge + boat anchor
+        s.currentPos.set(pos.x, pos.y + 7.8, pos.z + 22.0);
+        s.currentTarget.set(target.x, target.y + 3.6, target.z - 4.0);
         s.goalPos.copy(pos);
         s.goalTarget.copy(target);
         s.isFlying = true;
@@ -579,13 +586,13 @@ function LoadProgressBridge({ allMounted, coreFailed, onLoadProgress, onReady, o
 
 function computeBudgetDpr(quality, factor = 1.0) {
   if (typeof window === "undefined") return 1.0;
-  const maxPixels = quality === "high" ? 2100000 : quality === "medium" ? 1350000 : 850000;
+  const maxPixels = quality === "high" ? 3200000 : quality === "medium" ? 2400000 : 1450000;
   const cssPixels = Math.max(1, window.innerWidth * window.innerHeight);
   const pixelCapDpr = Math.sqrt(maxPixels / cssPixels);
-  const tierCap = quality === "high" ? 1.65 : quality === "medium" ? 1.25 : 1.0;
+  const tierCap = quality === "high" ? 1.5 : quality === "medium" ? 1.35 : 1.25;
   const nativeDpr = window.devicePixelRatio || 1.0;
   const raw = Math.min(nativeDpr, tierCap, pixelCapDpr) * factor;
-  return Math.max(0.75, Math.min(1.65, Number(raw.toFixed(2))));
+  return Math.max(0.95, Math.min(1.5, Number(raw.toFixed(2))));
 }
 
 const JiangnanCanvas = forwardRef(function JiangnanCanvas(
@@ -656,7 +663,7 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
       frameloop={paused ? "never" : "always"}
       shadows={false}
       gl={{
-        antialias: quality !== "low",
+        antialias: true,
         powerPreference: "high-performance",
         alpha: false,
         stencil: false
@@ -679,8 +686,8 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
       <PerformanceMonitor
         bounds={() => [32, 54]}
         onChange={({ factor }) => {
-          // Smooth continuous DPR micro-adjustment (0.80 .. 1.00) before stepping quality tier!
-          if (quality !== "low") setDprFactor(0.85 + factor * 0.15);
+          // Smooth continuous DPR micro-adjustment (0.82 .. 1.00) on frame drop across all tiers!
+          setDprFactor(0.82 + factor * 0.18);
         }}
         onDecline={() => {
           if (downgradedRef.current || quality === "low") return;

@@ -3456,13 +3456,14 @@ export default function SuzhouVillage({ quality }) {
         }
       }
     }
-    // Dense Northern & Southern Horizon Back-Wall Woodland Belts (seals BOTH North & South aerial edges cleanly!)
-    const northRows = isLow ? [-94] : [-129, -138];
+    // Dense Northern & Southern Horizon Back-Wall Woodland Belts (seals BOTH North & South aerial edges cleanly on desktop & mobile!)
+    const northRows = isLow ? [-116, -130, -140] : [-114, -129, -139];
+    const northStep = isLow ? 9.2 : 7.8;
     for (const nz of northRows) {
       const rx = riverCenterX(nz);
       const hw = riverHalfWidth(nz);
       for (const side of [-1, 1]) {
-        for (let d = 3.8; d <= maxTownD + 20.0; d += 7.8) {
+        for (let d = 3.8; d <= maxTownD + 22.0; d += northStep) {
           const x = rx + side * (hw + d + (rng() - 0.5) * 2.8);
           const tz = nz + (rng() - 0.5) * 3.2;
           const sc = 1.44 + rng() * 0.48;

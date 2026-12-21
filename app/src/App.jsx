@@ -229,18 +229,23 @@ export default function App() {
     if (!icon) {
       icon = document.createElement("link");
       icon.rel = "icon";
+      icon.type = "image/webp";
+      icon.href = href;
       document.head.appendChild(icon);
+    } else if (!icon.getAttribute("href") || !icon.getAttribute("href").includes("shen-seal.webp")) {
+      icon.type = "image/webp";
+      icon.href = href;
     }
-    icon.type = "image/webp";
-    icon.href = href;
 
     let apple = document.querySelector('link[rel="apple-touch-icon"]');
     if (!apple) {
       apple = document.createElement("link");
       apple.rel = "apple-touch-icon";
+      apple.href = href;
       document.head.appendChild(apple);
+    } else if (!apple.getAttribute("href") || !apple.getAttribute("href").includes("shen-seal.webp")) {
+      apple.href = href;
     }
-    apple.href = href;
   }, []);
 
   const triggerCloudPartingVeil = useCallback(() => {
@@ -248,7 +253,7 @@ export default function App() {
     setVeilActive(false);
     requestAnimationFrame(() => {
       setVeilActive(true);
-      veilTimerRef.current = setTimeout(() => setVeilActive(false), 1140);
+      veilTimerRef.current = setTimeout(() => setVeilActive(false), 1380);
     });
   }, []);
 
@@ -270,18 +275,8 @@ export default function App() {
     triggerCloudPartingVeil();
   }, [triggerCloudPartingVeil]);
 
-  // Stage 2 silent background preload right after first paint while user views the Xuan-paper handscroll!
-  useEffect(() => {
-    if (!webglSupported) return undefined;
-    let cancelled = false;
-    const tid = setTimeout(() => {
-      if (!cancelled) setMountWorld(true);
-    }, 80);
-    return () => {
-      cancelled = true;
-      clearTimeout(tid);
-    };
-  }, [webglSupported]);
+  // v62: Strict on-demand 3D loading — keep first-screen 2D Handscroll ultra-light (<1.5 MB, 0 GLBs).
+  // JiangnanCanvas & 23 GLBs mount ONLY when the user clicks "展卷入画" (unrollIntoWorld) or opens a #view-* deep link.
 
   // Fast-click race protection: if user clicked "展开画卷" before 3D assets finished loading,
   // keep the centered ink-wash progress overlay right ON the handscroll until handleWorldReady fires,
@@ -633,6 +628,7 @@ export default function App() {
         <div className="dream-mist-wisp dream-mist-wisp--lower" />
       </div>
 
+      {(mountWorld || scrollEntered) && (
       <WorldHud
         active={scrollEntered && webglSupported && !worldError}
         lang={lang}
@@ -656,6 +652,7 @@ export default function App() {
         cursorSealElRef={cursorSealElRef}
         cursorLabelElRef={cursorLabelElRef}
       />
+      )}
 
       <FanTheaterModal
         open={fanOpen}
