@@ -268,17 +268,13 @@ export default function HandscrollStage({
                     {zh ? "烟雨江南 · 展卷入画" : "MISTY JIANGNAN · UNROLLING"}
                   </div>
                   <div className="hs-antique-sub">
-                    {loadIssue === "failed"
+                    {loadIssue
                       ? zh
-                        ? "直连网络波动，部分 3D 模型下载中断（刷新将复用已缓存资源）"
-                        : "Network interrupted some 3D assets (reload reuses cached files)"
-                      : loadIssue === "slow"
-                        ? zh
-                          ? "当前直连较慢，仍在拉取水乡模型，可继续稍候或先看 2D 宣纸版"
-                          : "Direct connection is slow — still loading 3D, or switch to 2D"
-                        : zh
-                          ? "墨色晕染中，静候水乡徐徐展开"
-                          : "Ink washing onto Xuan paper…"}
+                        ? "水乡画卷仍在后台持续加载，可稍候或先赏 2D 宣纸版"
+                        : "Still loading 3D scene in background — wait or open 2D view"
+                      : zh
+                        ? "墨色晕染中，静候水乡徐徐展开"
+                        : "Ink washing onto Xuan paper…"}
                   </div>
 
                   <div className="hs-antique-bar-row">
@@ -327,26 +323,15 @@ export default function HandscrollStage({
                     <span className="hs-antique-pct">{loadProgress}%</span>
                   </div>
 
-                  {loadIssue && (
+                  {loadIssue && onSwitch2D && (
                     <div className="hs-antique-actions">
-                      {onReload3D && (
-                        <button
-                          type="button"
-                          className="hs-antique-action hs-antique-action--primary"
-                          onClick={onReload3D}
-                        >
-                          {zh ? "重新加载 3D ↻" : "Reload 3D ↻"}
-                        </button>
-                      )}
-                      {onSwitch2D && (
-                        <button
-                          type="button"
-                          className="hs-antique-action"
-                          onClick={onSwitch2D}
-                        >
-                          {zh ? "浏览 2D 宣纸版" : "Open 2D Gallery"}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="hs-antique-action"
+                        onClick={onSwitch2D}
+                      >
+                        {zh ? "浏览 2D 宣纸版" : "Open 2D Gallery"}
+                      </button>
                     </div>
                   )}
 

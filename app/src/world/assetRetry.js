@@ -3,12 +3,12 @@ import * as THREE from "three";
 let installed = false;
 
 /**
- * Transparently adds concurrency throttling (max 6 in-flight requests) and silent per-file
- * automatic retries (up to 3 retries with backoff) to Three.js FileLoader / ImageLoader /
- * ImageBitmapLoader so weak or direct connections to GitHub Pages recover automatically
- * without forcing the user to click Reload!
+ * Transparently adds concurrency throttling (max 6 in-flight requests) and persistent
+ * silent per-file automatic retries (until loaded!) to Three.js FileLoader / ImageLoader /
+ * ImageBitmapLoader so weak or direct connections to GitHub Pages always recover
+ * automatically without ever forcing the user to click Reload.
  */
-export function installAssetAutoRetry({ maxConcurrent = 6, maxRetries = 3 } = {}) {
+export function installAssetAutoRetry({ maxConcurrent = 6, maxRetries = Infinity } = {}) {
   if (installed || typeof window === "undefined") return;
   installed = true;
 
@@ -41,6 +41,19 @@ export function installAssetAutoRetry({ maxConcurrent = 6, maxRetries = 3 } = {}
     if (attempt <= 0) return url;
     const sep = url.includes("?") ? "&" : "?";
     return `${url}${sep}_r=${attempt}`;
+  };
+
+  const scheduleRetry = (fn, attempt) => {
+    const delay = Math.min(4500, 800 * attempt) + Math.round(Math.random() * 350);
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      const onOnline = () => {
+        window.removeEventListener("online", onOnline);
+        setTimeout(fn, 300);
+      };
+      window.addEventListener("online", onOnline);
+      return;
+    }
+    setTimeout(fn, delay);
   };
 
   const patchLoader = (LoaderClass) => {
@@ -78,8 +91,7 @@ export function installAssetAutoRetry({ maxConcurrent = 6, maxRetries = 3 } = {}
                 release();
                 if (attempt < maxRetries) {
                   attempt += 1;
-                  const delay = 800 * attempt + Math.round(Math.random() * 300);
-                  setTimeout(runAttempt, delay);
+                  scheduleRetry(runAttempt, attempt);
                 } else if (typeof onError === "function") {
                   onError(err);
                 }
@@ -89,7 +101,12 @@ export function installAssetAutoRetry({ maxConcurrent = 6, maxRetries = 3 } = {}
             if (!settled) {
               settled = true;
               release();
-              if (typeof onError === "function") onError(syncErr);
+              if (attempt < maxRetries) {
+                attempt += 1;
+                scheduleRetry(runAttempt, attempt);
+              } else if (typeof onError === "function") {
+                onError(syncErr);
+              }
             }
           }
         });

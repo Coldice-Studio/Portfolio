@@ -9,7 +9,7 @@ import React, {
 } from "react";
 import * as THREE from "three";
 import { installAssetAutoRetry } from "./assetRetry";
-installAssetAutoRetry({ maxConcurrent: 6, maxRetries: 3 });
+installAssetAutoRetry({ maxConcurrent: 6, maxRetries: Infinity });
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { ARTIFACT_ORDER } from "../data/portfolioData";

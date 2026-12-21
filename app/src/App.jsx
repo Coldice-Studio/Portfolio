@@ -276,8 +276,19 @@ export default function App() {
     }
   }, [enterWorldNow]);
 
+  const autoRetryCountRef = useRef(0);
   const handleLoadIssue = useCallback((issue) => {
     if (worldReadyRef.current) return;
+    if (issue === "failed" && autoRetryCountRef.current < 2) {
+      autoRetryCountRef.current += 1;
+      setLoadIssue("slow");
+      setTimeout(() => {
+        if (!worldReadyRef.current) {
+          setWorldRetryKey((k) => k + 1);
+        }
+      }, 2400);
+      return;
+    }
     setLoadIssue((prev) => (prev === "failed" ? prev : issue));
   }, []);
 
@@ -638,22 +649,6 @@ export default function App() {
         lang={lang}
         onClose={handleCloseModals}
       />
-
-      {scrollEntered && webglSupported && !worldError && loadIssue === "failed" && (
-        <div className="world-net-banner" role="alert">
-          <span>
-            {lang === "zh"
-              ? "直连网络波动，部分 3D 模型下载中断"
-              : "Network interrupted some 3D assets"}
-          </span>
-          <button type="button" className="world-net-banner__btn is-primary" onClick={handleReload3D}>
-            {lang === "zh" ? "重新加载 ↻" : "Reload ↻"}
-          </button>
-          <button type="button" className="world-net-banner__btn" onClick={handleSwitch2D}>
-            {lang === "zh" ? "2D 宣纸版" : "2D View"}
-          </button>
-        </div>
-      )}
 
       <div className={`global-toast ${toastMsg ? "is-visible" : ""}`} aria-live="polite">
         {toastMsg}
