@@ -1171,8 +1171,8 @@ function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
   const parts = useMemo(() => {
     const out = [];
 
-    const baseLower = ensureColor(new THREE.CylinderGeometry(3.85, 4.35, 3.6, 8), 0.90);
-    baseLower.translate(0, -1.6, 0);
+    const baseLower = ensureColor(new THREE.CylinderGeometry(4.0, 5.2, 7.6, 8), 0.90);
+    baseLower.translate(0, -3.6, 0);
     out.push({ geo: baseLower, mat: mats.podium });
 
     const baseUpper = ensureColor(new THREE.CylinderGeometry(3.25, 3.65, 1.05, 8), 0.96);
@@ -2105,6 +2105,26 @@ export default function TaihuHills({ quality }) {
     }
   });
 
+  // Dynamically seat the 7-tier Suzhou pagoda right on the true near-mountain ridge crest (zero sinking/clipping!)
+  const pagodaPos = useMemo(() => {
+    const geoNear = mountainRanges[0]?.geo;
+    if (!geoNear) return [-86, 32.0, -262];
+    const pos = geoNear.attributes.position;
+    let bestY = -Infinity;
+    let best = [-86, 32.0, -262];
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      const ang = Math.atan2(vx, -(vz + 30.0));
+      if (ang >= -0.40 && ang <= -0.26 && vy > bestY) {
+        bestY = vy;
+        best = [vx, vy - 0.6, vz];
+      }
+    }
+    return best;
+  }, [mountainRanges]);
+
   return (
     <group name="TaihuHillsAndSky">
       <mesh
@@ -2167,8 +2187,8 @@ export default function TaihuHills({ quality }) {
         />
       ))}
 
-      {/* Rebuilt 7-tier authentic Suzhou octagonal pagoda grounded on hillside mist */}
-      <DistantSuzhouPagoda position={[-62, 10.6, -232]} />
+      {/* Rebuilt 7-tier authentic Suzhou octagonal pagoda seated on exact mountain ridge crest */}
+      <DistantSuzhouPagoda position={pagodaPos} />
     </group>
   );
 }
