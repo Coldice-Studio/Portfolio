@@ -415,9 +415,9 @@ function SevenExhibits({
         fog: true
       }),
       Mat_WarmGlow: new THREE.MeshStandardMaterial({
-        color: "#f6dfb6",
-        emissive: "#ebb464",
-        emissiveIntensity: 0.72,
+        color: "#ffecd0",
+        emissive: "#ffba52",
+        emissiveIntensity: 1.55,
         roughness: 0.32,
         side: THREE.DoubleSide,
         fog: true
@@ -497,17 +497,17 @@ function SevenExhibits({
     slateRoof: new THREE.MeshStandardMaterial({ color: "#43494b", roughness: 0.80, metalness: 0.02, fog: true }),
     crimson: new THREE.MeshStandardMaterial({ color: "#7a322a", roughness: 0.76, fog: true }),
     lantern: new THREE.MeshStandardMaterial({
-      color: "#f2ab55",
-      emissive: "#ff9a3c",
-      emissiveIntensity: 1.45,
-      roughness: 0.48,
+      color: "#ffd080",
+      emissive: "#ffaa33",
+      emissiveIntensity: 2.55,
+      roughness: 0.34,
       fog: true
     }),
     lanternGlow: new THREE.SpriteMaterial({
       map: getWarmLanternGlowTexture(),
-      color: "#ffae52",
+      color: "#ffc462",
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.94,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: true

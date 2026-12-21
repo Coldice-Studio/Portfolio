@@ -569,7 +569,7 @@ function InstancedStreetProps({ propsData, stoneMat, clayMat, wallMat, tileMat, 
     const lanternCoreGeo = new THREE.CylinderGeometry(0.16, 0.14, 0.30, 6);
     lanternCoreGeo.translate(0, 1.24, 0);
     makeInst(lanternCoreGeo, glowMat, propsData.lanterns, { reflect: true });
-    if (propsData.lanterns && propsData.lanterns.length) {
+    if (false && propsData.lanterns && propsData.lanterns.length) {
       const stoneHaloMat = new THREE.SpriteMaterial({
         map: getWarmLanternGlowTexture(),
         color: "#ffad50",
@@ -852,7 +852,8 @@ function InstancedWarmGlowAccents({ eaveLanterns, windowGlows }) {
     });
     disposables.push(amberMat, capMat, winMat);
 
-    if (eaveLanterns.length) {
+    // Lanterns reserved exclusively for the 7 portfolio exhibit landmarks (SevenExhibits.jsx)
+    if (false && eaveLanterns.length) {
       const bodyGeo = new THREE.CylinderGeometry(0.14, 0.12, 0.30, 8);
       const capGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.05, 8);
       capGeo.translate(0, 0.16, 0);

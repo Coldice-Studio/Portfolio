@@ -1402,9 +1402,12 @@ export default function TaihuHills({ quality }) {
           //   Ring 1 (d = 52..68m):   Village-edge tree belt on damp mossy ground
           //   Ring 2 (d = 68..122m):  Mid-ring flooded rice paddies (江南稻田)
           //   Ring 3 (d = 122..210m): Outer-ring earthen fish ponds reflecting overcast sky (外围鱼塘)
-          float zoneJitter = (rFbm(vRoadWorldPos.xz * 0.012 + vec2(2.7, 5.1)) - 0.5) * 16.0;
+          float zoneJitter = (rFbm(vRoadWorldPos.xz * 0.012 + vec2(2.7, 5.1)) - 0.5) * 12.0;
           float dZoned = vBankDist + zoneJitter;
-          float outerRuralMask = smoothstep(56.0, 72.0, dZoned) * (1.0 - isWall * 0.92);
+          // Extend lush Jiangnan rice paddies cleanly right up to the outer town perimeter (lateral + north/south open flatland!)
+          float lateralPaddy = smoothstep(38.0, 52.0, dZoned);
+          float northSouthPaddy = max(smoothstep(54.0, 68.0, vRoadWorldPos.z + zoneJitter * 0.5), smoothstep(-84.0, -98.0, vRoadWorldPos.z + zoneJitter * 0.5));
+          float outerRuralMask = max(lateralPaddy, northSouthPaddy) * (1.0 - isWall * 0.92);
           float pondRingMask = smoothstep(110.0, 134.0, dZoned);
 
           // Sample seamless aerial rice paddies (rotated slight natural angle to avoid rigid screen alignment)

@@ -51,17 +51,16 @@ function CameraController({
   const isPortraitViewport = () =>
     typeof window !== "undefined" && window.innerHeight > window.innerWidth;
 
-  const getMaxOrbitRadius = () => (isPortraitViewport() ? 360.0 : 280.0);
+  const getMaxOrbitRadius = () => (isPortraitViewport() ? 210.0 : 250.0);
 
-  // Portrait-adaptive FOV: keeps 42° on landscape desktop, smoothly widens up to 64° on tall portrait phones
-  // so the horizontal view isn't cropped like a telephoto lens!
+  // Portrait-adaptive FOV: keeps 42° on desktop, gentle 50° wide-normal on portrait phones (no fisheye, no empty edge void!)
   useEffect(() => {
     const syncResponsiveFov = () => {
       if (typeof window === "undefined") return;
       const aspect = window.innerWidth / Math.max(1, window.innerHeight);
       const nextFov =
         aspect < 1.0
-          ? Math.min(64, Math.max(44, Math.round(42 / Math.pow(aspect, 0.50))))
+          ? Math.min(50, Math.max(43, Math.round(42 / Math.pow(aspect, 0.24))))
           : 42;
       if (Math.abs(camera.fov - nextFov) > 0.5) {
         camera.fov = nextFov;
@@ -89,16 +88,16 @@ function CameraController({
   // Keep camera strictly inside the scenic canal/town bowl while allowing wide full-town aerial & frontal zoom-out!
   const clampCameraInValley = (pos) => {
     const altT = Math.max(0, Math.min(1, (pos.y - 10.0) / 60.0));
-    const portraitBoost = isPortraitViewport() ? 1.35 : 1.0;
-    const minZ = -90.0 - altT * 130.0 * portraitBoost;
-    const maxZ = 82.0 + altT * 165.0 * portraitBoost;
+    const portraitBoost = isPortraitViewport() ? 1.0 : 1.0;
+    const minZ = -84.0 - altT * 95.0 * portraitBoost;
+    const maxZ = 76.0 + altT * 100.0 * portraitBoost;
     pos.z = Math.max(minZ, Math.min(maxZ, pos.z));
     const rx = riverCenterX(pos.z);
     const dx = pos.x - rx;
     const absDx = Math.abs(dx);
 
-    // Maximum lateral reach scales smoothly with altitude: snug when low, sweeping full-town panorama when zoomed out!
-    const maxLateral = 26.0 + altT * 190.0 * portraitBoost;
+    // Maximum lateral reach scales smoothly with altitude: snug when low, clean town panorama when zoomed out!
+    const maxLateral = 24.0 + altT * 125.0 * portraitBoost;
     if (absDx > maxLateral) {
       pos.x = rx + Math.sign(dx) * maxLateral;
     }
@@ -108,16 +107,16 @@ function CameraController({
     const minRoofClear = sideLift > 0 ? 4.5 + sideLift * 24.0 : 2.2;
     const minFloor = Math.max(minRoofClear, getBankGroundHeight(pos.x, pos.z) + 1.6);
     if (pos.y < minFloor) pos.y = minFloor;
-    if (pos.y > 240.0) pos.y = 240.0;
+    if (pos.y > 155.0) pos.y = 155.0;
   };
 
-  // Helper: on portrait mobile, gently pull vista/overview back so the entire frontal panorama fits cleanly
+  // Helper: on portrait mobile, keep vista strictly frontal and gently framed over the town
   const computeWaypointVectors = (key) => {
     const wp = WAYPOINTS[key] || WAYPOINTS.vista;
     const pos = new THREE.Vector3(...wp.pos);
     const target = new THREE.Vector3(...wp.target);
     if (isPortraitViewport()) {
-      const pullFactor = key === "overview" ? 1.38 : key === "vista" ? 1.24 : 1.16;
+      const pullFactor = key === "overview" ? 1.16 : key === "vista" ? 1.08 : 1.10;
       const offset = pos.clone().sub(target).multiplyScalar(pullFactor);
       pos.copy(target).add(offset);
       clampCameraInValley(pos);
@@ -407,9 +406,8 @@ function CameraController({
     s.currentPos.lerp(s.goalPos, alpha);
     s.currentTarget.lerp(s.goalTarget, alpha);
 
-    // Subtle poetic breathing when resting at opening vista (zero motion sickness)
-    const idleBreath = !s.isDragging && !s.isCruise && !s.isOverview ? Math.sin(state.clock.elapsedTime * 0.45) * 0.08 : 0;
-    camera.position.set(s.currentPos.x, s.currentPos.y + idleBreath, s.currentPos.z);
+    // Rock-solid static camera when resting (zero idle bobbing/sway on mobile or desktop!)
+    camera.position.set(s.currentPos.x, s.currentPos.y, s.currentPos.z);
     camera.lookAt(s.currentTarget);
   });
 
@@ -635,7 +633,7 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
       }}
       camera={{
         fov: 42,
-        near: 0.4,
+        near: 0.9,
         far: 980,
         position: WAYPOINTS.vista.pos
       }}
@@ -652,7 +650,7 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
         bounds={() => [32, 54]}
         onChange={({ factor }) => {
           // Smooth continuous DPR micro-adjustment (0.80 .. 1.00) before stepping quality tier!
-          setDprFactor(0.80 + factor * 0.20);
+          if (quality !== "low") setDprFactor(0.85 + factor * 0.15);
         }}
         onDecline={() => {
           if (downgradedRef.current || quality === "low") return;
