@@ -12,8 +12,12 @@ export default function HandscrollStage({
   onSetLang,
   isOpening,
   isGone,
+  isEntering = false,
   worldReady,
+  loadProgress = 0,
+  loadCounts = { loaded: 0, total: 0 },
   onUnroll,
+  onCancelEnter,
   onCopyEmail
 }) {
   const [activeExpIndex, setActiveExpIndex] = useState(0);
@@ -41,6 +45,40 @@ export default function HandscrollStage({
       className={curtainClass}
       aria-label={zh ? "沈文松纯白横幅履历手卷" : "Wensong Shen Horizontal Resume Handscroll"}
     >
+      {/* Poetic Jiangnan Ink-Wash Mountain & Mist Backdrop behind the Resume Handscroll */}
+      <div className="scroll-ink-backdrop" aria-hidden="true">
+        <svg className="scroll-ink-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="inkSkyWash" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#efede6" />
+              <stop offset="52%" stopColor="#e2e8e8" />
+              <stop offset="100%" stopColor="#cfdadd" />
+            </linearGradient>
+            <linearGradient id="inkFarPeak" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6b7f83" stopOpacity="0.30" />
+              <stop offset="68%" stopColor="#9db0b4" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#dce4e5" stopOpacity="0.0" />
+            </linearGradient>
+            <linearGradient id="inkMidPeak" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#43575b" stopOpacity="0.34" />
+              <stop offset="72%" stopColor="#778c90" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#d9e2e3" stopOpacity="0.0" />
+            </linearGradient>
+            <linearGradient id="inkNearPeak" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#2b3a3d" stopOpacity="0.30" />
+              <stop offset="75%" stopColor="#5c7073" stopOpacity="0.10" />
+              <stop offset="100%" stopColor="#d8e1e2" stopOpacity="0.0" />
+            </linearGradient>
+          </defs>
+          <rect width="1440" height="900" fill="url(#inkSkyWash)" />
+          <path d="M-40 620 Q160 470 360 540 T780 500 T1180 465 T1480 545 L1480 900 L-40 900 Z" fill="url(#inkFarPeak)" />
+          <path d="M-40 700 Q190 560 430 630 T880 585 T1260 560 T1480 650 L1480 900 L-40 900 Z" fill="url(#inkMidPeak)" />
+          <path d="M-40 790 Q240 690 520 755 T1010 715 T1480 760 L1480 900 L-40 900 Z" fill="url(#inkNearPeak)" />
+        </svg>
+        <div className="scroll-ink-mist scroll-ink-mist--a" />
+        <div className="scroll-ink-mist scroll-ink-mist--b" />
+      </div>
+
       <div className="h-scroll-object">
         <div className="h-scroll-rod h-scroll-rod--left" aria-hidden="true" />
 
@@ -180,16 +218,7 @@ export default function HandscrollStage({
                     LinkedIn ↗
                   </a>
                 )}
-                <span className="hs-preload-tag">
-                  <span className={`hs-preload-dot ${worldReady ? "" : "is-loading"}`} />
-                  {worldReady
-                    ? zh
-                      ? "烟雨江南水墨画卷已就绪"
-                      : "Jiangnan 3D scroll ready"
-                    : zh
-                      ? "画卷静默预载中…"
-                      : "Preloading 3D scroll…"}
-                </span>
+
               </div>
 
               <button type="button" className="hs-open-btn" onClick={onUnroll}>
@@ -198,6 +227,105 @@ export default function HandscrollStage({
                 <span aria-hidden="true">→</span>
               </button>
             </div>
+
+            {isEntering && !worldReady && (
+              <div className="hs-antique-loader" role="status" aria-live="polite">
+                <div className="hs-antique-frame" aria-hidden="true" />
+                <svg
+                  className="hs-antique-hills"
+                  viewBox="0 0 1000 260"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="antiqueInkFar" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#6b695e" stopOpacity="0.16" />
+                      <stop offset="100%" stopColor="#eee9da" stopOpacity="0" />
+                    </linearGradient>
+                    <linearGradient id="antiqueInkNear" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#3c3a34" stopOpacity="0.14" />
+                      <stop offset="100%" stopColor="#e8e2d0" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M0 178 Q160 92 340 142 T710 108 T1000 156 L1000 260 L0 260 Z"
+                    fill="url(#antiqueInkFar)"
+                  />
+                  <path
+                    d="M0 212 Q220 146 470 190 T860 158 T1000 184 L1000 260 L0 260 Z"
+                    fill="url(#antiqueInkNear)"
+                  />
+                </svg>
+
+                <div className="hs-antique-body">
+                  <div className="hs-antique-seal" aria-hidden="true">
+                    <span>沈</span>
+                  </div>
+                  <div className="hs-antique-title">
+                    {zh ? "烟雨江南 · 展卷入画" : "MISTY JIANGNAN · UNROLLING"}
+                  </div>
+                  <div className="hs-antique-sub">
+                    {zh ? "墨色晕染中，静候水乡徐徐展开" : "Ink washing onto Xuan paper…"}
+                  </div>
+
+                  <div className="hs-antique-bar-row">
+                    <span className="hs-antique-finial" aria-hidden="true" />
+                    <div
+                      className="hs-antique-track-wrap"
+                      role="progressbar"
+                      aria-valuenow={loadProgress}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
+                      <div className="hs-antique-track">
+                        <div
+                          className="hs-antique-fill"
+                          style={{ width: `${Math.max(4, loadProgress)}%` }}
+                        />
+                      </div>
+                      <div
+                        className="hs-antique-boat"
+                        style={{ left: `${Math.max(4, Math.min(98, loadProgress))}%` }}
+                        aria-hidden="true"
+                      >
+                        <svg viewBox="0 0 46 24" className="hs-antique-boat__svg">
+                          {/* Subtle trailing ink water ripples */}
+                          <path d="M1 21 Q6 19.6 11 21" stroke="#6c6659" strokeWidth="1" fill="none" strokeLinecap="round" opacity="0.55" />
+                          <path d="M5 23 Q10 22 15 23" stroke="#6c6659" strokeWidth="0.8" fill="none" strokeLinecap="round" opacity="0.35" />
+                          {/* Wupeng curved dark wooden hull */}
+                          <path d="M9 17.5 Q12 20.5 24 20.5 Q36 20.5 42 15.8 Q36.5 18.2 24 18.2 Q14 18.2 9 17.5 Z" fill="#23211d" />
+                          {/* Iconic arched black bamboo awning (乌篷) */}
+                          <path d="M16 17.6 Q18.5 9.2 25.5 9.2 Q31.5 9.2 33 17.6 Z" fill="#3b3730" />
+                          <path d="M19.5 17.4 Q21.5 11.2 26 11.2 Q29.5 11.2 30.8 17.4" stroke="#7d7463" strokeWidth="0.9" fill="none" opacity="0.7" />
+                          <path d="M23.5 17.4 Q25 11.8 27.5 11.8" stroke="#7d7463" strokeWidth="0.75" fill="none" opacity="0.55" />
+                          {/* Stern sculling oar (摇橹) */}
+                          <path d="M13 15.5 L6.5 21.5" stroke="#3a352e" strokeWidth="1.2" strokeLinecap="round" />
+                          {/* Tiny warm cinnabar bow lantern (船头红灯) */}
+                          <line x1="37.5" y1="16.5" x2="38.5" y2="12.5" stroke="#3a352e" strokeWidth="0.9" />
+                          <circle cx="38.6" cy="13.5" r="2.1" fill="#b82924" opacity="0.28" />
+                          <circle cx="38.6" cy="13.5" r="1.25" fill="#b82924" />
+                        </svg>
+                      </div>
+                    </div>
+                    <span className="hs-antique-finial" aria-hidden="true" />
+                  </div>
+
+                  <div className="hs-antique-meta hs-antique-meta--center">
+                    <span className="hs-antique-pct">{loadProgress}%</span>
+                  </div>
+
+                  {onCancelEnter && (
+                    <button
+                      type="button"
+                      className="hs-antique-back"
+                      onClick={onCancelEnter}
+                    >
+                      {zh ? "暂返履历" : "Back to Resume"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

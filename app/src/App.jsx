@@ -129,11 +129,16 @@ export default function App() {
   const [quality, setQuality] = useState(() => detectDefaultQuality());
   const [mountWorld, setMountWorld] = useState(false);
   const [worldReady, setWorldReady] = useState(() => !detectWebGLSupport());
+  const [loadInfo, setLoadInfo] = useState(() => ({
+    progress: detectWebGLSupport() ? 0 : 100,
+    loaded: 0,
+    total: 0
+  }));
 
   const [scrollEntered, setScrollEntered] = useState(false);
   const [scrollGone, setScrollGone] = useState(false);
+  const [enteringOnScroll, setEnteringOnScroll] = useState(false);
   const [veilActive, setVeilActive] = useState(false);
-  const [veilHolding, setVeilHolding] = useState(false);
 
   const [currentWaypoint, setCurrentWaypoint] = useState("vista");
   const [cruiseActive, setCruiseActive] = useState(false);
@@ -172,13 +177,30 @@ export default function App() {
 
   const triggerCloudPartingVeil = useCallback(() => {
     clearTimeout(veilTimerRef.current);
-    setVeilHolding(false);
     setVeilActive(false);
     requestAnimationFrame(() => {
       setVeilActive(true);
       veilTimerRef.current = setTimeout(() => setVeilActive(false), 1140);
     });
   }, []);
+
+  const enterWorldNow = useCallback(() => {
+    setEnteringOnScroll(false);
+    setScrollEntered(true);
+    setScrollGone(false);
+    playEntranceChord();
+
+    clearTimeout(veilTimerRef.current);
+    clearTimeout(goneTimerRef.current);
+    goneTimerRef.current = setTimeout(() => {
+      setScrollGone(true);
+    }, 450);
+
+    if (worldRef.current) {
+      worldRef.current.playEntrance();
+    }
+    triggerCloudPartingVeil();
+  }, [triggerCloudPartingVeil]);
 
   // Stage 2 silent background preload right after first paint while user views the Xuan-paper handscroll!
   useEffect(() => {
@@ -193,44 +215,37 @@ export default function App() {
     };
   }, [webglSupported]);
 
-  // Fast-click race protection: if user clicked "展开画卷" before JiangnanCanvas finished mounting,
-  // hold the warm mist veil until handleWorldReady fires, then sweep straight into playEntrance()!
+  // Fast-click race protection: if user clicked "展开画卷" before 3D assets finished loading,
+  // keep the centered ink-wash progress overlay right ON the handscroll until handleWorldReady fires,
+  // then cleanly unroll into the fully loaded 3D scene!
   const handleWorldReady = useCallback(() => {
     worldReadyRef.current = true;
     setWorldReady(true);
     if (pendingEntranceRef.current) {
       pendingEntranceRef.current = false;
-      if (worldRef.current) {
-        worldRef.current.playEntrance();
-      }
-      triggerCloudPartingVeil();
+      enterWorldNow();
     }
-  }, [triggerCloudPartingVeil]);
+  }, [enterWorldNow]);
 
   const unrollIntoWorld = useCallback(() => {
     setMountWorld(true);
     if (scrollEntered) return;
-    setScrollEntered(true);
-    setScrollGone(false);
-    playEntranceChord();
 
-    clearTimeout(veilTimerRef.current);
-    clearTimeout(goneTimerRef.current);
-    goneTimerRef.current = setTimeout(() => {
-      setScrollGone(true);
-    }, 450);
-
-    if (webglSupported && (!worldReadyRef.current || !worldRef.current)) {
+    if (webglSupported && !worldReadyRef.current) {
       pendingEntranceRef.current = true;
-      setVeilHolding(true);
-    } else {
-      pendingEntranceRef.current = false;
-      if (worldRef.current) {
-        worldRef.current.playEntrance();
-      }
-      triggerCloudPartingVeil();
+      setEnteringOnScroll(true);
+      playGuqinChime(392.0, 0.45);
+      return;
     }
-  }, [scrollEntered, webglSupported, triggerCloudPartingVeil]);
+
+    pendingEntranceRef.current = false;
+    enterWorldNow();
+  }, [scrollEntered, webglSupported, enterWorldNow]);
+
+  const cancelScrollEnter = useCallback(() => {
+    pendingEntranceRef.current = false;
+    setEnteringOnScroll(false);
+  }, []);
 
   const hideCursorTip = useCallback(() => {
     lastHoverKeyRef.current = null;
@@ -246,8 +261,8 @@ export default function App() {
     setActiveSheetKey(null);
     setScrollEntered(false);
     setScrollGone(false);
+    setEnteringOnScroll(false);
     setVeilActive(false);
-    setVeilHolding(false);
     pendingEntranceRef.current = false;
     clearTimeout(veilTimerRef.current);
     clearTimeout(goneTimerRef.current);
@@ -425,7 +440,7 @@ export default function App() {
               onError={() => {
                 worldReadyRef.current = true;
                 setWorldReady(true);
-                setVeilHolding(false);
+                setEnteringOnScroll(false);
               }}
             >
               <Suspense fallback={null}>
@@ -436,6 +451,7 @@ export default function App() {
                   scrollEntered={scrollEntered}
                   bridgeFanFlipped={bridgeFanFlipped}
                   onReady={handleWorldReady}
+                  onLoadProgress={setLoadInfo}
                   onWaypointChange={setCurrentWaypoint}
                   onCruiseChange={setCruiseActive}
                   onOverviewChange={setOverviewActive}
@@ -455,14 +471,18 @@ export default function App() {
         onSetLang={setLang}
         isOpening={scrollEntered}
         isGone={scrollGone}
+        isEntering={enteringOnScroll}
         worldReady={worldReady}
+        loadProgress={loadInfo.progress}
+        loadCounts={{ loaded: loadInfo.loaded, total: loadInfo.total }}
         onUnroll={unrollIntoWorld}
+        onCancelEnter={cancelScrollEnter}
         onCopyEmail={handleCopyEmail}
       />
 
-      {/* Brisk 1.1s pure-GPU cloud-parting entrance transition (holds cleanly if 3D is still warming up!) */}
+      {/* Brisk 1.1s pure-GPU cloud-parting entrance transition (auto-clears after 1.14s) */}
       <div
-        className={`dream-mist-veil ${veilActive ? "is-active" : ""} ${veilHolding ? "is-holding" : ""}`}
+        className={`dream-mist-veil ${veilActive ? "is-active" : ""}`}
         aria-hidden="true"
       >
         <div className="dream-mist-glow" />

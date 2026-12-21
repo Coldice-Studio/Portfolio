@@ -9,7 +9,7 @@ import React, {
 } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
+import { PerformanceMonitor, useProgress } from "@react-three/drei";
 import { ARTIFACT_ORDER } from "../data/portfolioData";
 import { WAYPOINTS, getBankGroundHeight, riverCenterX } from "./riverMath";
 import TaihuHills from "./TaihuHills";
@@ -48,27 +48,57 @@ function CameraController({
     orbitRadius: 48
   });
 
+  const isPortraitViewport = () =>
+    typeof window !== "undefined" && window.innerHeight > window.innerWidth;
+
+  const getMaxOrbitRadius = () => (isPortraitViewport() ? 360.0 : 280.0);
+
+  // Portrait-adaptive FOV: keeps 42° on landscape desktop, smoothly widens up to 64° on tall portrait phones
+  // so the horizontal view isn't cropped like a telephoto lens!
+  useEffect(() => {
+    const syncResponsiveFov = () => {
+      if (typeof window === "undefined") return;
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      const nextFov =
+        aspect < 1.0
+          ? Math.min(64, Math.max(44, Math.round(42 / Math.pow(aspect, 0.50))))
+          : 42;
+      if (Math.abs(camera.fov - nextFov) > 0.5) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
+    };
+    syncResponsiveFov();
+    window.addEventListener("resize", syncResponsiveFov);
+    window.addEventListener("orientationchange", syncResponsiveFov);
+    return () => {
+      window.removeEventListener("resize", syncResponsiveFov);
+      window.removeEventListener("orientationchange", syncResponsiveFov);
+    };
+  }, [camera]);
+
   // Sync spherical orbit state from current camera -> target vector
   const syncOrbitFromVectors = () => {
     const s = stateRef.current;
     const offset = s.goalPos.clone().sub(s.goalTarget);
-    s.orbitRadius = Math.max(8, Math.min(245, offset.length()));
+    s.orbitRadius = Math.max(8, Math.min(getMaxOrbitRadius(), offset.length()));
     s.orbitYaw = Math.atan2(offset.x, offset.z);
     s.orbitPitch = Math.asin(Math.max(-0.92, Math.min(0.92, offset.y / s.orbitRadius)));
   };
 
-  // Keep camera strictly inside the scenic canal/town bowl while allowing wide full-town aerial zoom-out!
+  // Keep camera strictly inside the scenic canal/town bowl while allowing wide full-town aerial & frontal zoom-out!
   const clampCameraInValley = (pos) => {
-    const altT = Math.max(0, Math.min(1, (pos.y - 12.0) / 55.0));
-    const minZ = -86.0 - altT * 100.0;
-    const maxZ = 74.0 + altT * 105.0;
+    const altT = Math.max(0, Math.min(1, (pos.y - 10.0) / 60.0));
+    const portraitBoost = isPortraitViewport() ? 1.35 : 1.0;
+    const minZ = -90.0 - altT * 130.0 * portraitBoost;
+    const maxZ = 82.0 + altT * 165.0 * portraitBoost;
     pos.z = Math.max(minZ, Math.min(maxZ, pos.z));
     const rx = riverCenterX(pos.z);
     const dx = pos.x - rx;
     const absDx = Math.abs(dx);
 
     // Maximum lateral reach scales smoothly with altitude: snug when low, sweeping full-town panorama when zoomed out!
-    const maxLateral = 24.0 + altT * 145.0;
+    const maxLateral = 26.0 + altT * 190.0 * portraitBoost;
     if (absDx > maxLateral) {
       pos.x = rx + Math.sign(dx) * maxLateral;
     }
@@ -78,15 +108,34 @@ function CameraController({
     const minRoofClear = sideLift > 0 ? 4.5 + sideLift * 24.0 : 2.2;
     const minFloor = Math.max(minRoofClear, getBankGroundHeight(pos.x, pos.z) + 1.6);
     if (pos.y < minFloor) pos.y = minFloor;
-    if (pos.y > 175.0) pos.y = 175.0;
+    if (pos.y > 240.0) pos.y = 240.0;
+  };
+
+  // Helper: on portrait mobile, gently pull vista/overview back so the entire frontal panorama fits cleanly
+  const computeWaypointVectors = (key) => {
+    const wp = WAYPOINTS[key] || WAYPOINTS.vista;
+    const pos = new THREE.Vector3(...wp.pos);
+    const target = new THREE.Vector3(...wp.target);
+    if (isPortraitViewport()) {
+      const pullFactor = key === "overview" ? 1.38 : key === "vista" ? 1.24 : 1.16;
+      const offset = pos.clone().sub(target).multiplyScalar(pullFactor);
+      pos.copy(target).add(offset);
+      clampCameraInValley(pos);
+    }
+    return { pos, target };
   };
 
   useEffect(() => {
-    camera.position.set(...WAYPOINTS.vista.pos);
-    camera.lookAt(...WAYPOINTS.vista.target);
+    const { pos, target } = computeWaypointVectors("vista");
+    const s = stateRef.current;
+    s.currentPos.copy(pos);
+    s.currentTarget.copy(target);
+    s.goalPos.copy(pos);
+    s.goalTarget.copy(target);
+    camera.position.copy(pos);
+    camera.lookAt(target);
     syncOrbitFromVectors();
-    if (onReady) onReady();
-  }, [camera, onReady]);
+  }, [camera]);
 
   // Imperative navigation API exposed to App.jsx
   useImperativeHandle(
@@ -96,21 +145,21 @@ function CameraController({
         const s = stateRef.current;
         s.isCruise = false;
         s.isOverview = false;
-        // Start slightly higher and further back, swooping smoothly into the poetic Jiangnan vista!
-        s.currentPos.set(WAYPOINTS.vista.pos[0], WAYPOINTS.vista.pos[1] + 5.5, WAYPOINTS.vista.pos[2] + 15.0);
-        s.currentTarget.set(WAYPOINTS.vista.target[0], WAYPOINTS.vista.target[1] + 2.5, WAYPOINTS.vista.target[2]);
-        s.goalPos.set(...WAYPOINTS.vista.pos);
-        s.goalTarget.set(...WAYPOINTS.vista.target);
+        const { pos, target } = computeWaypointVectors("vista");
+        s.currentPos.set(pos.x, pos.y + 5.5, pos.z + 15.0);
+        s.currentTarget.set(target.x, target.y + 2.5, target.z);
+        s.goalPos.copy(pos);
+        s.goalTarget.copy(target);
         s.isFlying = true;
         syncOrbitFromVectors();
       },
       flyTo: (key) => {
-        const wp = WAYPOINTS[key] || WAYPOINTS.vista;
+        const { pos, target } = computeWaypointVectors(key);
         const s = stateRef.current;
         s.isCruise = false;
         s.isOverview = key === "overview";
-        s.goalPos.set(...wp.pos);
-        s.goalTarget.set(...wp.target);
+        s.goalPos.copy(pos);
+        s.goalTarget.copy(target);
         s.isFlying = true;
         syncOrbitFromVectors();
       },
@@ -127,9 +176,9 @@ function CameraController({
         const s = stateRef.current;
         s.isCruise = false;
         s.isOverview = on;
-        const wp = on ? WAYPOINTS.overview : WAYPOINTS.vista;
-        s.goalPos.set(...wp.pos);
-        s.goalTarget.set(...wp.target);
+        const { pos, target } = computeWaypointVectors(on ? "overview" : "vista");
+        s.goalPos.copy(pos);
+        s.goalTarget.copy(target);
         s.isFlying = true;
         syncOrbitFromVectors();
       }
@@ -236,7 +285,7 @@ function CameraController({
         return;
       }
 
-      s.orbitRadius = Math.max(12.0, Math.min(245.0, s.orbitRadius * (1 + e.deltaY * 0.00105)));
+      s.orbitRadius = Math.max(12.0, Math.min(getMaxOrbitRadius(), s.orbitRadius * (1 + e.deltaY * 0.00105)));
       const cosP = Math.cos(s.orbitPitch);
       s.goalPos.set(
         s.goalTarget.x + Math.sin(s.orbitYaw) * cosP * s.orbitRadius,
@@ -282,7 +331,7 @@ function CameraController({
         const nextDist = getTouchDist(e.touches[0], e.touches[1]);
         const ratio = pinchDist / Math.max(10, nextDist);
         pinchDist = nextDist;
-        s.orbitRadius = Math.max(9.0, Math.min(245.0, s.orbitRadius * ratio));
+        s.orbitRadius = Math.max(9.0, Math.min(getMaxOrbitRadius(), s.orbitRadius * ratio));
         const cosP = Math.cos(s.orbitPitch);
         s.goalPos.set(
           s.goalTarget.x + Math.sin(s.orbitYaw) * cosP * s.orbitRadius,
@@ -391,6 +440,126 @@ function ShaderPrewarmer() {
  * Compute pixel-budget-capped DPR (similar to swingverse.app) so 4K monitors and high-DPI phones
  * never exceed the target fill-rate budget!
  */
+/**
+ * Reports real-time THREE.DefaultLoadingManager progress (all GLB models & WebP textures)
+ * up to the Resume Handscroll & Cloud-Parting Veil, and triggers onReady ONLY once 100% loaded!
+ */
+function MountSignal({ onMounted }) {
+  const firedRef = useRef(false);
+  useEffect(() => {
+    if (!firedRef.current) {
+      firedRef.current = true;
+      onMounted();
+    }
+  }, [onMounted]);
+  return null;
+}
+
+/**
+ * Truly synchronous 3D readiness bridge:
+ * 1) Caps displayed progress at 96% until ALL 3 Suspense worlds (TaihuHills, SevenExhibits, SuzhouVillage)
+ *    have finished downloading, Draco-decoding, building InstancedMeshes, and mounting into the scene.
+ * 2) Runs gl.compile(scene, camera) + 2 real gl.render(scene, camera) frames behind the opaque Xuan-paper
+ *    handscroll so every shader, texture, and house is already painted on the GPU before the scroll opens!
+ * 3) Only then advances to 100% and calls onReady() -> ZERO empty-ground flash or 1-second pop-in!
+ */
+function LoadProgressBridge({ allMounted, onLoadProgress, onReady }) {
+  const { active, progress, loaded, total } = useProgress();
+  const { gl, scene, camera } = useThree();
+  const readyFiredRef = useRef(false);
+  const warmupStartedRef = useRef(false);
+  const maxPctRef = useRef(0);
+  const readyTimerRef = useRef(null);
+  const raf1Ref = useRef(null);
+  const raf2Ref = useRef(null);
+  const onReadyRef = useRef(onReady);
+  const onLoadProgressRef = useRef(onLoadProgress);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+    onLoadProgressRef.current = onLoadProgress;
+  }, [onReady, onLoadProgress]);
+
+  useEffect(() => {
+    if (readyFiredRef.current) return;
+    const rawPct =
+      total > 0
+        ? Math.min(100, Math.max(0, Math.round((loaded / total) * 100)))
+        : Math.min(100, Math.max(0, Math.round(progress)));
+    // Hold at <= 96% until all 3 Suspense scenes (including SuzhouVillage InstancedMeshes) are actually mounted!
+    const cappedPct = allMounted ? Math.max(97, rawPct) : Math.min(96, rawPct);
+    if (cappedPct > maxPctRef.current) maxPctRef.current = cappedPct;
+
+    if (onLoadProgressRef.current) {
+      onLoadProgressRef.current({
+        progress: maxPctRef.current,
+        loaded,
+        total,
+        active: active || !allMounted
+      });
+    }
+
+    if (allMounted && !active && !warmupStartedRef.current) {
+      warmupStartedRef.current = true;
+      // Frame 1: compile all shaders & render full scene off-curtain to upload all textures/buffers to GPU
+      raf1Ref.current = requestAnimationFrame(() => {
+        try {
+          gl.compile(scene, camera);
+          gl.render(scene, camera);
+        } catch (_) {}
+        if (onLoadProgressRef.current) {
+          maxPctRef.current = 99;
+          onLoadProgressRef.current({ progress: 99, loaded, total, active: false });
+        }
+        // Frame 2: second render pass guarantees GPU pipeline + InstancedMesh buffers are 100% painted
+        raf2Ref.current = requestAnimationFrame(() => {
+          try {
+            gl.render(scene, camera);
+          } catch (_) {}
+          maxPctRef.current = 100;
+          if (onLoadProgressRef.current) {
+            onLoadProgressRef.current({ progress: 100, loaded, total, active: false });
+          }
+          readyTimerRef.current = setTimeout(() => {
+            if (!readyFiredRef.current) {
+              readyFiredRef.current = true;
+              if (onReadyRef.current) onReadyRef.current();
+            }
+          }, 220);
+        });
+      });
+    }
+  }, [active, progress, loaded, total, allMounted, gl, scene, camera]);
+
+  // Safety fallback (15s) + unmount cleanup
+  useEffect(() => {
+    const tSafe = setTimeout(() => {
+      if (!readyFiredRef.current) {
+        try {
+          gl.compile(scene, camera);
+          gl.render(scene, camera);
+        } catch (_) {}
+        readyFiredRef.current = true;
+        if (onLoadProgressRef.current) {
+          onLoadProgressRef.current({ progress: 100, loaded: 1, total: 1, active: false });
+        }
+        if (onReadyRef.current) onReadyRef.current();
+      }
+    }, 15000);
+    return () => {
+      clearTimeout(tSafe);
+      if (raf1Ref.current) cancelAnimationFrame(raf1Ref.current);
+      if (raf2Ref.current) cancelAnimationFrame(raf2Ref.current);
+      if (readyTimerRef.current) {
+        clearTimeout(readyTimerRef.current);
+        readyTimerRef.current = null;
+      }
+    };
+  }, [gl, scene, camera]);
+
+  return null;
+}
+
 function computeBudgetDpr(quality, factor = 1.0) {
   if (typeof window === "undefined") return 1.0;
   const maxPixels = quality === "high" ? 2100000 : quality === "medium" ? 1350000 : 850000;
@@ -409,6 +578,7 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
     scrollEntered,
     bridgeFanFlipped,
     onReady,
+    onLoadProgress,
     onWaypointChange,
     onCruiseChange,
     onOverviewChange,
@@ -421,6 +591,15 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
   const ctrlRef = useRef(null);
   const downgradedRef = useRef(false);
   const [dprFactor, setDprFactor] = useState(1.0);
+  const [mountedParts, setMountedParts] = useState({
+    hills: false,
+    exhibits: false,
+    village: false
+  });
+  const markHillsMounted = useMemo(() => () => setMountedParts((p) => (p.hills ? p : { ...p, hills: true })), []);
+  const markExhibitsMounted = useMemo(() => () => setMountedParts((p) => (p.exhibits ? p : { ...p, exhibits: true })), []);
+  const markVillageMounted = useMemo(() => () => setMountedParts((p) => (p.village ? p : { ...p, village: true })), []);
+  const allMounted = mountedParts.hills && mountedParts.exhibits && mountedParts.village;
 
   useImperativeHandle(ref, () => ({
     playEntrance: () => ctrlRef.current && ctrlRef.current.playEntrance(),
@@ -507,6 +686,7 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
           3) Dense 10-archetype Suzhou Village renders without blocking sky/water/exhibits! */}
       <Suspense fallback={null}>
         <TaihuHills quality={quality} />
+        <MountSignal onMounted={markHillsMounted} />
       </Suspense>
       <Suspense fallback={null}>
         <SevenExhibits
@@ -514,10 +694,13 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
           onHoverArtifact={onHoverArtifact}
           onClickArtifact={onClickArtifact}
         />
+        <MountSignal onMounted={markExhibitsMounted} />
       </Suspense>
       <Suspense fallback={null}>
         <SuzhouVillage quality={quality} />
+        <MountSignal onMounted={markVillageMounted} />
       </Suspense>
+      <LoadProgressBridge allMounted={allMounted} onLoadProgress={onLoadProgress} onReady={onReady} />
     </Canvas>
   );
 });

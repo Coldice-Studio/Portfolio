@@ -853,3 +853,693 @@ body.ink-body,
   font-weight: 700;
   color: var(--ink-sumi);
 }
+
+/* ==========================================================================
+   JIANGNAN INK-WASH BACKDROP + REAL-TIME PROGRESS BAR ON RESUME HANDSCROLL
+   ========================================================================== */
+.scroll-curtain {
+  overflow: hidden;
+  background: linear-gradient(160deg, #efede6 0%, #e1e7e7 54%, #cfdadd 100%) !important;
+}
+.scroll-ink-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.scroll-ink-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.scroll-ink-mist {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  height: 38%;
+  pointer-events: none;
+  filter: blur(28px);
+}
+.scroll-ink-mist--a {
+  bottom: 12%;
+  background: radial-gradient(ellipse 65% 50% at 32% 50%, rgba(247, 246, 240, 0.72) 0%, rgba(226, 233, 234, 0) 72%);
+  animation: inkMistDrift 16s ease-in-out infinite alternate;
+}
+.scroll-ink-mist--b {
+  bottom: -4%;
+  background: radial-gradient(ellipse 70% 55% at 72% 55%, rgba(244, 243, 236, 0.78) 0%, rgba(215, 226, 229, 0) 75%);
+  animation: inkMistDrift 22s ease-in-out infinite alternate-reverse;
+}
+@keyframes inkMistDrift {
+  0%   { transform: translateX(-3.5%) translateY(0px); }
+  100% { transform: translateX(3.5%) translateY(-10px); }
+}
+.h-scroll-object {
+  position: relative;
+  z-index: 2;
+}
+
+.hs-progress-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(38, 48, 50, 0.045);
+  border: 1px solid rgba(38, 48, 50, 0.09);
+}
+.hs-progress-bar {
+  width: 96px;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(38, 48, 50, 0.14);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.hs-progress-bar__fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #43575b 0%, #263032 76%, #b03a2e 100%);
+  transition: width 240ms ease-out;
+}
+.hs-progress-bar__fill.is-ready {
+  background: linear-gradient(90deg, #4d7c5b 0%, #3b6b4c 100%);
+}
+
+/* Centered ink-wash progress indicator if visitor clicks "展开画卷" before 100% finishes */
+.dream-mist-veil.is-holding {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, rgba(239, 237, 230, 0.96) 0%, rgba(224, 231, 232, 0.96) 55%, rgba(208, 219, 222, 0.97) 100%) !important;
+}
+.dream-mist-loader {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.dream-mist-loader__seal {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: var(--ink-seal, #b03a2e);
+  color: #f8f5ee;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif-cn);
+  font-size: 19px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(176, 58, 46, 0.22);
+}
+.dream-mist-loader__title {
+  font-family: var(--font-serif-cn);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  color: #242e30;
+}
+.dream-mist-loader__track {
+  width: 220px;
+  height: 2.5px;
+  border-radius: 3px;
+  background: rgba(36, 46, 48, 0.14);
+  overflow: hidden;
+}
+.dream-mist-loader__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3e5054 0%, #242e30 80%, #b03a2e 100%);
+  transition: width 220ms ease-out;
+}
+.dream-mist-loader__meta {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: rgba(36, 46, 48, 0.66);
+}
+
+/* Centered ink-wash loading curtain directly ON the Resume Handscroll paper */
+.h-scroll-heart {
+  position: relative;
+  overflow: hidden;
+}
+.hs-entering-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    160deg,
+    rgba(250, 249, 244, 0.93) 0%,
+    rgba(235, 240, 240, 0.94) 55%,
+    rgba(222, 231, 233, 0.95) 100%
+  );
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: hsOverlayFadeIn 0.28s ease-out forwards;
+}
+.hs-entering-overlay__hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 36%;
+  pointer-events: none;
+}
+.hs-entering-back {
+  margin-top: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(36, 46, 48, 0.16);
+  background: rgba(255, 255, 255, 0.65);
+  color: rgba(36, 46, 48, 0.72);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.hs-entering-back:hover {
+  background: rgba(255, 255, 255, 0.95);
+  color: #171a18;
+  border-color: rgba(36, 46, 48, 0.34);
+}
+@keyframes hsOverlayFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Centered wide ink-wash progress card floating over the Resume Handscroll */
+.hs-center-progress {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(246, 245, 239, 0.42);
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
+  animation: hsOverlayFadeIn 0.24s ease-out forwards;
+}
+.hs-center-progress.is-entering {
+  background: rgba(243, 243, 237, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.hs-center-card {
+  position: relative;
+  width: min(580px, 86%);
+  padding: 24px 30px 20px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(
+    165deg,
+    rgba(252, 251, 247, 0.97) 0%,
+    rgba(239, 243, 242, 0.97) 100%
+  );
+  border: 1px solid rgba(36, 46, 48, 0.14);
+  box-shadow:
+    0 20px 48px -18px rgba(18, 26, 28, 0.28),
+    0 2px 10px rgba(18, 26, 28, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.hs-center-card__hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 52%;
+  pointer-events: none;
+}
+.hs-center-card__top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.hs-center-card__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hs-center-card__seal {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--ink-seal, #b82924);
+  color: #f8f5ee;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif-cn);
+  font-size: 17px;
+  font-weight: 700;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(184, 41, 36, 0.22);
+}
+.hs-center-card__title {
+  font-family: var(--font-serif-cn);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #1f292b;
+}
+.hs-center-card__sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(36, 46, 48, 0.62);
+}
+.hs-center-card__pct {
+  font-family: var(--font-serif-cn);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #243033;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+.hs-center-card__track {
+  position: relative;
+  z-index: 2;
+  margin-top: 18px;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(36, 46, 48, 0.12);
+  overflow: hidden;
+}
+.hs-center-card__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4b6166 0%, #243033 74%, #b82924 100%);
+  transition: width 220ms ease-out;
+}
+.hs-center-card__foot {
+  position: relative;
+  z-index: 2;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hs-center-card__meta {
+  font-size: 12px;
+  color: rgba(36, 46, 48, 0.66);
+  font-variant-numeric: tabular-nums;
+}
+.hs-center-card__btn {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(36, 46, 48, 0.16);
+  background: rgba(255, 255, 255, 0.78);
+  color: rgba(36, 46, 48, 0.76);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.hs-center-card__btn:hover {
+  background: #ffffff;
+  color: #171a18;
+  border-color: rgba(36, 46, 48, 0.34);
+}
+
+/* ==========================================================================
+   ANTIQUE XUAN-PAPER PROGRESS VIEW (REPLACES RESUME INSIDE HANDSCROLL ON CLICK)
+   ========================================================================== */
+.hs-antique-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  overflow: hidden;
+  /* 100% opaque aged Xuan paper so resume underneath is completely hidden */
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(92, 78, 56, 0.018) 0px,
+      rgba(92, 78, 56, 0.018) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(ellipse 82% 72% at 50% 42%, #f8f5ec 0%, #efe9da 62%, #e4ddca 100%);
+  animation: hsOverlayFadeIn 0.28s ease-out forwards;
+}
+.hs-antique-frame {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid rgba(112, 95, 68, 0.26);
+  pointer-events: none;
+}
+.hs-antique-frame::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(112, 95, 68, 0.14);
+}
+.hs-antique-hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 44%;
+  pointer-events: none;
+}
+.hs-antique-body {
+  position: relative;
+  z-index: 2;
+  width: min(520px, 84%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.hs-antique-seal {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  background: #a62c24;
+  color: #f9f3e6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif-cn);
+  font-size: 21px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 2px rgba(249, 243, 230, 0.34),
+    0 8px 18px rgba(120, 32, 24, 0.20);
+}
+.hs-antique-title {
+  margin-top: 16px;
+  font-family: var(--font-serif-cn);
+  font-size: clamp(18px, 2.2vw, 22px);
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: #26231e;
+}
+.hs-antique-sub {
+  margin-top: 8px;
+  font-family: var(--font-serif-cn);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: rgba(68, 60, 48, 0.72);
+}
+.hs-antique-bar-row {
+  margin-top: 28px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hs-antique-finial {
+  width: 6px;
+  height: 16px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #5e503d 0%, #3a3126 50%, #5e503d 100%);
+  box-shadow: 0 1px 3px rgba(38, 32, 24, 0.25);
+  flex-shrink: 0;
+}
+.hs-antique-track {
+  flex: 1;
+  height: 10px;
+  padding: 2px;
+  border-radius: 1px;
+  border: 1px solid rgba(74, 62, 46, 0.42);
+  background: rgba(112, 96, 72, 0.08);
+  box-shadow: inset 0 1px 2px rgba(42, 34, 24, 0.10);
+  overflow: hidden;
+}
+.hs-antique-fill {
+  height: 100%;
+  border-radius: 1px;
+  background: linear-gradient(
+    90deg,
+    #777164 0%,
+    #3d3a33 78%,
+    #23211d 94%,
+    #a62c24 100%
+  );
+  transition: width 220ms ease-out;
+}
+.hs-antique-meta {
+  margin-top: 12px;
+  width: calc(100% - 28px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-serif-cn);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(54, 48, 39, 0.78);
+}
+.hs-antique-back {
+  margin-top: 26px;
+  padding: 5px 16px;
+  border-radius: 2px;
+  border: 1px solid rgba(92, 78, 56, 0.32);
+  background: rgba(250, 247, 238, 0.7);
+  color: rgba(68, 58, 44, 0.8);
+  font-family: var(--font-serif-cn);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.hs-antique-back:hover {
+  background: #fbf8ef;
+  color: #221f1a;
+  border-color: rgba(92, 78, 56, 0.56);
+}
+
+/* Gliding Jiangnan Wupeng Boat (乌篷船) + Flowing Ink Sheen + Centered Percentage */
+.hs-antique-bar-row {
+  margin-top: 38px;
+}
+.hs-antique-track-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.hs-antique-fill {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    #867f70 0%,
+    #49453c 62%,
+    #23211d 94%,
+    #a62c24 100%
+  );
+}
+.hs-antique-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(248, 244, 232, 0.34) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: antiqueInkFlow 2.1s ease-in-out infinite;
+}
+.hs-antique-boat {
+  position: absolute;
+  top: -19px;
+  width: 44px;
+  height: 23px;
+  transform: translateX(-68%);
+  transition: left 220ms ease-out;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(38, 32, 24, 0.16));
+}
+.hs-antique-boat__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform-origin: 55% 78%;
+  animation: wupengBob 2.3s ease-in-out infinite;
+}
+.hs-antique-meta--center {
+  width: 100%;
+  justify-content: center;
+  margin-top: 14px;
+}
+.hs-antique-meta--center .hs-antique-pct {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  color: #2b2721;
+}
+@keyframes wupengBob {
+  0%, 100% { transform: translateY(0px) rotate(-1.6deg); }
+  50%      { transform: translateY(-2.4px) rotate(1.8deg); }
+}
+@keyframes antiqueInkFlow {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+/* ==========================================================================
+   MOBILE-FIRST UNOBSTRUCTED 3D HUD (< 820px): SINGLE-ROW TOP BAR + COLLAPSIBLE CARD + ZEN MODE
+   ========================================================================== */
+.hud-mobile-only,
+.hud-label-mobile,
+.hud-mobile-row,
+.focus-mobile-toggle {
+  display: none;
+}
+.ink-settings-inline-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 819px) {
+  .hud-desktop-only,
+  .hud-label-desktop {
+    display: none !important;
+  }
+  .hud-mobile-only,
+  .hud-label-mobile {
+    display: inline-flex;
+  }
+  .hud-mobile-row {
+    display: flex;
+  }
+
+  /* Single ultra-slim 44px top bar — zero 3-row wrapping! */
+  .ink-hud-top {
+    padding: 10px 12px 0 !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  .ink-brand {
+    padding: 5px 10px 5px 6px !important;
+    border-radius: 999px !important;
+    gap: 7px !important;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .ink-seal-mark {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 13px !important;
+    border-radius: 6px !important;
+    flex-shrink: 0;
+  }
+  .ink-brand__name {
+    font-size: 13px !important;
+    white-space: nowrap;
+  }
+  .ink-brand__sub {
+    display: none !important;
+  }
+  .ink-hud-right {
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    flex-shrink: 0;
+  }
+  .ink-hud-right > .ink-pill,
+  .ink-settings-wrap > .ink-pill {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+
+  /* Compact collapsible bottom focus card — saves >140px of center 3D view! */
+  .focus-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    border: 0;
+    background: rgba(22, 26, 23, 0.06);
+    color: #464b46;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .focus-card {
+    bottom: 58px !important;
+    width: calc(100vw - 20px) !important;
+    padding: 9px 12px !important;
+    border-radius: 13px !important;
+    background: rgba(249, 248, 242, 0.86) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: opacity 0.24s ease, transform 0.24s ease;
+  }
+  .focus-card.is-mobile-compact {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 7px 10px 7px 12px !important;
+  }
+  .focus-card.is-mobile-compact .focus-card__meta {
+    margin-bottom: 0 !important;
+    flex-wrap: nowrap !important;
+  }
+  .focus-card.is-mobile-compact .focus-card__sub,
+  .focus-card.is-mobile-compact .focus-card__line,
+  .focus-card.is-mobile-compact .focus-sec-btn {
+    display: none !important;
+  }
+  .focus-card.is-mobile-compact .focus-card__artifact {
+    font-size: 12px !important;
+    letter-spacing: 0.06em !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .focus-card.is-mobile-compact .focus-cta {
+    padding: 6px 12px !important;
+    font-size: 11.5px !important;
+  }
+
+  .mobile-dock {
+    bottom: 10px !important;
+    padding: 4px 6px !important;
+    background: rgba(249, 248, 242, 0.88) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: opacity 0.24s ease, transform 0.24s ease;
+  }
+  .mobile-dock button {
+    padding: 5px 9px !important;
+    font-size: 11px !important;
+  }
+
+  /* 1-tap Zen / Clear-Screen mode hides bottom card & dock for 100% pure scenery */
+  .world-hud.is-zen .focus-card,
+  .world-hud.is-zen .mobile-dock {
+    opacity: 0 !important;
+    transform: translate(-50%, 16px) !important;
+    pointer-events: none !important;
+  }
+}

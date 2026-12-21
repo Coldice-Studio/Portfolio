@@ -36,7 +36,14 @@ export default function WorldHud({
   cursorLabelElRef
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mobileCardOpen, setMobileCardOpen] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
   const settingsRef = useRef(null);
+
+  // Collapse detail text automatically when switching chapters on mobile so the new exhibit stays unobstructed
+  useEffect(() => {
+    setMobileCardOpen(false);
+  }, [currentWaypoint]);
 
   useEffect(() => {
     if (!settingsOpen) return undefined;
@@ -69,7 +76,7 @@ export default function WorldHud({
 
   return (
     <>
-      <div className={`world-hud ${active ? "is-active" : ""}`}>
+      <div className={`world-hud ${active ? "is-active" : ""} ${zenMode ? "is-zen" : ""}`}>
         <header className="ink-hud-top">
           <button type="button" className="ink-brand" onClick={onReturnVista}>
             <span className="ink-seal-mark" aria-hidden="true">沈</span>
@@ -82,7 +89,7 @@ export default function WorldHud({
           <div className="ink-hud-right">
             <button
               type="button"
-              className={`ink-pill ${cruiseActive ? "is-active" : ""}`}
+              className={`ink-pill hud-desktop-only ${cruiseActive ? "is-active" : ""}`}
               onClick={onToggleCruise}
             >
               {cruiseActive ? (zh ? "暂停漫游" : "Pause") : zh ? "漫游长卷" : "Cruise"}
@@ -93,14 +100,27 @@ export default function WorldHud({
               className={`ink-pill ${overviewActive ? "is-active" : ""}`}
               onClick={onToggleOverview}
             >
-              {overviewActive ? (zh ? "返回近景" : "Exit Aerial") : zh ? "俯瞰江南" : "Aerial"}
+              <span className="hud-label-desktop">
+                {overviewActive ? (zh ? "返回近景" : "Exit Aerial") : zh ? "俯瞰江南" : "Aerial"}
+              </span>
+              <span className="hud-label-mobile">
+                {overviewActive ? (zh ? "近景" : "Close") : zh ? "俯瞰" : "Aerial"}
+              </span>
             </button>
 
-            <button type="button" className="ink-pill" onClick={onReopenHandscroll}>
+            <button
+              type="button"
+              className={`ink-pill hud-mobile-only ${zenMode ? "is-active" : ""}`}
+              onClick={() => setZenMode((prev) => !prev)}
+            >
+              {zenMode ? (zh ? "显界" : "HUD") : zh ? "清屏" : "Clean"}
+            </button>
+
+            <button type="button" className="ink-pill hud-desktop-only" onClick={onReopenHandscroll}>
               {zh ? "履历手卷" : "Resume"}
             </button>
 
-            <div className="ink-lang" role="group" aria-label="Language switch">
+            <div className="ink-lang hud-desktop-only" role="group" aria-label="Language switch">
               <button
                 type="button"
                 className={lang === "zh" ? "is-active" : ""}
@@ -117,21 +137,65 @@ export default function WorldHud({
               </button>
             </div>
 
-            {/* Compact popover folding Quality Tier + Guqin Audio to keep the top bar clean */}
+            {/* Compact popover folding Quality Tier + Guqin Audio (+ Cruise/Resume/Lang on mobile!) */}
             <div className="ink-settings-wrap" ref={settingsRef}>
               <button
                 type="button"
                 className={`ink-pill ${settingsOpen || audioOn ? "is-active" : ""}`}
                 onClick={() => setSettingsOpen((prev) => !prev)}
                 aria-expanded={settingsOpen}
-                aria-label={zh ? "画质与音效设置" : "Quality and audio settings"}
+                aria-label={zh ? "菜单与雅设" : "Menu and settings"}
               >
                 <span aria-hidden="true">⚙</span>
-                <span>{zh ? "雅设" : "Setup"}</span>
+                <span className="hud-label-desktop">{zh ? "雅设" : "Setup"}</span>
               </button>
 
               {settingsOpen && (
                 <div className="ink-settings-popover" role="dialog" aria-label={zh ? "画质与音效" : "Settings"}>
+                  <div className="ink-settings-row hud-mobile-row">
+                    <span className="ink-settings-label">{zh ? "游览导航" : "Navigate"}</span>
+                    <div className="ink-settings-inline-btns">
+                      <button
+                        type="button"
+                        className={`ink-pill ${cruiseActive ? "is-active" : ""}`}
+                        onClick={() => {
+                          onToggleCruise();
+                          setSettingsOpen(false);
+                        }}
+                      >
+                        {cruiseActive ? (zh ? "暂停漫游" : "Pause") : zh ? "漫游长卷" : "Cruise"}
+                      </button>
+                      <button
+                        type="button"
+                        className="ink-pill"
+                        onClick={() => {
+                          setSettingsOpen(false);
+                          onReopenHandscroll();
+                        }}
+                      >
+                        {zh ? "履历手卷" : "Resume"}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="ink-settings-row hud-mobile-row">
+                    <span className="ink-settings-label">{zh ? "语言" : "Lang"}</span>
+                    <div className="ink-lang" role="group" aria-label="Language switch">
+                      <button
+                        type="button"
+                        className={lang === "zh" ? "is-active" : ""}
+                        onClick={() => onSetLang("zh")}
+                      >
+                        中
+                      </button>
+                      <button
+                        type="button"
+                        className={lang === "en" ? "is-active" : ""}
+                        onClick={() => onSetLang("en")}
+                      >
+                        EN
+                      </button>
+                    </div>
+                  </div>
                   <div className="ink-settings-row">
                     <span className="ink-settings-label">{zh ? "画质档位" : "Quality"}</span>
                     <div className="ink-quality" role="group" aria-label={zh ? "画质档位切换" : "Render quality tier"}>
@@ -203,7 +267,10 @@ export default function WorldHud({
           ))}
         </nav>
 
-        <aside className="focus-card" aria-live="polite">
+        <aside
+          className={`focus-card ${mobileCardOpen ? "is-mobile-expanded" : "is-mobile-compact"}`}
+          aria-live="polite"
+        >
           <div className="focus-card__body">
             <div className="focus-card__meta">
               <span className="focus-card__artifact">{pickText(meta.artifact, lang)}</span>
@@ -212,6 +279,14 @@ export default function WorldHud({
                   ? pickText(meta.sub, lang)
                   : `${getWorkTitle(currentWaypoint, lang)} · ${zh ? "可 360° 拖动环看" : "Drag 360° to orbit"}`}
               </span>
+              <button
+                type="button"
+                className="focus-mobile-toggle"
+                onClick={() => setMobileCardOpen((prev) => !prev)}
+                aria-expanded={mobileCardOpen}
+              >
+                {mobileCardOpen ? (zh ? "收起 ⌄" : "Hide ⌄") : zh ? "简介 ⌃" : "Info ⌃"}
+              </button>
             </div>
             <p className="focus-card__line">{pickText(meta.line, lang)}</p>
           </div>
