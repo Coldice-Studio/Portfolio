@@ -1105,6 +1105,10 @@ export default function TaihuHills({ quality }) {
     roadTex.skyMap.mapping = THREE.EquirectangularReflectionMapping;
     roadTex.skyMap.wrapS = THREE.RepeatWrapping;
     roadTex.skyMap.wrapT = THREE.ClampToEdgeWrapping;
+    // Disable mipmaps on equirectangular skyMap to eliminate the 1px vertical atan() UV-wrap seam!
+    roadTex.skyMap.generateMipmaps = false;
+    roadTex.skyMap.minFilter = THREE.LinearFilter;
+    roadTex.skyMap.magFilter = THREE.LinearFilter;
     roadTex.skyMap.needsUpdate = true;
 
     roadTex.canopyBand.colorSpace = THREE.SRGBColorSpace;
