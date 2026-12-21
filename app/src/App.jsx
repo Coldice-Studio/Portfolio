@@ -1,0 +1,517 @@
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ARTIFACT_META,
+  ARTIFACT_ORDER,
+  getSiteConfig,
+  getUiCopy,
+  getWorkTitle,
+  pickText
+} from "./data/portfolioData";
+import { playEntranceChord, playGuqinChime, toggleGuqinAudio } from "./utils/audio";
+import HandscrollStage from "./components/HandscrollStage";
+import WorldHud from "./components/WorldHud";
+import FanTheaterModal from "./components/FanTheaterModal";
+import WorkSheetModal from "./components/WorkSheetModal";
+
+const JiangnanCanvas = lazy(() => import("./world/JiangnanCanvas"));
+
+function detectWebGLSupport() {
+  if (typeof window === "undefined") return true;
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * 2D Xuan-paper 7-chapter portfolio card gallery fallback when WebGL is unavailable or fails.
+ * Every single work (5-leaf fan, Intel monitor, LinkedIn feed, posters, videos, HUALAN web demo)
+ * remains 100% accessible!
+ */
+function FallbackGallery2D({ lang, onOpenWork }) {
+  const zh = lang === "zh";
+  return (
+    <div className="fallback-2d-gallery" role="region" aria-label={zh ? "江南七折作品画廊" : "Portfolio Gallery"}>
+      <div className="fallback-2d-inner">
+        <div className="fallback-2d-header">
+          <span className="fallback-2d-badge">{zh ? "宣纸典藏模式 · 2D 兼容视图" : "XUAN PAPER 2D ARCHIVE MODE"}</span>
+          <h2>{zh ? "烟雨江南 · 七折作品集" : "Misty Jiangnan · 7 Selected Works"}</h2>
+          <p>
+            {zh
+              ? "当前设备未启用 3D WebGL 渲染，已为您切换至轻量化宣纸长卷视图，点击任意一折即可完整赏阅交互作品。"
+              : "WebGL 3D rendering is unavailable on this device. Enjoy the full interactive portfolio in lightweight Xuan-paper view."}
+          </p>
+        </div>
+        <div className="fallback-2d-grid">
+          {ARTIFACT_ORDER.map((key, idx) => {
+            const meta = ARTIFACT_META[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                className="fallback-2d-card"
+                onClick={() => onOpenWork(key)}
+              >
+                <div className="fallback-2d-card__top">
+                  <span className="fallback-2d-card__idx">0{idx + 1}</span>
+                  <span className="fallback-2d-card__artifact">{pickText(meta.artifact, lang)}</span>
+                </div>
+                <div className="fallback-2d-card__title">{getWorkTitle(key, lang)}</div>
+                <p className="fallback-2d-card__line">{pickText(meta.line, lang)}</p>
+                <span className="fallback-2d-card__cta">{zh ? "启封细赏 ↗" : "Inspect ↗"}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+class WorldErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err) {
+    console.error("[JiangnanWorld]", err);
+    if (this.props.onError) this.props.onError();
+  }
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback || null;
+    }
+    return this.props.children;
+  }
+}
+
+function detectDefaultQuality() {
+  if (typeof window === "undefined") return "medium";
+  const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || "") || window.innerWidth < 768;
+  if (isMobile) return "low";
+  const cores = navigator.hardwareConcurrency || 4;
+  const mem = navigator.deviceMemory || 8;
+  try {
+    const c = document.createElement("canvas");
+    const gl = c.getContext("webgl2") || c.getContext("webgl");
+    if (gl) {
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      if (ext) {
+        const renderer = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "");
+        if (/RTX|RX\s?[6789]\d{2}|GTX\s?1[06]|Radeon\s?Pro|Apple M[234]\s?(Pro|Max)/i.test(renderer)) {
+          return "high";
+        }
+        if (/SwiftShader|llvmpipe|Intel.*UHD|Intel.*HD\s?[456]/i.test(renderer)) {
+          return "low";
+        }
+      }
+    }
+  } catch (_) {}
+  if (cores <= 4 || mem <= 4) return "low";
+  return "medium";
+}
+
+export default function App() {
+  const [lang, setLangState] = useState(() => {
+    try {
+      const saved = localStorage.getItem("portfolio_lang");
+      if (saved === "zh" || saved === "en") return saved;
+    } catch (_) {}
+    return "zh";
+  });
+
+  const webglSupported = useMemo(() => detectWebGLSupport(), []);
+  const [quality, setQuality] = useState(() => detectDefaultQuality());
+  const [mountWorld, setMountWorld] = useState(false);
+  const [worldReady, setWorldReady] = useState(() => !detectWebGLSupport());
+
+  const [scrollEntered, setScrollEntered] = useState(false);
+  const [scrollGone, setScrollGone] = useState(false);
+  const [veilActive, setVeilActive] = useState(false);
+  const [veilHolding, setVeilHolding] = useState(false);
+
+  const [currentWaypoint, setCurrentWaypoint] = useState("vista");
+  const [cruiseActive, setCruiseActive] = useState(false);
+  const [overviewActive, setOverviewActive] = useState(false);
+  const [audioOn, setAudioOn] = useState(false);
+  const [bridgeFanFlipped, setBridgeFanFlipped] = useState(false);
+
+  const [fanOpen, setFanOpen] = useState(false);
+  const [activeSheetKey, setActiveSheetKey] = useState(null);
+  const [toastMsg, setToastMsg] = useState("");
+
+  const worldRef = useRef(null);
+  const cursorTipElRef = useRef(null);
+  const cursorSealElRef = useRef(null);
+  const cursorLabelElRef = useRef(null);
+  const lastHoverKeyRef = useRef(null);
+  const worldReadyRef = useRef(!webglSupported);
+  const pendingEntranceRef = useRef(false);
+  const veilTimerRef = useRef(null);
+  const goneTimerRef = useRef(null);
+  const toastTimerRef = useRef(null);
+
+  const showToast = useCallback((msg) => {
+    setToastMsg(msg);
+    clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMsg(""), 2400);
+  }, []);
+
+  const setLang = useCallback((nextLang) => {
+    setLangState(nextLang);
+    try {
+      localStorage.setItem("portfolio_lang", nextLang);
+    } catch (_) {}
+    document.documentElement.lang = nextLang === "en" ? "en" : "zh-CN";
+  }, []);
+
+  const triggerCloudPartingVeil = useCallback(() => {
+    clearTimeout(veilTimerRef.current);
+    setVeilHolding(false);
+    setVeilActive(false);
+    requestAnimationFrame(() => {
+      setVeilActive(true);
+      veilTimerRef.current = setTimeout(() => setVeilActive(false), 1140);
+    });
+  }, []);
+
+  // Stage 2 silent background preload right after first paint while user views the Xuan-paper handscroll!
+  useEffect(() => {
+    if (!webglSupported) return undefined;
+    let cancelled = false;
+    const tid = setTimeout(() => {
+      if (!cancelled) setMountWorld(true);
+    }, 80);
+    return () => {
+      cancelled = true;
+      clearTimeout(tid);
+    };
+  }, [webglSupported]);
+
+  // Fast-click race protection: if user clicked "展开画卷" before JiangnanCanvas finished mounting,
+  // hold the warm mist veil until handleWorldReady fires, then sweep straight into playEntrance()!
+  const handleWorldReady = useCallback(() => {
+    worldReadyRef.current = true;
+    setWorldReady(true);
+    if (pendingEntranceRef.current) {
+      pendingEntranceRef.current = false;
+      if (worldRef.current) {
+        worldRef.current.playEntrance();
+      }
+      triggerCloudPartingVeil();
+    }
+  }, [triggerCloudPartingVeil]);
+
+  const unrollIntoWorld = useCallback(() => {
+    setMountWorld(true);
+    if (scrollEntered) return;
+    setScrollEntered(true);
+    setScrollGone(false);
+    playEntranceChord();
+
+    clearTimeout(veilTimerRef.current);
+    clearTimeout(goneTimerRef.current);
+    goneTimerRef.current = setTimeout(() => {
+      setScrollGone(true);
+    }, 450);
+
+    if (webglSupported && (!worldReadyRef.current || !worldRef.current)) {
+      pendingEntranceRef.current = true;
+      setVeilHolding(true);
+    } else {
+      pendingEntranceRef.current = false;
+      if (worldRef.current) {
+        worldRef.current.playEntrance();
+      }
+      triggerCloudPartingVeil();
+    }
+  }, [scrollEntered, webglSupported, triggerCloudPartingVeil]);
+
+  const hideCursorTip = useCallback(() => {
+    lastHoverKeyRef.current = null;
+    const el = cursorTipElRef.current;
+    if (el) {
+      el.classList.remove("is-visible");
+      el.style.transform = "translate3d(-999px, -999px, 0)";
+    }
+  }, []);
+
+  const reopenHandscroll = useCallback(() => {
+    setFanOpen(false);
+    setActiveSheetKey(null);
+    setScrollEntered(false);
+    setScrollGone(false);
+    setVeilActive(false);
+    setVeilHolding(false);
+    pendingEntranceRef.current = false;
+    clearTimeout(veilTimerRef.current);
+    clearTimeout(goneTimerRef.current);
+    hideCursorTip();
+  }, [hideCursorTip]);
+
+  const handleOpenWork = useCallback((key) => {
+    playGuqinChime(392.0, 0.55);
+    hideCursorTip();
+    if (key === "brochure") {
+      setActiveSheetKey(null);
+      setFanOpen(true);
+    } else {
+      setFanOpen(false);
+      setActiveSheetKey(key);
+    }
+    try {
+      window.history.replaceState(null, "", `#view-${key}`);
+    } catch (_) {}
+  }, [hideCursorTip]);
+
+  const handleCloseModals = useCallback(() => {
+    setFanOpen(false);
+    setActiveSheetKey(null);
+    if (window.location.hash && window.location.hash.startsWith("#view-")) {
+      try {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      } catch (_) {}
+    }
+  }, []);
+
+  // Support deep links like #view-brochure, #view-intel, #view-web
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && hash.startsWith("#view-")) {
+      const key = hash.replace("#view-", "");
+      if (ARTIFACT_ORDER.includes(key)) {
+        setMountWorld(true);
+        setScrollEntered(true);
+        setScrollGone(true);
+        setCurrentWaypoint(key);
+        setTimeout(() => handleOpenWork(key), 220);
+      }
+    }
+  }, [handleOpenWork]);
+
+  const handleFlyTo = useCallback(
+    (key) => {
+      if (!scrollEntered) unrollIntoWorld();
+      setOverviewActive(false);
+      setCruiseActive(false);
+      setCurrentWaypoint(key);
+      if (worldRef.current) {
+        worldRef.current.flyTo(key);
+      }
+    },
+    [scrollEntered, unrollIntoWorld]
+  );
+
+  const handleReturnVista = useCallback(() => {
+    setOverviewActive(false);
+    setCruiseActive(false);
+    setCurrentWaypoint("vista");
+    if (worldRef.current) {
+      worldRef.current.flyTo("vista");
+    }
+  }, []);
+
+  const handleToggleCruise = useCallback(() => {
+    setOverviewActive(false);
+    setCruiseActive((prev) => {
+      const next = !prev;
+      if (worldRef.current) worldRef.current.setCruise(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleOverview = useCallback(() => {
+    setCruiseActive(false);
+    setOverviewActive((prev) => {
+      const next = !prev;
+      if (worldRef.current) worldRef.current.setOverview(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleAudio = useCallback(() => {
+    setAudioOn(toggleGuqinAudio());
+  }, []);
+
+  const handleFlipBridgeFan = useCallback(() => {
+    setBridgeFanFlipped((prev) => {
+      const next = !prev;
+      playGuqinChime(next ? 440 : 329.63, 0.52);
+      return next;
+    });
+  }, []);
+
+  const handleCopyEmail = useCallback(() => {
+    const cfg = getSiteConfig();
+    const ui = getUiCopy(lang);
+    const email = (cfg.profile && cfg.profile.email) || "coldice0115@gmail.com";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(email).catch(() => {});
+    }
+    showToast((ui.copiedToast || "已复制邮箱：") + email);
+  }, [lang, showToast]);
+
+  const handleAutoDowngrade = useCallback(
+    (nextTier) => {
+      setQuality(nextTier);
+      showToast(
+        lang === "zh"
+          ? `检测到低帧率，已自动切换至「${nextTier === "low" ? "流畅" : "标准"}」档以保丝滑`
+          : `Auto-adjusted render tier to ${nextTier} for smooth FPS`
+      );
+    },
+    [lang, showToast]
+  );
+
+  // ZERO-React-rerender cursor tooltip: mutates GPU transform directly via DOM ref (eliminates 60Hz stutter near bridges!)
+  const handleHoverArtifact = useCallback(
+    (info) => {
+      const el = cursorTipElRef.current;
+      if (!el) return;
+      if (!info || !info.key || !scrollEntered || fanOpen || activeSheetKey) {
+        if (lastHoverKeyRef.current !== null) {
+          lastHoverKeyRef.current = null;
+          el.classList.remove("is-visible");
+          el.style.transform = "translate3d(-999px, -999px, 0)";
+        }
+        return;
+      }
+      if (lastHoverKeyRef.current !== info.key) {
+        lastHoverKeyRef.current = info.key;
+        const zh = lang === "zh";
+        const isCurrent = info.key === currentWaypoint;
+        const seal = isCurrent ? (info.key === "brochure" ? "扇" : "启") : "飞";
+        const meta = ARTIFACT_META[info.key];
+        const label = isCurrent
+          ? `${zh ? "细赏 · " : "Open · "}${getWorkTitle(info.key, lang)} ↗`
+          : `${zh ? "飞往 · " : "Fly to · "}${meta ? pickText(meta.artifact, lang) : getWorkTitle(info.key, lang)}`;
+        if (cursorSealElRef.current) cursorSealElRef.current.textContent = seal;
+        if (cursorLabelElRef.current) cursorLabelElRef.current.textContent = label;
+        el.classList.add("is-visible");
+      }
+      el.style.transform = `translate3d(${(info.x + 16).toFixed(1)}px, ${(info.y - 18).toFixed(1)}px, 0)`;
+    },
+    [scrollEntered, fanOpen, activeSheetKey, lang, currentWaypoint]
+  );
+
+  const handleClickArtifact = useCallback(
+    (key) => {
+      if (key === currentWaypoint) {
+        handleOpenWork(key);
+      } else {
+        handleFlyTo(key);
+      }
+    },
+    [currentWaypoint, handleOpenWork, handleFlyTo]
+  );
+
+  const isPaused = !scrollEntered || fanOpen || !!activeSheetKey;
+  const fallbackEl = <FallbackGallery2D lang={lang} onOpenWork={handleOpenWork} />;
+
+  return (
+    <>
+      <div className="ink-viewport" aria-hidden={!scrollEntered}>
+        {!webglSupported ? (
+          fallbackEl
+        ) : (
+          mountWorld && (
+            <WorldErrorBoundary
+              fallback={fallbackEl}
+              onError={() => {
+                worldReadyRef.current = true;
+                setWorldReady(true);
+                setVeilHolding(false);
+              }}
+            >
+              <Suspense fallback={null}>
+                <JiangnanCanvas
+                  ref={worldRef}
+                  quality={quality}
+                  paused={isPaused}
+                  scrollEntered={scrollEntered}
+                  bridgeFanFlipped={bridgeFanFlipped}
+                  onReady={handleWorldReady}
+                  onWaypointChange={setCurrentWaypoint}
+                  onCruiseChange={setCruiseActive}
+                  onOverviewChange={setOverviewActive}
+                  onHoverArtifact={handleHoverArtifact}
+                  onClickArtifact={handleClickArtifact}
+                  onAutoDowngrade={handleAutoDowngrade}
+                />
+              </Suspense>
+            </WorldErrorBoundary>
+          )
+        )}
+        <div className="ink-paper-grain" />
+      </div>
+
+      <HandscrollStage
+        lang={lang}
+        onSetLang={setLang}
+        isOpening={scrollEntered}
+        isGone={scrollGone}
+        worldReady={worldReady}
+        onUnroll={unrollIntoWorld}
+        onCopyEmail={handleCopyEmail}
+      />
+
+      {/* Brisk 1.1s pure-GPU cloud-parting entrance transition (holds cleanly if 3D is still warming up!) */}
+      <div
+        className={`dream-mist-veil ${veilActive ? "is-active" : ""} ${veilHolding ? "is-holding" : ""}`}
+        aria-hidden="true"
+      >
+        <div className="dream-mist-glow" />
+        <div className="dream-mist-bank dream-mist-bank--left" />
+        <div className="dream-mist-bank dream-mist-bank--right" />
+        <div className="dream-mist-wisp dream-mist-wisp--upper" />
+        <div className="dream-mist-wisp dream-mist-wisp--lower" />
+      </div>
+
+      <WorldHud
+        active={scrollEntered}
+        lang={lang}
+        onSetLang={setLang}
+        quality={quality}
+        onSetQuality={setQuality}
+        audioOn={audioOn}
+        onToggleAudio={handleToggleAudio}
+        cruiseActive={cruiseActive}
+        onToggleCruise={handleToggleCruise}
+        overviewActive={overviewActive}
+        onToggleOverview={handleToggleOverview}
+        currentWaypoint={currentWaypoint}
+        bridgeFanFlipped={bridgeFanFlipped}
+        onFlipBridgeFan={handleFlipBridgeFan}
+        onFlyTo={handleFlyTo}
+        onReturnVista={handleReturnVista}
+        onReopenHandscroll={reopenHandscroll}
+        onOpenWork={handleOpenWork}
+        cursorTipElRef={cursorTipElRef}
+        cursorSealElRef={cursorSealElRef}
+        cursorLabelElRef={cursorLabelElRef}
+      />
+
+      <FanTheaterModal
+        open={fanOpen}
+        lang={lang}
+        onClose={handleCloseModals}
+        onPlayChime={playGuqinChime}
+      />
+
+      <WorkSheetModal
+        activeKey={activeSheetKey}
+        lang={lang}
+        onClose={handleCloseModals}
+      />
+
+      <div className={`global-toast ${toastMsg ? "is-visible" : ""}`} aria-live="polite">
+        {toastMsg}
+      </div>
+    </>
+  );
+}
