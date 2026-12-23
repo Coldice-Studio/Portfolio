@@ -1091,75 +1091,75 @@ function DistantSuzhouPagoda({ position = [-72, 23.3, -207], scale = 1.24 }) {
     const tileTex = createPagodaTileTexture();
     const doorTex = createPagodaDoorTexture();
 
-    // Protected Pagoda Visual Anchor: fog weight lowered ~28% so all 7 tiers stand sharp & crisp in upper-left mist!
+    // Antique weathered Suzhou ash-brick & smoked-timber pagoda palette (naturally grounded in misty Jiangnan hills!)
     const body = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#8b705e",
+      baseColor: "#77746c",
       uvScale: 1.0,
-      wetnessStrength: 0.26,
-      aoStrength: 0.56,
-      aoFloor: 0.52,
-      fogStart: 120.0,
-      fogEnd: 410.0,
-      fogDensityMul: 0.50,
-      fogMax: 0.46
+      wetnessStrength: 0.30,
+      aoStrength: 0.60,
+      aoFloor: 0.48,
+      fogStart: 110.0,
+      fogEnd: 390.0,
+      fogDensityMul: 0.64,
+      fogMax: 0.56
     });
     const eave = createJiangnanBakedMaterial({
       map: tileTex,
-      baseColor: "#353c3e",
+      baseColor: "#2c3031",
       uvScale: 1.0,
-      wetnessStrength: 0.16,
-      aoStrength: 0.48,
-      aoFloor: 0.52,
-      fogStart: 120.0,
-      fogEnd: 410.0,
-      fogDensityMul: 0.48,
-      fogMax: 0.44,
+      wetnessStrength: 0.18,
+      aoStrength: 0.52,
+      aoFloor: 0.48,
+      fogStart: 110.0,
+      fogEnd: 390.0,
+      fogDensityMul: 0.62,
+      fogMax: 0.54,
       side: THREE.DoubleSide
     });
     const door = createJiangnanBakedMaterial({
       map: doorTex,
-      baseColor: "#382a23",
+      baseColor: "#282422",
       uvScale: 1.0,
-      wetnessStrength: 0.10,
-      aoStrength: 0.50,
-      aoFloor: 0.44,
-      fogStart: 120.0,
-      fogEnd: 410.0,
-      fogDensityMul: 0.45,
-      fogMax: 0.42
+      wetnessStrength: 0.12,
+      aoStrength: 0.52,
+      aoFloor: 0.42,
+      fogStart: 110.0,
+      fogEnd: 390.0,
+      fogDensityMul: 0.60,
+      fogMax: 0.52
     });
     const trim = createJiangnanBakedMaterial({
-      baseColor: "#50372a",
-      wetnessStrength: 0.10,
-      aoStrength: 0.44,
-      aoFloor: 0.54,
-      fogStart: 120.0,
-      fogEnd: 410.0,
-      fogDensityMul: 0.48,
-      fogMax: 0.44
+      baseColor: "#3d3530",
+      wetnessStrength: 0.12,
+      aoStrength: 0.48,
+      aoFloor: 0.50,
+      fogStart: 110.0,
+      fogEnd: 390.0,
+      fogDensityMul: 0.62,
+      fogMax: 0.54
     });
     const spire = createJiangnanBakedMaterial({
-      baseColor: "#8d8364",
-      wetnessStrength: 0.08,
-      aoStrength: 0.36,
-      aoFloor: 0.64,
-      fogStart: 120.0,
-      fogEnd: 410.0,
-      fogDensityMul: 0.46,
-      fogMax: 0.42
+      baseColor: "#636158",
+      wetnessStrength: 0.10,
+      aoStrength: 0.40,
+      aoFloor: 0.58,
+      fogStart: 110.0,
+      fogEnd: 390.0,
+      fogDensityMul: 0.60,
+      fogMax: 0.52
     });
     const podium = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#787166",
+      baseColor: "#5f5e58",
       uvScale: 2.0,
-      wetnessStrength: 0.16,
-      aoStrength: 0.42,
-      aoFloor: 0.60,
-      fogStart: 120.0,
-      fogEnd: 410.0,
-      fogDensityMul: 0.52,
-      fogMax: 0.48
+      wetnessStrength: 0.22,
+      aoStrength: 0.46,
+      aoFloor: 0.54,
+      fogStart: 110.0,
+      fogEnd: 390.0,
+      fogDensityMul: 0.65,
+      fogMax: 0.58
     });
     return { body, eave, door, trim, spire, podium, textures: [brickTex, tileTex, doorTex] };
   }, []);
