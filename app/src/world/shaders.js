@@ -1218,26 +1218,26 @@ export function createTaihuBasinTerrainMaterial({
         // 1. Baked 1024x1024 erosion + canopy world-space normal (crisp gullies, ridge creases, ZERO rubber look!)
         vec3 n = normalize(texture2D(uNormalMap, vUv).rgb * 2.0 - 1.0);
 
-        // 2. Baked 1024x1024 forested mountain canopy -> cooled & deepened (-30% sat, -18% lum -> 冷青黛墨绿!)
+        // 2. Baked 1024x1024 forested mountain canopy -> muted damp ink-pine & cool cyan-slate matching rainy overcast sky!
         vec3 rawCanopy = texture2D(uCanopyMap, vUv).rgb;
         float rawLum = dot(rawCanopy, vec3(0.299, 0.587, 0.114));
-        vec3 desatCanopy = mix(rawCanopy, vec3(rawLum), 0.34);
+        vec3 desatCanopy = mix(rawCanopy, vec3(rawLum), 0.56);
         float radFromTown = length(vWorldPos.xz - uCenterXZ);
 
-        // Three distance bands for authentic Guo-hua 3-tier mountain staircase:
-        //   Near (r < 245m): cool deep ink-pine (冷青黛墨绿)
+        // Three distance bands for authentic Guo-hua 3-tier rainy mountain staircase:
+        //   Near (r < 245m): deep muted wet ink-moss pine (沉稳湿墨青松，去翠绿感)
         //   Mid  (245..345m): cool humid cyan-slate grey
-        //   Far  (345..475m): pale misty Xuan-paper grey-blue dissolving into sky
+        //   Far  (345..475m): smoky misty slate-grey dissolving seamlessly into rainy sky
         float tMid = smoothstep(215.0, 325.0, radFromTown);
         float tFar = smoothstep(325.0, 455.0, radFromTown);
 
-        vec3 deepNearTint = vec3(0.37, 0.45, 0.42);
-        vec3 deepMidTint  = vec3(0.39, 0.47, 0.50);
-        vec3 farTint      = vec3(0.58, 0.65, 0.69);
+        vec3 deepNearTint = vec3(0.31, 0.355, 0.35);
+        vec3 deepMidTint  = vec3(0.34, 0.39, 0.42);
+        vec3 farTint      = vec3(0.50, 0.54, 0.57);
         vec3 tierTint = mix(mix(deepNearTint, deepMidTint, tMid), farTint, tFar);
         vec3 albedo = desatCanopy * tierTint;
 
-        // 3. High-frequency dense forest canopy stipple (3x detail frequency + sunlit crown tips vs dark tree-base cavities -> ZERO smooth velvet!)
+        // 3. High-frequency dense forest canopy stipple (3x detail frequency + muted crown tips vs dark tree-base cavities -> ZERO smooth velvet!)
         float detailW = 1.0 - smoothstep(225.0, 415.0, radFromTown);
         if (uHasDetailMap > 0.5) {
           vec3 dTexA = texture2D(uForestDetailMap, vWorldPos.xz * 0.072).rgb;
@@ -1247,21 +1247,21 @@ export function createTaihuBasinTerrainMaterial({
           float clumpMod = mix(0.54, 1.30, smoothstep(0.08, 0.62, dLumA * 0.64 + dLumB * 0.36));
           albedo *= mix(1.0, clumpMod, detailW * 0.88);
         }
-        // Fine tree-crown dotty micro-granularity (crown top bright olive-pine tips vs deep shadowed inter-canopy crevices!)
+        // Fine tree-crown dotty micro-granularity (restrained damp pine-grey tips vs deep shadowed inter-canopy crevices!)
         float crownMed = tbNoise(vWorldPos.xz * 0.26 + vec2(3.1, 7.4));
         float crownFine = tbNoise(vWorldPos.xz * 0.64 + vec2(11.7, 2.3));
         float canopyDot = crownMed * 0.56 + crownFine * 0.44;
         float crownTip = smoothstep(0.58, 0.88, canopyDot);
         float crownCavity = 1.0 - smoothstep(0.14, 0.46, canopyDot);
-        float microShade = (1.0 + crownTip * 0.24 - crownCavity * 0.38);
+        float microShade = (1.0 + crownTip * 0.22 - crownCavity * 0.38);
         albedo *= mix(1.0, microShade, detailW * 0.86);
-        albedo += vec3(0.018, 0.026, 0.016) * crownTip * detailW * (1.0 - tFar);
+        albedo += vec3(0.011, 0.014, 0.012) * crownTip * detailW * (1.0 - tFar);
 
         // 4. Damp overcast directional relief (restrained matte highlights, deep shadowed erosion ravines!)
         vec3 lightDir = normalize(vec3(-0.44, 0.68, 0.56));
         float ndl = dot(n, lightDir) * 0.5 + 0.5;
-        vec3 hemi = mix(vec3(0.36, 0.44, 0.44), vec3(0.80, 0.84, 0.82), clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
-        float relief = mix(0.58, 1.10, smoothstep(0.16, 0.90, ndl));
+        vec3 hemi = mix(vec3(0.34, 0.39, 0.40), vec3(0.75, 0.78, 0.77), clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
+        float relief = mix(0.58, 1.08, smoothstep(0.16, 0.90, ndl));
         float gullyShade = mix(1.0, 0.62, clamp(vFlow * 0.92, 0.0, 1.0));
         float aoShade = mix(0.56, 1.04, clamp(vAo, 0.0, 1.0));
 
@@ -1270,7 +1270,7 @@ export function createTaihuBasinTerrainMaterial({
         // Smoothly melt low foothill elevations (y < 4.8m) into the exact deepened wet moss-slate paddy tone (ZERO circular hard edge!)
         float seamWave = (tbNoise(vWorldPos.xz * 0.022) - 0.5) * 2.4 + (tbNoise(vWorldPos.xz * 0.068) - 0.5) * 0.9;
         float skirtBlend = 1.0 - smoothstep(0.35, 5.2, vHeight + seamWave);
-        vec3 paddyGreyGreen = vec3(0.102, 0.128, 0.114);
+        vec3 paddyGreyGreen = vec3(0.095, 0.112, 0.105);
         col = mix(col, paddyGreyGreen, skirtBlend * 0.88);
 
         // 5. Crisp 3-Tier Aerial Perspective + Static Low-Cost Foothill Seam Mist (zero per-frame terrain noise stall!)
