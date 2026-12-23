@@ -7,7 +7,16 @@ import {
   getWorkTitle,
   pickText
 } from "./data/portfolioData";
-import { playEntranceChord, playGuqinChime, primeAudio, startBgm, toggleGuqinAudio } from "./utils/audio";
+import {
+  pauseBgmForMedia,
+  playEntranceChord,
+  playGuqinChime,
+  primeAudio,
+  resumeBgmAfterMedia,
+  startBgm,
+  toggleGuqinAudio
+} from "./utils/audio";
+import { initInkButtonMotion } from "./utils/inkMotion";
 import HandscrollStage from "./components/HandscrollStage";
 import WorldHud from "./components/WorldHud";
 import FanTheaterModal from "./components/FanTheaterModal";
@@ -83,7 +92,7 @@ function FallbackGallery2D({ lang, isRuntimeError = false, errorDetail = "", onR
             )}
           </div>
           {errorDetail && (
-            <div style={{ marginTop: 8, fontSize: 11, color: "#8a8e88", wordBreak: "break-all" }}>
+            <div style={{ marginTop: 8, fontSize: 11, color: "#4f5550", wordBreak: "break-all" }}>
               {errorDetail}
             </div>
           )}
@@ -227,6 +236,8 @@ export default function App() {
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
   }, [lang]);
 
+  useEffect(() => initInkButtonMotion(), []);
+
   useEffect(() => {
     const href = "./shen-seal.webp";
     let icon = document.querySelector('link[rel="icon"]');
@@ -368,6 +379,7 @@ export default function App() {
   }, []);
 
   const reopenHandscroll = useCallback(() => {
+    resumeBgmAfterMedia();
     setFanOpen(false);
     setActiveSheetKey(null);
     setScrollEntered(false);
@@ -396,6 +408,7 @@ export default function App() {
   }, [hideCursorTip]);
 
   const handleCloseModals = useCallback(() => {
+    resumeBgmAfterMedia();
     setFanOpen(false);
     setActiveSheetKey(null);
     if (window.location.hash && window.location.hash.startsWith("#view-")) {
@@ -671,6 +684,8 @@ export default function App() {
         activeKey={activeSheetKey}
         lang={lang}
         onClose={handleCloseModals}
+        onMediaPlay={pauseBgmForMedia}
+        onMediaStop={resumeBgmAfterMedia}
       />
 
       <div className={`global-toast ${toastMsg ? "is-visible" : ""}`} aria-live="polite">

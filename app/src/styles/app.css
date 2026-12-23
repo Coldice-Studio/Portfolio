@@ -1,5 +1,17 @@
-@import url("https://fonts.loli.net/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
-@import url("https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css");
+@font-face {
+  font-family: "LXGW WenKai Screen";
+  src: url("../../fonts/lxgw-wenkai-subset.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("../../fonts/cormorant-garamond-subset.woff2") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* ==========================================================================
    《烟雨江南》· 沈文松 Cold 3D Interactive Ink-Wash Portfolio (React + R3F)
@@ -12,8 +24,8 @@
   --ink-sumi: #171a18;
   --ink-muted: #525651;
   --ink-seal: #b82924;
-  --font-display-cn: "Cormorant Garamond", "LXGW WenKai Screen", "Kaiti SC", "STKaiti", "Songti SC", Georgia, serif;
-  --font-serif-cn: "Cormorant Garamond", "LXGW WenKai Screen", "Kaiti SC", "STKaiti", "Songti SC", Georgia, serif;
+  --font-display-cn: "LXGW WenKai Screen", "Cormorant Garamond", "Kaiti SC", "STKaiti", "Songti SC", Georgia, serif;
+  --font-serif-cn: "LXGW WenKai Screen", "Cormorant Garamond", "Kaiti SC", "STKaiti", "Songti SC", Georgia, serif;
   --font-sans-ui: "Plus Jakarta Sans", "PingFang SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", sans-serif;
 }
 
@@ -123,6 +135,8 @@ body.ink-body,
   z-index: 55;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
+  backface-visibility: hidden;
   opacity: 0;
   visibility: hidden;
 }
@@ -181,12 +195,7 @@ body.ink-body,
 }
 
 .dream-mist-wisp {
-  position: absolute;
-  left: -15vw;
-  right: -15vw;
-  height: 62vh;
-  opacity: 0;
-  will-change: transform, opacity;
+  display: none;
 }
 .dream-mist-wisp--upper {
   top: -12vh;
@@ -3230,4 +3239,924 @@ html[lang="en"] .srail-item {
 .mobile-dock button.is-active .mdock-tag {
   color: #ffd7d4;
   opacity: 0.95;
+}
+
+/* ==========================================================================
+   v97: SLIMMER, BREATHABLE 3D RAIL & FOCUS CARD ("把画面还给江南")
+   ========================================================================== */
+@media (min-width: 820px) {
+  .spatial-left-rail {
+    min-width: 176px !important;
+    max-width: 214px !important;
+    padding: 10px 12px !important;
+    background: rgba(249, 248, 242, 0.80) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(22, 26, 23, 0.10);
+  }
+  .srail-group {
+    font-size: 9.5px !important;
+    padding: 2px 0 5px !important;
+    color: #555c56 !important;
+  }
+  .srail-item {
+    padding: 4px 2px 4px 0 !important;
+    color: #161b18 !important;
+  }
+  .srail-item--vista {
+    margin-top: 6px;
+    padding-top: 7px !important;
+    border-top: 1px solid rgba(22, 26, 23, 0.08);
+    color: #4c534d !important;
+    font-size: 12px !important;
+  }
+  .focus-card {
+    bottom: 14px !important;
+    width: min(520px, calc(100vw - 28px)) !important;
+    padding: 9px 14px !important;
+    background: rgba(249, 248, 242, 0.86) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(22, 26, 23, 0.11);
+  }
+}
+
+.focus-card__sep {
+  font-size: 11px;
+  color: rgba(22, 26, 23, 0.28);
+  margin: 0 -2px;
+}
+.focus-card__sub {
+  font-size: 11.5px !important;
+  font-weight: 600;
+  color: #363c37 !important;
+}
+.focus-card__proof {
+  margin: 2px 0 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #5a615b;
+}
+
+@media (max-width: 819px) {
+  .focus-card.is-mobile-compact .focus-card__sep,
+  .focus-card.is-mobile-compact .focus-card__proof {
+    display: none !important;
+  }
+  .focus-card.is-mobile-compact .focus-card__sub {
+    display: inline !important;
+    font-size: 11px !important;
+    opacity: 0.78;
+  }
+}
+
+/* ==========================================================================
+   v98: FIX OLDSTYLE FIGURE DROP (7 / B2B) VIA LINING-NUMS + CN FONT ORDER
+   ========================================================================== */
+html, body {
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1, "onum" 0;
+}
+
+/* ==========================================================================
+   v102: REFINED INK-WASH SCROLLBAR & ANTI-CLIPPING BREATHING ROOM ON CV
+   ========================================================================== */
+.exp-detail,
+.exp-mobile-drawer__body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(28, 34, 30, 0.22) transparent;
+}
+.exp-detail::-webkit-scrollbar,
+.exp-mobile-drawer__body::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.exp-detail::-webkit-scrollbar-track,
+.exp-mobile-drawer__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.exp-detail::-webkit-scrollbar-thumb,
+.exp-mobile-drawer__body::-webkit-scrollbar-thumb {
+  background: rgba(28, 34, 30, 0.20);
+  border-radius: 999px;
+}
+.exp-detail::-webkit-scrollbar-thumb:hover,
+.exp-mobile-drawer__body::-webkit-scrollbar-thumb:hover {
+  background: rgba(28, 34, 30, 0.36);
+}
+.h-scroll-heart .exp-detail {
+  padding-bottom: 34px !important;
+}
+.edu-strip {
+  margin-top: 14px !important;
+  padding-top: 12px !important;
+}
+
+/* ==========================================================================
+   v103: ZERO-DEPENDENCY INK-WASH BUTTON MICRO-INTERACTIONS
+   (Cursor-origin ink bloom + damped magnetic pull + seal press + silk sheen)
+   ========================================================================== */
+.hs-open-btn,
+.focus-cta,
+.ink-pill,
+.focus-sec-btn {
+  --ink-x: 50%;
+  --ink-y: 50%;
+  --mx: 0px;
+  --my: 0px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1.35, 0.36, 1),
+    background-color 0.28s ease,
+    border-color 0.28s ease,
+    box-shadow 0.32s ease,
+    color 0.24s ease !important;
+}
+
+/* 1. Cursor-origin radial ink-wash bloom */
+.hs-open-btn::before,
+.focus-cta::before,
+.ink-pill::before,
+.focus-sec-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.35);
+  transform-origin: var(--ink-x) var(--ink-y);
+  transition:
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.36s ease;
+}
+
+.hs-open-btn::before,
+.focus-cta::before {
+  background: radial-gradient(
+    circle at var(--ink-x) var(--ink-y),
+    rgba(255, 224, 185, 0.28) 0%,
+    rgba(138, 22, 18, 0.42) 55%,
+    transparent 100%
+  );
+}
+
+.ink-pill::before,
+.focus-sec-btn::before {
+  background: radial-gradient(
+    circle at var(--ink-x) var(--ink-y),
+    rgba(22, 26, 23, 0.10) 0%,
+    rgba(22, 26, 23, 0.03) 65%,
+    transparent 100%
+  );
+}
+
+.hs-open-btn:hover::before,
+.focus-cta:hover::before,
+.ink-pill:hover::before,
+.focus-sec-btn:hover::before {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+/* 2. Subtle Xuan-paper silk sheen gliding across primary CTAs & CV tabs */
+.hs-open-btn::after,
+.focus-cta::after,
+.exp-tab::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -75%;
+  width: 50%;
+  height: 140%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 250, 240, 0) 0%,
+    rgba(255, 250, 240, 0.24) 50%,
+    rgba(255, 250, 240, 0) 100%
+  );
+  transform: skewX(-18deg) translateX(0);
+  opacity: 0;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+.exp-tab {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.26s ease !important;
+}
+.exp-tab::after {
+  background: linear-gradient(
+    115deg,
+    rgba(184, 41, 36, 0) 0%,
+    rgba(184, 41, 36, 0.06) 50%,
+    rgba(184, 41, 36, 0) 100%
+  );
+}
+.hs-open-btn:hover::after,
+.focus-cta:hover::after,
+.exp-tab:hover::after {
+  opacity: 1;
+  transform: skewX(-18deg) translateX(340%);
+}
+
+/* 3. Damped magnetic pull + warm shadow lift on primary CTAs */
+.hs-open-btn.is-mag-active,
+.focus-cta.is-mag-active {
+  transition-duration: 0.14s, 0.28s, 0.28s, 0.32s, 0.24s !important;
+}
+.hs-open-btn:hover,
+.focus-cta:hover {
+  transform: translate3d(var(--mx), calc(var(--my) - 1.5px), 0);
+  box-shadow: 0 8px 20px rgba(154, 30, 26, 0.26), 0 2px 6px rgba(20, 22, 20, 0.12);
+}
+
+/* 4. Seal stamp tactile press & arrow glide */
+.hs-open-btn__seal,
+.hs-open-btn__arrow {
+  display: inline-flex;
+  transition: transform 0.32s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+.hs-open-btn:hover .hs-open-btn__seal {
+  transform: scale(1.06) rotate(-3deg);
+}
+.hs-open-btn:hover .hs-open-btn__arrow {
+  transform: translateX(3.5px);
+}
+.hs-open-btn:active,
+.focus-cta:active {
+  transform: translate3d(var(--mx), var(--my), 0) scale(0.965) !important;
+  box-shadow: 0 2px 6px rgba(154, 30, 26, 0.20) !important;
+  transition-duration: 0.09s !important;
+}
+.hs-open-btn:active .hs-open-btn__seal {
+  transform: scale(0.88) rotate(-6deg);
+}
+
+.ink-pill:hover,
+.focus-sec-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(22, 26, 23, 0.28);
+  box-shadow: 0 4px 12px rgba(20, 24, 22, 0.08);
+}
+.ink-pill:active,
+.focus-sec-btn:active,
+.ink-lang button:active {
+  transform: scale(0.955) !important;
+  transition-duration: 0.08s !important;
+}
+
+.ink-lang button,
+.srail-item {
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1.25, 0.36, 1),
+    background-color 0.24s ease,
+    color 0.22s ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hs-open-btn::before,
+  .hs-open-btn::after,
+  .focus-cta::before,
+  .focus-cta::after,
+  .ink-pill::before,
+  .focus-sec-btn::before,
+  .exp-tab::after {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   v115: EXACT-BUDGET DESKTOP HANDSCROLL (ALL 4 COMPANIES + ZERO SCROLL/JUMP)
+   ========================================================================== */
+@media (min-width: 769px) {
+  .h-scroll-object {
+    width: min(1060px, 93vw) !important;
+    height: min(630px, 90vh) !important;
+    max-height: 92vh !important;
+  }
+  .h-scroll-silk {
+    padding: 12px 20px !important;
+  }
+  .h-scroll-heart {
+    padding: 14px 20px 12px !important;
+    gap: 8px !important;
+  }
+  .hs-head {
+    padding-bottom: 6px !important;
+  }
+  .h-scroll-heart .exp-shell {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: grid !important;
+    grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) !important;
+    padding: 8px !important;
+    gap: 10px !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+  }
+  .h-scroll-heart .exp-tabs {
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: stretch !important;
+    gap: 6px !important;
+  }
+  .h-scroll-heart .exp-tab {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    padding: 6px 11px !important;
+    align-items: center !important;
+  }
+  .h-scroll-heart .exp-detail {
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 14px 18px !important;
+    overflow-y: auto !important;
+  }
+  .h-scroll-heart .exp-detail__role-block {
+    flex: 0 0 auto !important;
+    min-height: auto !important;
+  }
+  .h-scroll-heart .exp-bullets {
+    margin-top: 9px !important;
+  }
+  .h-scroll-heart .exp-bullets li {
+    line-height: 1.48 !important;
+    margin-bottom: 5px !important;
+  }
+  .h-scroll-heart .edu-strip {
+    margin-top: 10px !important;
+    padding-top: 9px !important;
+    flex-shrink: 0 !important;
+  }
+  .h-scroll-heart .edu-item {
+    padding: 8px 12px !important;
+  }
+  .hs-foot {
+    padding-top: 8px !important;
+  }
+  .focus-card__actions {
+    flex-wrap: nowrap !important;
+  }
+  .sheet-panel {
+    max-height: 88vh !important;
+  }
+
+  /* English desktop left tabs: clean Logo + Role Title only */
+  html[lang="en"] .h-scroll-heart .exp-shell {
+    grid-template-columns: minmax(215px, 248px) minmax(0, 1fr) !important;
+  }
+  html[lang="en"] .h-scroll-heart .exp-tab {
+    padding: 8px 13px !important;
+  }
+  html[lang="en"] .h-scroll-heart .exp-tab__org,
+  html[lang="en"] .h-scroll-heart .exp-tab__period {
+    display: none !important;
+  }
+  html[lang="en"] .h-scroll-heart .exp-tab__role {
+    font-size: 13px !important;
+    line-height: 1.3 !important;
+  }
+}
+
+/* Mobile Handscroll: hug 4 stacked cards + education cleanly without dead white void */
+@media (max-width: 768px) {
+  .h-scroll-object {
+    height: auto !important;
+    max-height: 92dvh !important;
+  }
+  .h-scroll-heart .exp-shell {
+    flex: 0 1 auto !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* 2D Fallback Gallery: keep all card bottom CTAs cleanly aligned across rows */
+.fallback-2d-card {
+  display: flex;
+  flex-direction: column;
+}
+.fallback-2d-card__cta {
+  margin-top: auto;
+}
+
+/* ==========================================================================
+   v106: FULL-SITE TEXT BOX AUDIT — CONTRAST, CLEAN LINE WRAPPING & NO ORPHANS
+   ========================================================================== */
+
+/* 1. 3D Focus Card: wider desktop width + pretty line wrap (no single-char orphans) */
+@media (min-width: 820px) {
+  .focus-card {
+    width: min(640px, calc(100vw - 36px)) !important;
+    padding: 10px 16px !important;
+  }
+}
+.focus-card__line {
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  color: #171a18 !important;
+}
+.focus-card__sep {
+  color: rgba(22, 26, 23, 0.42) !important;
+}
+.focus-card__sub {
+  color: #2f3531 !important;
+  opacity: 1 !important;
+}
+@media (max-width: 819px) {
+  .focus-card.is-mobile-compact .focus-card__sub {
+    color: #2f3531 !important;
+    opacity: 1 !important;
+  }
+}
+
+/* 2. 3D Top Bar, Language/Quality Toggles, Left Rail & Mobile Dock Contrast */
+.ink-brand__sub {
+  color: #3a403c !important;
+  opacity: 1 !important;
+  font-weight: 500;
+}
+.ink-lang button,
+.ink-quality button {
+  color: #363c38 !important;
+  opacity: 1 !important;
+}
+.ink-lang button.is-active,
+.ink-quality button.is-active {
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+.ink-settings-label {
+  color: #242926 !important;
+}
+@media (min-width: 820px) {
+  .srail-group {
+    font-size: 10.5px !important;
+    color: #3a403c !important;
+  }
+  .srail-item--vista {
+    color: #2b312d !important;
+  }
+}
+.mdock-tag {
+  color: #474e48 !important;
+  opacity: 1 !important;
+}
+.mobile-dock button.is-active .mdock-tag {
+  color: #ffd7d4 !important;
+  opacity: 1 !important;
+}
+.mobile-dock-fade {
+  color: #2f3531 !important;
+}
+
+/* 3. 2D Resume Handscroll: High-Contrast Metadata + Clean Wrapping + Mobile Fix */
+.hs-sub {
+  color: #383e3a !important;
+}
+.hs-highlights {
+  text-wrap: pretty;
+}
+.h-scroll-heart .exp-tab__org {
+  color: #333935 !important;
+  opacity: 1 !important;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.h-scroll-heart .exp-tab__period {
+  color: #454c47 !important;
+  opacity: 1 !important;
+  font-weight: 500;
+  white-space: nowrap;
+}
+@media (min-width: 769px) {
+  .h-scroll-heart .exp-tab.is-active .exp-tab__org {
+    color: rgba(255, 255, 255, 0.92) !important;
+  }
+  .h-scroll-heart .exp-tab.is-active .exp-tab__period {
+    color: rgba(255, 255, 255, 0.84) !important;
+  }
+}
+@media (max-width: 768px) {
+  .h-scroll-heart .exp-tab.is-active .exp-tab__org {
+    color: #2d332f !important;
+  }
+  .h-scroll-heart .exp-tab.is-active .exp-tab__period {
+    color: #3f4641 !important;
+  }
+}
+.exp-detail__head {
+  gap: 8px 14px !important;
+}
+.exp-detail__org {
+  color: #333935 !important;
+  text-wrap: pretty;
+}
+.exp-detail__period {
+  color: #2b312d !important;
+  border-color: rgba(22, 26, 23, 0.22) !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+.exp-bullets li {
+  color: #1c201d !important;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.edu-strip__label {
+  color: #242926 !important;
+}
+.edu-item__top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.edu-item__degree {
+  color: #161917 !important;
+  text-wrap: pretty;
+}
+.edu-item__period,
+.exp-mobile-drawer__period {
+  color: #3f4641 !important;
+  opacity: 1 !important;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 4. Antique Loader, Work Detail Modals & 2D Fallback Gallery */
+.hs-antique-sub {
+  color: #3b352c !important;
+}
+.hs-antique-meta {
+  color: #342f27 !important;
+}
+.hs-antique-back {
+  color: #2c2720 !important;
+}
+.sheet-body p,
+.sheet-body li,
+.sheet-body .t-meta-val,
+.sheet-body .t-meta-val--muted {
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.sheet-body .t-meta-label {
+  color: #3c423e !important;
+}
+.sheet-body .t-meta-val--muted {
+  color: #333935 !important;
+}
+.fallback-2d-header p,
+.fallback-2d-card__line {
+  color: #383e3a !important;
+  text-wrap: pretty;
+}
+.fallback-2d-card__idx {
+  color: #4f5550 !important;
+}
+
+
+/* ==========================================================================
+   v118: DISTINCT EDITORIAL HIERARCHY FOR MODAL LABELS VS BODY TEXT
+   ========================================================================== */
+.sheet-body .t-meta-label,
+.sheet-panel--obsidian .t-meta-label {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: #9e2420 !important;
+  margin-bottom: 6px !important;
+  padding-bottom: 0 !important;
+}
+.sheet-body .t-meta-label::before,
+.sheet-panel--obsidian .t-meta-label::before {
+  content: "";
+  width: 3px;
+  height: 10px;
+  border-radius: 2px;
+  background: #b82924;
+  flex-shrink: 0;
+}
+.sheet-body .t-meta-val,
+.sheet-panel--obsidian .t-meta-val {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.55 !important;
+  color: #141715 !important;
+}
+.sheet-body .t-meta-val--muted,
+.sheet-panel--obsidian .t-meta-val--muted {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.65 !important;
+  color: #363c38 !important;
+}
+.sheet-head__hint,
+.sheet-head-hint {
+  color: #3f4541 !important;
+  opacity: 1 !important;
+}
+
+/* ==========================================================================
+   P0 & MOBILE OPTION A: TOAST POSITION, KEY-IMPACT STRIP, LEFT VERTICAL RAIL
+   ========================================================================== */
+.global-toast {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translate(-50%, -10px);
+  z-index: 95;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(20, 23, 21, 0.92);
+  color: #f6f5ef;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+  max-width: min(460px, calc(100vw - 28px));
+  text-align: center;
+}
+.global-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.theater-proof-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin: 12px 0 4px;
+  border-radius: 10px;
+  background: rgba(184, 41, 36, 0.06);
+  border: 1px solid rgba(184, 41, 36, 0.16);
+}
+.theater-proof-strip__badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ink-seal);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+}
+.theater-proof-strip__text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1c201d;
+  line-height: 1.45;
+}
+.sheet-panel--obsidian .theater-proof-strip {
+  background: rgba(246, 245, 239, 0.94);
+  border-color: rgba(184, 41, 36, 0.22);
+}
+
+.web-demo-frame.is-mobile .web-demo-iframe-shared {
+  scrollbar-width: thin;
+}
+
+/* Mobile Option A: Left-edge slim vertical trigger + slide-out drawer (z-index 38/39 < .ink-hud-top 40!) */
+.mobile-rail-trigger,
+.mobile-rail-backdrop,
+.mobile-rail-drawer {
+  display: none;
+}
+
+@media (max-width: 819px) {
+  .mobile-rail-trigger {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    position: fixed;
+    left: 0;
+    top: 48%;
+    transform: translateY(-50%);
+    z-index: 37;
+    width: 32px;
+    padding: 11px 4px;
+    border: 1px solid rgba(22, 26, 23, 0.16);
+    border-left: 0;
+    border-radius: 0 12px 12px 0;
+    background: rgba(249, 248, 242, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 4px 6px 18px -6px rgba(15, 20, 18, 0.22);
+    color: #1b201d;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: opacity 0.24s ease, transform 0.24s ease, background 0.2s ease;
+  }
+  .mobile-rail-trigger.is-open {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-10px, -50%);
+  }
+  .mrail-trig__title {
+    writing-mode: vertical-rl;
+    font-family: var(--font-serif-cn);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--ink-seal);
+  }
+  .mrail-trig__prog {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #3a403c;
+    line-height: 1;
+  }
+  .mrail-trig__chev {
+    font-size: 13px;
+    font-weight: 700;
+    color: #3a403c;
+    line-height: 1;
+  }
+
+  .mobile-rail-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 38;
+    background: rgba(16, 20, 18, 0.20);
+    pointer-events: auto;
+  }
+
+  .mobile-rail-drawer {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    left: 10px;
+    top: 50%;
+    transform: translate(-115%, -50%);
+    z-index: 39;
+    width: min(228px, calc(100vw - 64px));
+    max-height: calc(100dvh - 148px);
+    padding: 10px 8px 9px;
+    border-radius: 15px;
+    background: rgba(249, 248, 242, 0.94);
+    border: 1px solid rgba(22, 26, 23, 0.14);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 16px 36px -12px rgba(15, 20, 18, 0.30);
+    pointer-events: none;
+    opacity: 0;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+  .mobile-rail-drawer.is-open {
+    transform: translate(0, -50%);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .mobile-rail-drawer__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 6px 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(22, 26, 23, 0.10);
+  }
+  .mobile-rail-drawer__title {
+    font-family: var(--font-serif-cn);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #2b312d;
+  }
+  .mobile-rail-drawer__close {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(22, 26, 23, 0.08);
+    color: #222724;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mobile-rail-drawer__list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow-y: auto;
+  }
+  .mrail-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #1c211e;
+    font-family: var(--font-serif-cn);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+  .mrail-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(22, 26, 23, 0.35);
+    flex-shrink: 0;
+  }
+  .mrail-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mrail-tag {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-family: var(--font-sans-ui);
+    font-size: 10px;
+    font-weight: 600;
+    color: #9e2420;
+    background: rgba(184, 41, 36, 0.10);
+  }
+  .mrail-item.is-active {
+    background: rgba(184, 41, 36, 0.10);
+    color: #111513;
+    font-weight: 700;
+  }
+  .mrail-item.is-active .mrail-dot {
+    background: var(--ink-seal);
+    transform: scale(1.35);
+  }
+  .mrail-item.is-active .mrail-tag {
+    background: var(--ink-seal);
+    color: #fff;
+  }
+  .mrail-item--vista {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(22, 26, 23, 0.10);
+    border-radius: 0 0 10px 10px;
+    font-size: 12px;
+    color: #2f3531;
+  }
+
+  /* Single compact bottom card — sits cleanly at bottom with zero dead gap before tag */
+  .focus-card {
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+  .focus-card.is-mobile-compact .focus-card__body {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .focus-card.is-mobile-compact .focus-card__meta {
+    gap: 6px !important;
+  }
+  .focus-card.is-mobile-compact .focus-card__artifact {
+    flex: 0 1 auto !important;
+  }
+  .focus-card.is-mobile-compact .focus-card__sep {
+    display: none !important;
+  }
+
+  /* 1-tap Zen / Clear-Screen mode cleanly hides bottom card, left trigger & drawer */
+  .world-hud.is-zen .focus-card,
+  .world-hud.is-zen .mobile-rail-trigger,
+  .world-hud.is-zen .mobile-rail-drawer,
+  .world-hud.is-zen .mobile-rail-backdrop {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
 }

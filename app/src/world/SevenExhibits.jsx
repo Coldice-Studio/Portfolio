@@ -8,6 +8,7 @@ import {
   createExhibitBannerMaterial,
   createExhibitScreenMaterial,
   createInkFoliageCardMaterial,
+  createSuzhouMuseumHallMaterial,
   enhanceHunyuanPbrMaterial,
   getWarmLanternGlowTexture
 } from "./shaders";
@@ -207,6 +208,59 @@ function ExhibitHitProxy({ size = [6, 5, 4], position = [0, 2.5, 0], handlers })
   );
 }
 
+function createTaijiMedallionTexture() {
+  if (typeof document === "undefined") return null;
+  const size = 256;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d");
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size * 0.44;
+
+  ctx.clearRect(0, 0, size, size);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Warm antique ivory (Yang) half & deep Suzhou ink (Yin) half
+  ctx.fillStyle = "#e7dfd0";
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = "#1b1f1e";
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false);
+  ctx.arc(cx, cy + r / 2, r / 2, Math.PI / 2, -Math.PI / 2, true);
+  ctx.arc(cx, cy - r / 2, r / 2, Math.PI / 2, -Math.PI / 2, false);
+  ctx.closePath();
+  ctx.fill();
+
+  // Yin & Yang eyes
+  ctx.fillStyle = "#1b1f1e";
+  ctx.beginPath();
+  ctx.arc(cx, cy - r / 2, r * 0.145, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#e7dfd0";
+  ctx.beginPath();
+  ctx.arc(cx, cy + r / 2, r * 0.145, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Thin aged-bronze inner hairline ring
+  ctx.strokeStyle = "#8c6d3f";
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 function SevenExhibits({
   bridgeFanFlipped,
   onHoverArtifact,
@@ -230,6 +284,7 @@ function SevenExhibits({
     graniteMap: "assets/textures/jiangnan/museum_granite_albedo.webp",
     graniteNorm: "assets/textures/jiangnan/museum_granite_normal.webp",
     graniteRough: "assets/textures/jiangnan/museum_granite_rough.webp",
+    roofTileMap: "assets/textures/jiangnan/roof_tiles_albedo.webp",
     bambooCard: "assets/textures/foliage/ink_bamboo.webp",
     pineCard: "assets/textures/foliage/ink_pine.webp"
   });
@@ -243,7 +298,8 @@ function SevenExhibits({
       ancientStoneTex.stuccoRough,
       ancientStoneTex.graniteMap,
       ancientStoneTex.graniteNorm,
-      ancientStoneTex.graniteRough
+      ancientStoneTex.graniteRough,
+      ancientStoneTex.roofTileMap
     ].forEach((t) => {
       t.wrapS = THREE.RepeatWrapping;
       t.wrapT = THREE.RepeatWrapping;
@@ -256,6 +312,7 @@ function SevenExhibits({
     ancientStoneTex.map.colorSpace = THREE.SRGBColorSpace;
     ancientStoneTex.stuccoMap.colorSpace = THREE.SRGBColorSpace;
     ancientStoneTex.graniteMap.colorSpace = THREE.SRGBColorSpace;
+    ancientStoneTex.roofTileMap.colorSpace = THREE.SRGBColorSpace;
     ancientStoneTex.bambooCard.colorSpace = THREE.SRGBColorSpace;
     ancientStoneTex.pineCard.colorSpace = THREE.SRGBColorSpace;
     return new THREE.MeshStandardMaterial({
@@ -287,10 +344,22 @@ function SevenExhibits({
     () => extractFirstPbrMesh(hyCorridorBridgeGltf.scene, "hy-corridor-bridge-v1", 1.06, null, -1.0, "#ffffff", 0.26, 0.92),
     [hyCorridorBridgeGltf.scene]
   );
-  const hyMuseumHall = useMemo(
-    () => extractFirstPbrMesh(museumHallGltf.scene, "hy-museum-hall-v4-rain", 0.76, null, -1.0, "#d7dcd6", 0.30, 0.72),
-    [museumHallGltf.scene]
-  );
+  const hyMuseumHall = useMemo(() => {
+    let found = null;
+    museumHallGltf.scene.traverse((obj) => {
+      if (!found && obj.isMesh && obj.geometry) {
+        found = {
+          geometry: obj.geometry,
+          material: createSuzhouMuseumHallMaterial(obj.material, {
+            graniteMap: ancientStoneTex.graniteMap,
+            stuccoMap: ancientStoneTex.stuccoMap,
+            roofTileMap: ancientStoneTex.roofTileMap
+          })
+        };
+      }
+    });
+    return found;
+  }, [museumHallGltf.scene, ancientStoneTex.graniteMap, ancientStoneTex.stuccoMap, ancientStoneTex.roofTileMap]);
 
   // Real Three.js PBR (MeshStandardMaterial + Normal + Roughness + Baked Vertex AO + Waterline Dampness!)
   // Matches the exact lighting & rainy atmospheric realism of the surrounding Zhouzhuang Hunyuan 3D buildings!
@@ -508,9 +577,9 @@ function SevenExhibits({
     }),
     lanternGlow: new THREE.SpriteMaterial({
       map: getWarmLanternGlowTexture(),
-      color: "#ffd47a",
+      color: "#ffc062",
       transparent: true,
-      opacity: 1.0,
+      opacity: 0.72,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: true
@@ -615,6 +684,23 @@ function SevenExhibits({
   const fanRotorRef = useRef();
   const fanAngleRef = useRef(0);
   const chimesRef = useRef([]);
+  const taijiRef = useRef(null);
+  const taijiRes = useMemo(() => {
+    const map = createTaijiMedallionTexture();
+    const mat = new THREE.MeshStandardMaterial({
+      map,
+      transparent: true,
+      roughness: 0.48,
+      metalness: 0.12,
+      emissive: new THREE.Color("#2b2419"),
+      emissiveIntensity: 0.35
+    });
+    return { map, mat };
+  }, []);
+  useEffect(() => () => {
+    if (taijiRes.map) taijiRes.map.dispose();
+    taijiRes.mat.dispose();
+  }, [taijiRes]);
   const hoveredKeyRef = useRef(null);
   const hoverValsRef = useRef({
     intel: 0,
@@ -661,6 +747,7 @@ function SevenExhibits({
       hv[k] += (goal - hv[k]) * rate;
     }
     screenMats.intel.uniforms.uHover.value = hv.intel;
+    if (taijiRef.current) taijiRef.current.rotation.z = -t * 0.16;
     screenMats.code.uniforms.uHover.value = hv.codeVideo;
     screenMats.expo.uniforms.uHover.value = hv.expoVideo;
     for (let i = 0; i < screenMats.banners.length; i++) {
@@ -796,6 +883,18 @@ function SevenExhibits({
             <mesh position={[0, 0, 0.028]} material={screenMats.intel} raycast={NO_RAYCAST}>
               <planeGeometry args={[2.96, 1.79]} />
             </mesh>
+            {/* Crafted antique-bronze & ink-ivory Taiji (两仪) medallion crowning the monitor frame */}
+            <group position={[0, 1.15, 0.03]}>
+              <mesh position={[0, -0.15, -0.015]} material={accentMats.bronze} raycast={NO_RAYCAST}>
+                <cylinderGeometry args={[0.016, 0.02, 0.14, 6]} />
+              </mesh>
+              <mesh material={accentMats.bronze} raycast={NO_RAYCAST}>
+                <torusGeometry args={[0.205, 0.022, 8, 28]} />
+              </mesh>
+              <mesh ref={taijiRef} position={[0, 0, 0.008]} material={taijiRes.mat} raycast={NO_RAYCAST}>
+                <circleGeometry args={[0.195, 28]} />
+              </mesh>
+            </group>
           </group>
           {/* Subtle warm interior lantern tucked under left walk-through bay eave */}
           <group position={[-1.92, 3.68, 1.56]}>
@@ -805,7 +904,7 @@ function SevenExhibits({
             <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
               <cylinderGeometry args={[0.14, 0.12, 0.30, 6]} />
             </mesh>
-            <sprite scale={[1.55, 1.55, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+            <sprite scale={[1.78, 1.78, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
           </group>
           {/* Twin anchored hexagonal warm palace lanterns under left & right front upturned eaves */}
           {[-2.72, 2.72].map((lx, i) => (
@@ -825,11 +924,11 @@ function SevenExhibits({
               <mesh position={[0, -0.29, 0]} material={accentMats.crimson} raycast={NO_RAYCAST}>
                 <cylinderGeometry args={[0.018, 0.032, 0.20, 5]} />
               </mesh>
-              <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+              <sprite scale={[2.20, 2.20, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
             </group>
           ))}
           {/* Short-range warm amber PointLight illuminating wet pavilion columns & stone steps */}
-          <pointLight position={[0, 3.2, 1.2]} color="#ffa244" intensity={5.1} distance={12.0} decay={2} />
+          <pointLight position={[0, 3.2, 1.2]} color="#ffa44a" intensity={4.3} distance={13.0} decay={2} />
         </group>
       </group>
 
@@ -907,12 +1006,12 @@ function SevenExhibits({
                 <mesh position={[0, -0.20, 0]} material={accentMats.crimson} raycast={NO_RAYCAST}>
                   <cylinderGeometry args={[0.02, 0.04, 0.16, 6]} />
                 </mesh>
-                <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+                <sprite scale={[2.20, 2.20, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
               </group>
             </group>
           );
         })}
-        <pointLight position={[0, 3.6, 1.25]} color="#ffa244" intensity={5.1} distance={13.0} decay={2} />
+        <pointLight position={[0, 3.6, 1.25]} color="#ffa44a" intensity={4.3} distance={13.0} decay={2} />
       </group>
 
       {/* ===================================================================== */}
@@ -952,10 +1051,10 @@ function SevenExhibits({
               <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
                 <cylinderGeometry args={[0.15, 0.13, 0.32, 6]} />
               </mesh>
-              <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+              <sprite scale={[2.20, 2.20, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
             </group>
           ))}
-          <pointLight position={[0, 3.6, 1.5]} color="#ffa244" intensity={5.1} distance={12.0} decay={2} />
+          <pointLight position={[0, 3.6, 1.5]} color="#ff9f42" intensity={3.5} distance={10.5} decay={2} />
         </group>
       </group>
 
@@ -966,24 +1065,9 @@ function SevenExhibits({
       <group position={[pPoster.x, 0.0, pPoster.z]} rotation={[0, pPoster.rotY, 0]}>
         <ExhibitHitProxy size={[9.6, 8.8, 4.2]} position={[0, 4.6, 0.2]} handlers={makeHandlers("poster")} />
 
-        {/* Clean waterside carved bluestone quay terrace stepping cleanly into canal water */}
-        <mesh position={[0, 0.18, 0.15]} material={ancientStoneMat} raycast={NO_RAYCAST}>
-          <boxGeometry args={[9.4, 1.95, 3.8]} />
-        </mesh>
-        <mesh position={[0, 1.18, 0.15]} material={ancientStoneMat} raycast={NO_RAYCAST}>
-          <boxGeometry args={[9.65, 0.12, 4.05]} />
-        </mesh>
-        {/* Waterside descending bluestone jetty steps */}
-        <mesh position={[0, 0.72, 2.28]} material={ancientStoneMat} raycast={NO_RAYCAST}>
-          <boxGeometry args={[3.4, 0.28, 0.56]} />
-        </mesh>
-        <mesh position={[0, 0.36, 2.68]} material={ancientStoneMat} raycast={NO_RAYCAST}>
-          <boxGeometry args={[3.4, 0.28, 0.56]} />
-        </mesh>
-
-        {/* 3 Staggered Tall Timber Banner Poles + Flowing Vertical Silk CPHI Banners */}
+        {/* 3 Staggered Tall Timber Banner Poles standing directly on the unified riverbank stone pavement */}
         {bannerPoles.map((bp, i) => {
-          const poleBaseY = 1.24;
+          const poleBaseY = 1.00;
           const poleTopY = poleBaseY + bp.poleH;
           const armLen = bp.w + 0.58;
           const bannerCenterX = bp.armDir * (armLen * 0.52);
@@ -1061,14 +1145,14 @@ function SevenExhibits({
                 <mesh position={[0, -0.24, 0]} material={accentMats.crimson} raycast={NO_RAYCAST}>
                   <cylinderGeometry args={[0.02, 0.042, 0.24, 6]} />
                 </mesh>
-                <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+                <sprite scale={[2.20, 2.20, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
               </group>
             </group>
           );
         })}
 
         {/* Elevated warm PointLight matching the 3 suspended banner-pole lanterns */}
-        <pointLight position={[0, 5.2, 0.9]} color="#ffa244" intensity={5.1} distance={14.0} decay={2} />
+        <pointLight position={[0, 5.2, 0.9]} color="#ff9f42" intensity={3.6} distance={11.5} decay={2} />
       </group>
 
       {/* ===================================================================== */}
@@ -1159,12 +1243,12 @@ function SevenExhibits({
                 <mesh position={[0, -0.19, 0]} material={accentMats.crimson} raycast={NO_RAYCAST}>
                   <cylinderGeometry args={[0.018, 0.038, 0.15, 6]} />
                 </mesh>
-                <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+                <sprite scale={[2.20, 2.20, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
               </group>
             </group>
           );
         })}
-        <pointLight position={[0, 6.7, 1.55]} color="#ffa244" intensity={5.1} distance={13.0} decay={2} />
+        <pointLight position={[0, 6.7, 1.55]} color="#ff9f42" intensity={3.5} distance={11.0} decay={2} />
       </group>
 
       {/* ===================================================================== */}
@@ -1253,10 +1337,10 @@ function SevenExhibits({
             <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
               <cylinderGeometry args={[0.15, 0.13, 0.30, 6]} />
             </mesh>
-            <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+            <sprite scale={[2.20, 2.20, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
           </group>
         ))}
-        <pointLight position={[0, 4.1, 0.8]} color="#ffa244" intensity={5.1} distance={12.0} decay={2} />
+        <pointLight position={[0, 4.1, 0.8]} color="#ff9f42" intensity={3.5} distance={10.5} decay={2} />
       </group>
 
       {/* ===================================================================== */}
@@ -1327,13 +1411,13 @@ function SevenExhibits({
               <mesh material={accentMats.lantern} raycast={NO_RAYCAST}>
                 <cylinderGeometry args={[0.15, 0.13, 0.30, 6]} />
               </mesh>
-              <sprite scale={[1.95, 1.95, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
+              <sprite scale={[2.20, 2.20, 1]} material={accentMats.lanternGlow} raycast={NO_RAYCAST} />
             </group>
           ))}
 
           {/* Unified restrained warm amber PointLight matching all other 6 exhibits (intensity 5.1) */}
-          <pointLight position={[-4.65, 3.6, 4.9]} color="#ffa244" intensity={5.1} distance={13.0} decay={2} />
-          <pointLight position={[5.6, 3.6, 3.6]} color="#ffa244" intensity={5.1} distance={13.0} decay={2} />
+          <pointLight position={[-4.65, 3.6, 4.9]} color="#ff9f42" intensity={3.5} distance={11.0} decay={2} />
+          <pointLight position={[5.6, 3.6, 3.6]} color="#ff9f42" intensity={3.5} distance={11.0} decay={2} />
 
           {/* Restraint lakeside pine & bamboo on right embankment only (keep left boat channel 100% open!) */}
           {[

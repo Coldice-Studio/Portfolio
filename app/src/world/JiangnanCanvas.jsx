@@ -9,7 +9,7 @@ import React, {
 } from "react";
 import * as THREE from "three";
 import { installAssetAutoRetry } from "./assetRetry";
-installAssetAutoRetry({ maxConcurrent: 6, maxRetries: Infinity });
+installAssetAutoRetry({ maxConcurrent: 8, maxRetries: 4 });
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { ARTIFACT_ORDER } from "../data/portfolioData";
@@ -53,7 +53,7 @@ function CameraController({
   const isPortraitViewport = () =>
     typeof window !== "undefined" && window.innerHeight > window.innerWidth;
 
-  const getMaxOrbitRadius = () => (isPortraitViewport() ? 210.0 : 250.0);
+  const getMaxOrbitRadius = () => (isPortraitViewport() ? 222.0 : 204.0);
 
   // Portrait-adaptive FOV: keeps 42° on desktop, gentle 50° wide-normal on portrait phones (no fisheye, no empty edge void!)
   useEffect(() => {
@@ -87,19 +87,18 @@ function CameraController({
     s.orbitPitch = Math.asin(Math.max(-0.92, Math.min(0.92, offset.y / s.orbitRadius)));
   };
 
-  // Keep camera strictly inside the scenic canal/town bowl while allowing wide full-town aerial & frontal zoom-out!
+  // Keep camera strictly inside the scenic canal/town bowl while allowing wide frontal & panoramic zoom-out!
   const clampCameraInValley = (pos) => {
-    const altT = Math.max(0, Math.min(1, (pos.y - 10.0) / 60.0));
-    const portraitBoost = isPortraitViewport() ? 1.0 : 1.0;
-    const minZ = -84.0 - altT * 95.0 * portraitBoost;
-    const maxZ = 76.0 + altT * 100.0 * portraitBoost;
+    const altT = Math.max(0, Math.min(1, (pos.y - 10.0) / 72.0));
+    const minZ = -96.0 - altT * 105.0;
+    const maxZ = 128.0 + altT * 118.0;
     pos.z = Math.max(minZ, Math.min(maxZ, pos.z));
     const rx = riverCenterX(pos.z);
     const dx = pos.x - rx;
     const absDx = Math.abs(dx);
 
-    // Maximum lateral reach scales smoothly with altitude: snug when low, clean town panorama when zoomed out!
-    const maxLateral = 24.0 + altT * 125.0 * portraitBoost;
+    // Maximum lateral reach scales smoothly with altitude: snug when low, sweeping town panorama when zoomed out!
+    const maxLateral = 34.0 + altT * 148.0;
     if (absDx > maxLateral) {
       pos.x = rx + Math.sign(dx) * maxLateral;
     }
@@ -109,16 +108,16 @@ function CameraController({
     const minRoofClear = sideLift > 0 ? 4.5 + sideLift * 24.0 : 2.2;
     const minFloor = Math.max(minRoofClear, getBankGroundHeight(pos.x, pos.z) + 1.6);
     if (pos.y < minFloor) pos.y = minFloor;
-    if (pos.y > 155.0) pos.y = 155.0;
+    if (pos.y > 92.0) pos.y = 92.0;
   };
 
-  // Helper: on portrait mobile, keep vista strictly frontal and gently framed over the town
+  // Helper: on portrait mobile, keep vista strictly frontal and pull close exhibits back cleanly
   const computeWaypointVectors = (key) => {
     const wp = WAYPOINTS[key] || WAYPOINTS.vista;
     const pos = new THREE.Vector3(...wp.pos);
     const target = new THREE.Vector3(...wp.target);
     if (isPortraitViewport()) {
-      const pullFactor = key === "overview" ? 1.16 : key === "vista" ? 1.04 : 1.10;
+      const pullFactor = key === "overview" ? 1.12 : key === "vista" ? 1.04 : 1.32;
       const offset = pos.clone().sub(target).multiplyScalar(pullFactor);
       pos.copy(target).add(offset);
       if (key === "vista") {
@@ -227,7 +226,7 @@ function CameraController({
       s.lastY = e.clientY;
 
       s.orbitYaw -= dx * 0.0052;
-      s.orbitPitch = Math.max(0.06, Math.min(1.18, s.orbitPitch + dy * 0.0042));
+      s.orbitPitch = Math.max(0.06, Math.min(0.84, s.orbitPitch + dy * 0.0042));
 
       const cosP = Math.cos(s.orbitPitch);
       s.goalPos.set(
@@ -645,7 +644,12 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
 ) {
   const ctrlRef = useRef(null);
   const downgradedRef = useRef(false);
+  const enteredAtRef = useRef(0);
   const [dprFactor, setDprFactor] = useState(1.0);
+
+  useEffect(() => {
+    if (scrollEntered) enteredAtRef.current = performance.now();
+  }, [scrollEntered]);
   const [partStatus, setPartStatus] = useState({
     hills: "loading",
     exhibits: "loading",
@@ -709,8 +713,8 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
         gl.toneMappingExposure = 0.96;
         gl.outputColorSpace = THREE.SRGBColorSpace;
         // Let the custom fog-disabled Sky Dome render the sole sky background (no flat color override!)
-        scene.background = new THREE.Color("#c8d4d8");
-        scene.fog = new THREE.FogExp2("#9fb2ba", 0.00095);
+        scene.background = new THREE.Color("#dadcd6");
+        scene.fog = new THREE.FogExp2("#cccec7", 0.00095);
       }}
     >
       <PerformanceMonitor
@@ -721,27 +725,28 @@ const JiangnanCanvas = forwardRef(function JiangnanCanvas(
         }}
         onDecline={() => {
           if (downgradedRef.current || quality === "low") return;
+          if (!scrollEntered || performance.now() - enteredAtRef.current < 4000) return;
           downgradedRef.current = true;
           const next = quality === "high" ? "medium" : "low";
           if (onAutoDowngrade) onAutoDowngrade(next);
         }}
       />
 
-      {/* Decoupled overcast rainy rig: HemisphereLight(cool cyan sky, warm dark-grey ground, 0.82) lifts shadows without blowing out sky! */}
+      {/* Decoupled warm-neutral rainy overcast rig harmonized with JIANGNAN_PALETTE */}
       <hemisphereLight
-        args={["#a8c0cc", "#57524b", 0.82]}
+        args={["#ccd0cb", "#5b564d", 0.86]}
         onUpdate={(self) => self.layers.enable(1)}
       />
       <directionalLight
         position={[-48, 66, 44]}
-        intensity={1.08}
-        color="#d4e0e6"
+        intensity={1.06}
+        color="#e6e3da"
         onUpdate={(self) => self.layers.enable(1)}
       />
       <directionalLight
         position={[44, 42, -30]}
-        intensity={0.32}
-        color="#aec0ca"
+        intensity={0.30}
+        color="#c7cdcb"
         onUpdate={(self) => self.layers.enable(1)}
       />
 

@@ -3,11 +3,14 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF, useTexture } from "@react-three/drei";
 import {
+  createHunyuanTreeMaterial,
   createInkFoliageCardMaterial,
   createJiangnanBakedMaterial,
+  createLushTreeCanopyMaterial,
   enhanceHunyuanPbrMaterial,
   getWarmLanternGlowTexture
 } from "./shaders";
+import basinMeta from "./basinMeta.json";
 import {
   CRUISING_BOAT_STATES,
   SIDE_CANALS,
@@ -1268,9 +1271,9 @@ function CruisingWupengBoats({ boatMesh, count = 4 }) {
     });
     const haloMat = new THREE.SpriteMaterial({
       map: getWarmLanternGlowTexture(),
-      color: "#ffae4e",
+      color: "#ffa948",
       transparent: true,
-      opacity: 0.74,
+      opacity: 0.64,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: true
@@ -1285,7 +1288,7 @@ function CruisingWupengBoats({ boatMesh, count = 4 }) {
       cap.layers.enable(1);
       cap.raycast = () => null;
       const halo = new THREE.Sprite(haloMat);
-      halo.scale.set(1.12, 1.12, 1.0);
+      halo.scale.set(1.32, 1.32, 1.0);
       halo.layers.enable(1);
       halo.raycast = () => null;
       g.add(body, cap, halo);
@@ -1497,81 +1500,247 @@ function InstancedRoofSeaKit({ gltfScene, placements, materials }) {
 }
 
 /**
- * Volumetric 3D Multi-Lobe Ancient Jiangnan Camphor Trees (18.9 KB GLB, 3 crown variants!)
- * Replaces flat X-cross asterisk planes with lush organic rounded green aerial crowns + baked AO!
+ * Real 3D Hunyuan Tree InstancedMesh (`hy-camphor-tree.glb` 92 KB / `hy-willow-tree.glb` 109 KB)
+ * - Plan A (Auto-Sink): computes geometry.boundingBox and sinks y = groundY - boxHeight * 0.08 * sy to bury root flares cleanly
+ * - Plan B (Shader Local Base-Clip): discards wide/tilted pedestal fringes below 6.8% height outside trunk radius
+ * - Unified Lighting: zero dark tint multiplying black (near #ffffff), top-bright/bottom-dark 0.78->1.12, unified height fog!
  */
-function InstancedCamphorTrees({ gltfScene, placements }) {
+function InstancedHunyuanTree({
+  gltfScene,
+  placements,
+  sinkFrac = 0.08,
+  baseCutFrac = 0.068,
+  trunkRadiusFrac = 0.095,
+  swayAmp = 0.09,
+  cacheKey = "hy-real-tree-v1"
+}) {
   const bundle = useMemo(() => {
     if (!gltfScene || !placements || !placements.length) return null;
-    const keys = ["Camphor_A", "Camphor_B", "Camphor_C"];
-    const partMap = {};
-    gltfScene.traverse((obj) => {
-      if (!obj.isMesh || !obj.geometry || !obj.name.includes("__")) return;
-      const [k, slot] = obj.name.split("__");
-      if (!partMap[k]) partMap[k] = [];
-      partMap[k].push({ slot, geometry: obj.geometry });
+    const found = extractFirstHunyuanMesh(gltfScene);
+    if (!found) return null;
+
+    const geo = found.geometry;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    const boxMinY = bb ? bb.min.y : 0.0;
+    const boxHeight = bb ? Math.max(0.5, bb.max.y - bb.min.y) : 9.0;
+    const cx = bb ? 0.5 * (bb.min.x + bb.max.x) : 0.0;
+    const cz = bb ? 0.5 * (bb.min.z + bb.max.z) : 0.0;
+
+    const mat = createHunyuanTreeMaterial(found.material, {
+      boxMinY,
+      boxHeight,
+      trunkCenterXZ: [cx, cz],
+      baseCutFrac,
+      trunkRadius: boxHeight * trunkRadiusFrac,
+      swayAmp,
+      cacheKey
     });
 
-    const barkMat = new THREE.MeshStandardMaterial({
-      color: "#4a3f35",
-      vertexColors: true,
-      roughness: 0.92,
-      metalness: 0.0,
-      fog: true
-    });
-    const canopyMat = new THREE.MeshStandardMaterial({
-      color: "#738f48",
-      vertexColors: true,
-      roughness: 0.86,
-      metalness: 0.0,
-      fog: true
-    });
-    const crownTints = [
-      new THREE.Color("#6e8c44"),
-      new THREE.Color("#5b783b"),
-      new THREE.Color("#7f9c4f"),
-      new THREE.Color("#648040"),
-      new THREE.Color("#889e52")
+    // Subtle natural luminance variation near #ffffff (NEVER dark multiplying black!)
+    const subtleTints = [
+      new THREE.Color("#ffffff"),
+      new THREE.Color("#f4f7f1"),
+      new THREE.Color("#eef3eb"),
+      new THREE.Color("#fafcf7"),
+      new THREE.Color("#f1f5ed")
     ];
 
-    const grouped = [[], [], []];
+    const im = new THREE.InstancedMesh(geo, mat, placements.length);
+    im.castShadow = false;
+    im.receiveShadow = false;
+    im.frustumCulled = false;
+    im.layers.enable(1);
+
+    const dummy = new THREE.Object3D();
     for (let i = 0; i < placements.length; i++) {
       const p = placements[i];
-      grouped[(p.variant || 0) % 3].push({ p, idx: i });
+      const sx = p.sx || p.scale || 1.0;
+      const sy = p.sy || p.scale || 1.0;
+      const sz = p.sz || p.scale || 1.0;
+      // Plan A: Auto-sink by boxHeight * sinkFrac so tree root flares seat firmly underground!
+      const groundY = p.y !== undefined ? p.y : TOWN_GROUND_Y;
+      const ySeated = groundY - boxMinY * sy - boxHeight * sinkFrac * sy;
+      dummy.position.set(p.x, ySeated, p.z);
+      dummy.rotation.set(p.tiltX || 0, p.rotY || 0, p.tiltZ || 0);
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+      im.setColorAt(i, subtleTints[i % subtleTints.length]);
     }
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+
+    return { im, mat };
+  }, [gltfScene, placements, sinkFrac, baseCutFrac, trunkRadiusFrac, swayAmp, cacheKey]);
+
+  useFrame((state) => {
+    if (bundle && bundle.mat.userData.uTime) {
+      bundle.mat.userData.uTime.value = state.clock.elapsedTime;
+    }
+  });
+
+  useEffect(() => {
+    return () => {
+      if (bundle) {
+        bundle.mat.dispose();
+        bundle.im.dispose();
+      }
+    };
+  }, [bundle]);
+
+  if (!bundle) return null;
+  return <primitive object={bundle.im} />;
+}
+
+/**
+ * Low Courtyard Shrubs (`Shrub_A` from `suzhou-camphor-trees.glb`)
+ */
+function InstancedCourtyardShrubs({ gltfScene, shrubPlacements }) {
+  const bundle = useMemo(() => {
+    if (!gltfScene || !shrubPlacements || !shrubPlacements.length) return null;
+    let shrubPart = null;
+    gltfScene.traverse((obj) => {
+      if (obj.isMesh && obj.geometry && obj.name.startsWith("Shrub_A__")) {
+        shrubPart = { geometry: obj.geometry, material: obj.material };
+      }
+    });
+    if (!shrubPart) return null;
+
+    const mat = createLushTreeCanopyMaterial(shrubPart.material, {
+      crownMinY: 0.15,
+      crownMaxY: 1.50,
+      isPine: false,
+      swayAmp: 0.03
+    });
+    const tints = [
+      new THREE.Color("#dde8d6"),
+      new THREE.Color("#d2e0cb"),
+      new THREE.Color("#e4ecd9")
+    ];
+    const im = new THREE.InstancedMesh(shrubPart.geometry, mat, shrubPlacements.length);
+    im.castShadow = false;
+    im.receiveShadow = false;
+    im.frustumCulled = false;
+    im.layers.enable(1);
+
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < shrubPlacements.length; i++) {
+      const p = shrubPlacements[i];
+      const sc = p.scale || 1.0;
+      dummy.position.set(p.x, (p.y ?? TOWN_GROUND_Y) - 0.05, p.z);
+      dummy.rotation.set(0, p.rotY || 0, 0);
+      dummy.scale.set((p.sx || sc) * 0.92, (p.sy || sc) * 0.85, (p.sz || sc) * 0.92);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+      im.setColorAt(i, tints[i % tints.length]);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    return { im, mat };
+  }, [gltfScene, shrubPlacements]);
+
+  useFrame((state) => {
+    if (bundle && bundle.mat.userData.uTime) {
+      bundle.mat.userData.uTime.value = state.clock.elapsedTime;
+    }
+  });
+
+  useEffect(() => {
+    return () => {
+      if (bundle) {
+        bundle.mat.dispose();
+        bundle.im.dispose();
+      }
+    };
+  }, [bundle]);
+
+  if (!bundle) return null;
+  return <primitive object={bundle.im} />;
+}
+
+/**
+ * Layer 3B: Sculptural 100% Opaque Suzhou Ancient Pine (`suzhou-ancient-pine.glb`, 45.0 KB Draco)
+ * Ruffled multi-clump volumetric pine-needle clouds + gnarly bark trunk (waterside corners + pagoda hill!)
+ */
+function InstancedAncientPines({ gltfScene, placements }) {
+  const bundle = useMemo(() => {
+    if (!gltfScene || !placements || !placements.length) return null;
+    const parts = [];
+    gltfScene.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry) return;
+      parts.push({ name: obj.name, geometry: obj.geometry, material: obj.material });
+    });
+    if (!parts.length) return null;
+
+    const pineTints = [
+      new THREE.Color("#a6ba9f"),
+      new THREE.Color("#98ae95"),
+      new THREE.Color("#b2c4a8")
+    ];
 
     const meshes = [];
-    const disposables = [barkMat, canopyMat];
+    const swayMats = [];
+    const disposables = [];
     const dummy = new THREE.Object3D();
 
-    for (let vi = 0; vi < 3; vi++) {
-      const list = grouped[vi];
-      const parts = partMap[keys[vi]];
-      if (!list.length || !parts) continue;
-      for (const part of parts) {
-        const isCanopy = part.slot === "Mat_Canopy";
-        const im = new THREE.InstancedMesh(part.geometry, isCanopy ? canopyMat : barkMat, list.length);
-        im.castShadow = false;
-        im.receiveShadow = false;
-        im.frustumCulled = false;
-        im.layers.enable(1);
-        for (let i = 0; i < list.length; i++) {
-          const { p, idx } = list[i];
-          dummy.position.set(p.x, p.y, p.z);
-          dummy.rotation.set(0, p.rotY || 0, 0);
-          dummy.scale.set(p.scale, p.scale * (0.94 + ((idx * 17) % 10) * 0.015), p.scale);
-          dummy.updateMatrix();
-          im.setMatrixAt(i, dummy.matrix);
-          if (isCanopy) im.setColorAt(i, crownTints[idx % crownTints.length]);
-        }
-        im.instanceMatrix.needsUpdate = true;
-        if (im.instanceColor) im.instanceColor.needsUpdate = true;
-        meshes.push(im);
-        disposables.push(im);
+    for (const part of parts) {
+      const isNeedles = /Needle|Canopy|Leaf/i.test(part.name);
+      let mat;
+      if (isNeedles) {
+        mat = createLushTreeCanopyMaterial(part.material, {
+          crownMinY: 2.2,
+          crownMaxY: 7.2,
+          isPine: true,
+          swayAmp: 0.055
+        });
+        swayMats.push(mat);
+      } else {
+        mat = enhanceHunyuanPbrMaterial(part.material, {
+          fogStart: 54.0,
+          fogEnd: 295.0,
+          waterDamp: 0.08,
+          brightness: 1.04,
+          plasterLift: 0.0,
+          roofSheen: 0.0,
+          alphaTest: 0.0,
+          vertexColors: false,
+          cacheKey: "hy-ancient-pine-bark-v4"
+        });
       }
+      disposables.push(mat);
+
+      const im = new THREE.InstancedMesh(part.geometry, mat, placements.length);
+      im.castShadow = false;
+      im.receiveShadow = false;
+      im.frustumCulled = false;
+      im.layers.enable(1);
+
+      for (let i = 0; i < placements.length; i++) {
+        const p = placements[i];
+        const baseSc = p.sc || p.scale || 1.0;
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(0, p.rotY || 0, 0);
+        dummy.scale.set(p.sx || baseSc, p.sy || baseSc * (p.syMul || 1.0), p.sz || baseSc);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+        if (isNeedles) im.setColorAt(i, pineTints[i % pineTints.length]);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      meshes.push(im);
+      disposables.push(im);
     }
-    return { meshes, disposables };
+    return { meshes, swayMats, disposables };
   }, [gltfScene, placements]);
+
+  useFrame((state) => {
+    if (!bundle) return;
+    const t = state.clock.elapsedTime;
+    for (let i = 0; i < bundle.swayMats.length; i++) {
+      bundle.swayMats[i].userData.uTime.value = t;
+    }
+  });
 
   useEffect(() => {
     return () => {
@@ -1705,6 +1874,10 @@ export default function SuzhouVillage({ quality }) {
   const annexLeantoGltf = useGLTF("assets/models/hy-annex-leanto.glb", DRACO_PATH);
   const oldWallGltf = useGLTF("assets/models/hy-old-wall.glb", DRACO_PATH);
   const scenicRocksGltf = useGLTF("assets/models/suzhou-scenic-rocks.glb", DRACO_PATH);
+  const camphorTreesGltf = useGLTF("assets/models/suzhou-camphor-trees.glb", DRACO_PATH);
+  const hyCamphorGltf = useGLTF("assets/models/hy-camphor-tree.glb", DRACO_PATH);
+  const hyWillowGltf = useGLTF("assets/models/hy-willow-tree.glb", DRACO_PATH);
+  const ancientPineGltf = useGLTF("assets/models/suzhou-ancient-pine.glb", DRACO_PATH);
 
   const sharedCottageMat = useMemo(() => {
     const src = extractFirstHunyuanMesh(oldCottageGltf.scene);
@@ -1829,6 +2002,7 @@ export default function SuzhouVillage({ quality }) {
       willow: [],
       shrub: [],
       woodland: [],
+      ancientPines: [],
       mooredBoats: [],
       eaveLanterns: [],
       windowGlows: [],
@@ -3048,28 +3222,43 @@ export default function SuzhouVillage({ quality }) {
     // Strict OBB clearance checker for ALL trees, willows & bamboo so ZERO foliage ever clips into a house roof or wall!
     const isTreeClear = (x, z, r = 2.4) => canPlaceOBB(makeOBB(x, z, 0, r, r), 0.18);
 
-    // Calm Overhanging Waterside Willows (strictly checked against placedOBBs, leaning gracefully over open canal!)
+    // Role 2 (20%): Real 3D Waterside Weeping Willows (`hy-willow-tree.glb`, 6.4m native height)
+    // Placed strictly along main canal banks, 4 side-canal mouths, bridge flanks & 水镜轩 edges (NEVER on slopes!)
     const overhangWillows = [
-      { z:  48.2, side: -1, lean: 0.28, sc: 0.78 },
-      { z:  20.2, side: -1, lean: 0.26, sc: 0.78 },
-      { z:  20.6, side:  1, lean: 0.26, sc: 0.76 },
-      { z: -20.0, side: -1, lean: 0.26, sc: 0.78 },
-      { z: -31.5, side:  1, lean: 0.26, sc: 0.78 }
+      { z:  48.2, side: -1, lean: 0.14, sc: 0.86 },
+      { z:  34.2, side:  1, lean: 0.12, sc: 0.82 }, // East-South side-canal mouth
+      { z:  20.2, side: -1, lean: 0.13, sc: 0.88 }, // White Stone Bridge West flank
+      { z:  20.6, side:  1, lean: 0.13, sc: 0.84 }, // White Stone Bridge East flank
+      { z:  -8.5, side:  1, lean: 0.12, sc: 0.82 }, // Corridor Bridge south-east
+      { z: -20.0, side: -1, lean: 0.14, sc: 0.90 }, // Corridor Bridge north-west
+      { z: -26.2, side: -1, lean: 0.12, sc: 0.84 }, // West-Mid side-canal mouth
+      { z: -31.5, side:  1, lean: 0.14, sc: 0.92 }, // 水镜轩 south-east corner
+      { z: -43.5, side: -1, lean: 0.12, sc: 0.88 }, // 水镜轩 west bay edge
+      { z: -55.5, side:  1, lean: 0.13, sc: 0.92 }, // 水镜轩 north-east bay
+      { z: -65.5, side:  1, lean: 0.11, sc: 0.84 }, // East-North side-canal mouth
+      { z: -82.5, side: -1, lean: 0.12, sc: 0.86 }, // West-North side-canal mouth
+      // Southern canal-mouth deep-ink weeping willow framing clusters (softens & closes straight southern levees when zooming out!)
+      { z:  63.2, side: -1, lean: 0.13, sc: 0.96, off: 2.2 },
+      { z:  67.5, side: -1, lean: 0.15, sc: 0.82, off: 3.4 },
+      { z:  75.2, side: -1, lean: 0.14, sc: 1.02, off: 1.9 },
+      { z:  64.4, side:  1, lean: 0.13, sc: 0.94, off: 2.4 },
+      { z:  70.2, side:  1, lean: 0.15, sc: 0.84, off: 3.6 },
+      { z:  77.6, side:  1, lean: 0.13, sc: 1.04, off: 2.0 }
     ];
     for (const ow of overhangWillows) {
-      const bp = bankPoint(ow.z, ow.side, 0.42);
-      const wx = bp.x - ow.side * 0.30;
-      if (!isTreeClear(wx + ow.side * 0.65, bp.z, 1.35)) continue;
+      const bp = bankPoint(ow.z, ow.side, ow.off !== undefined ? ow.off : 0.72);
+      const wx = bp.x - ow.side * 0.12;
+      if (!isTreeClear(wx + ow.side * 0.55, bp.z, 1.15)) continue;
       out.willow.push({
         x: wx,
-        y: 0.88,
+        y: getBankGroundHeight(wx, bp.z),
         z: bp.z,
-        rotY: bp.rotY + (rng() - 0.5) * 0.35,
+        rotY: rng() * Math.PI * 2,
         tiltZ: ow.side * ow.lean,
-        tiltX: (rng() - 0.5) * 0.06,
-        sx: ow.sc * 0.86,
-        sy: ow.sc * 1.04,
-        sz: ow.sc * 0.86,
+        tiltX: (rng() - 0.5) * 0.05,
+        sx: ow.sc * (0.94 + rng() * 0.14),
+        sy: ow.sc * (0.90 + rng() * 0.16),
+        sz: ow.sc * (0.94 + rng() * 0.14),
         seed: rng()
       });
     }
@@ -3140,30 +3329,30 @@ export default function SuzhouVillage({ quality }) {
       if (isTreeClear(pWillow.x, pWillow.z, 1.15)) {
         out.willow.push({
           x: pWillow.x,
-          y: TOWN_GROUND_Y - 0.10,
+          y: TOWN_GROUND_Y,
           z: pWillow.z,
           rotY: 0.4,
-          tiltZ: -0.06,
-          tiltX: 0.04,
-          sx: 0.96,
-          sy: 1.24,
-          sz: 0.96,
+          tiltZ: -0.05,
+          tiltX: 0.03,
+          sx: 0.90,
+          sy: 0.95,
+          sz: 0.90,
           seed: 0.37
         });
       }
-      // Tall sparse dark-green waterside weeping willow framing the right foreground edge behind 两仪亭 bamboo
+      // Graceful waterside weeping willow framing the right foreground edge behind 两仪亭 bamboo
       const pHeroWillow = bankPoint(48.2, 1, 8.6);
       if (isTreeClear(pHeroWillow.x, pHeroWillow.z, 1.05)) {
         out.willow.push({
           x: pHeroWillow.x,
-          y: TOWN_GROUND_Y - 0.10,
+          y: TOWN_GROUND_Y,
           z: pHeroWillow.z,
           rotY: 1.15,
-          tiltZ: -0.09,
-          tiltX: 0.03,
-          sx: 1.08,
-          sy: 1.58,
-          sz: 1.08,
+          tiltZ: -0.07,
+          tiltX: 0.02,
+          sx: 0.98,
+          sy: 1.04,
+          sz: 0.98,
           seed: 0.61
         });
       }
@@ -3403,119 +3592,189 @@ export default function SuzhouVillage({ quality }) {
     // =========================================================================
 
     // =========================================================================
-    // 7. REAL TEXTURED MULTI-CAP LEAFY ANCIENT TREES (STRICTLY OBB-CLEARED — ZERO ROOF CLIPPING!)
+    // 7. THREE-ROLE REAL 3D JIANGNAN FOREST SYSTEM (70% 香樟 · 20% 垂柳 · 10% 迎客古松)
+    //    - Tight organic 3-5 tree clusters (0.65x..1.35x dramatic height spread -> ZERO orchard grid!)
+    //    - ZERO stray lonely trees on distant mountain slopes or at the far northern canal exit!
     // =========================================================================
-    const heroTrees = [
-      { z: -31.2, side: -1, off: 3.4, sc: 0.68 },
-      { z: -31.2, side:  1, off: 3.4, sc: 0.68 },
-      { z: -56.2, side: -1, off: 3.6, sc: 0.72 },
-      { z: -56.2, side:  1, off: 3.6, sc: 0.72 },
-      { z:  20.2, side: -1, off: 3.0, sc: 0.62 },
-      { z:  20.2, side:  1, off: 3.0, sc: 0.62 },
-      { z: -19.8, side: -1, off: 3.2, sc: 0.64 },
-      { z: -19.8, side:  1, off: 3.2, sc: 0.64 }
+    const pushCamphorClump = (cx, cz, count, spread = 4.6, leadMin = 1.06, leadMax = 1.35) => {
+      for (let k = 0; k < count; k++) {
+        const isLead = k === 0;
+        const ang = (k / Math.max(1, count - 1)) * Math.PI * 2 + rng() * 0.9;
+        const rad = isLead ? 0.0 : 2.3 + rng() * spread;
+        const x = cx + Math.cos(ang) * rad;
+        const z = cz + Math.sin(ang) * rad;
+        // Keep northern canal exit open (no lonely isolated tree standing in the canal mouth!)
+        const rx = riverCenterX(z);
+        const hw = riverHalfWidth(z);
+        if (Math.abs(x - rx) < hw + 5.8) continue;
+        // Dramatic organic height/scale contrast (0.65x..1.35x: tall canopy mother + lower flanking saplings!)
+        const sc = isLead
+          ? leadMin + rng() * (leadMax - leadMin)
+          : 0.65 + rng() * 0.42;
+        if (!isTreeClear(x, z, 2.3 * sc)) continue;
+        out.woodland.push({
+          x,
+          y: getBankGroundHeight(x, z),
+          z,
+          rotY: rng() * Math.PI * 2,
+          sx: sc * (0.94 + rng() * 0.14),
+          sy: sc * (0.88 + rng() * 0.18),
+          sz: sc * (0.94 + rng() * 0.14),
+          seed: rng()
+        });
+      }
+    };
+
+    // Role 1 (70%): Tight 3-5 Tree Camphor Clumps hugging outer village eaves & northern rooftop fringe!
+    const maxTownD = isLow ? 35.0 : 52.0;
+    const lateralClumps = isLow
+      ? [
+          { z:  54, side: -1, off: 4, n: 3 }, { z:  16, side: -1, off: 3, n: 3 },
+          { z: -26, side: -1, off: 4, n: 4 }, { z: -72, side: -1, off: 3, n: 4 },
+          { z:  50, side:  1, off: 4, n: 3 }, { z:   8, side:  1, off: 4, n: 3 },
+          { z: -38, side:  1, off: 3, n: 4 }, { z: -82, side:  1, off: 4, n: 4 }
+        ]
+      : [
+          { z:  56, side: -1, off: 3.5, n: 4 }, { z:  30, side: -1, off: 6.5, n: 4 },
+          { z:   4, side: -1, off: 2.8, n: 5 }, { z: -24, side: -1, off: 5.5, n: 4 },
+          { z: -54, side: -1, off: 3.2, n: 5 }, { z: -86, side: -1, off: 4.5, n: 5 },
+          { z:  52, side:  1, off: 4.0, n: 4 }, { z:  24, side:  1, off: 3.0, n: 5 },
+          { z:  -4, side:  1, off: 6.0, n: 4 }, { z: -34, side:  1, off: 3.2, n: 5 },
+          { z: -66, side:  1, off: 5.0, n: 4 }, { z: -92, side:  1, off: 3.5, n: 5 }
+        ];
+    for (const cl of lateralClumps) {
+      const rx = riverCenterX(cl.z);
+      const hw = riverHalfWidth(cl.z);
+      const cx = rx + cl.side * (hw + maxTownD + cl.off);
+      pushCamphorClump(cx, cl.z, cl.n, 4.8, 1.05, 1.34);
+    }
+
+    // (b) Lush Clustered Northern Roofline & Foothill Forest Belt (welds rear rooftops seamlessly into dark green hills!)
+    const northGroves = isLow
+      ? [
+          { x: -74, z: -116, n: 4 }, { x: -42, z: -116, n: 4 }, { x: -20, z: -114, n: 3 },
+          { x:  18, z: -116, n: 4 }, { x:  48, z: -118, n: 4 }, { x:  74, z:  -92, n: 4 },
+          { x:  84, z: -114, n: 4 }, { x: -82, z: -130, n: 4 }, { x:  38, z: -132, n: 4 }
+        ]
+      : [
+          { x: -86, z: -114, n: 5 }, { x: -66, z: -116, n: 5 }, { x: -46, z: -118, n: 5 }, { x: -26, z: -112, n: 4 },
+          { x:  16, z: -114, n: 5 }, { x:  38, z: -118, n: 5 }, { x:  62, z: -115, n: 5 }, { x:  84, z: -116, n: 5 },
+          // Second deeper undulating forest fringe welding rear town edge into the lower mountain base!
+          { x: -94, z: -130, n: 5 }, { x: -64, z: -132, n: 5 }, { x: -36, z: -130, n: 4 },
+          { x:  24, z: -130, n: 5 }, { x:  54, z: -130, n: 5 }, { x:  86, z: -132, n: 5 },
+          // Right-rear town-to-foothill gap closure (staggered camphors hiding the bare eastern slope!)
+          { x:  73, z:  -82, n: 5 }, { x:  83, z: -101, n: 5 }
+        ];
+    for (const ng of northGroves) {
+      pushCamphorClump(ng.x, ng.z, ng.n, 5.2, 1.08, 1.35);
+    }
+
+    // (b2) Compact 3.5-6.5m 3D Camphor Clusters tucked ONLY into near-hill feet, valley saddles & rear town edge!
+    // Uses exact Blender basin foothill anchors (y = 1.2..10.5m, z = -135..-178m) in tight 3-5 tree organic pockets (0 extra draw calls!)
+    const foothillAnchors = (basinMeta.hillsideTrees || []).filter(
+      (ht) => ht.z <= -135 && ht.z >= -178 && ht.y >= 1.0 && ht.y <= 10.5 && Math.abs(ht.x) <= 108 && Math.abs(ht.x) >= 16
+    );
+    const maxFoothillClusters = isLow ? 8 : 16;
+    const pickedAnchors = [];
+    for (let i = 0; i < foothillAnchors.length && pickedAnchors.length < maxFoothillClusters; i++) {
+      const cand = foothillAnchors[i];
+      // Keep minimum 14m spacing between clusters so they form organic irregular 3-5 tree pockets, NEVER a uniform carpet!
+      if (pickedAnchors.some((p) => Math.hypot(p.x - cand.x, p.z - cand.z) < 14.0)) continue;
+      pickedAnchors.push(cand);
+      const count = isLow ? 3 : (3 + Math.floor(rng() * 3)); // 3-5 compact trees per cluster
+      for (let k = 0; k < count; k++) {
+        const ang = (k / count) * Math.PI * 2 + rng() * 1.1;
+        const rad = k === 0 ? 0.0 : 1.8 + rng() * 3.2;
+        const tx = cand.x + Math.cos(ang) * rad;
+        const tz = cand.z + Math.sin(ang) * rad;
+        // Scale 0.39..0.70 on native ~9.2m camphor -> exact 3.5..6.5m height!
+        const sc = 0.39 + rng() * 0.31;
+        out.woodland.push({
+          x: tx,
+          y: Math.max(TOWN_GROUND_Y, cand.y - 0.25),
+          z: tz,
+          rotY: rng() * Math.PI * 2,
+          sx: sc * (0.94 + rng() * 0.14),
+          sy: sc * (0.90 + rng() * 0.16),
+          sz: sc * (0.94 + rng() * 0.14),
+          seed: rng()
+        });
+      }
+    }
+
+    // (c) Southern Outer Flank Clumps + Southern Canal-Mouth Wet Dark Shrub & Mossy Rock Clusters (breaks rigid levees!)
+    const southGroves = isLow
+      ? [{ x: -44, z: 76, n: 3 }, { x: 46, z: 78, n: 3 }]
+      : [
+          { x: -56, z: 76, n: 4 }, { x: -36, z: 82, n: 3 },
+          { x:  38, z: 80, n: 4 }, { x:  60, z: 75, n: 4 }
+        ];
+    for (const sg of southGroves) {
+      pushCamphorClump(sg.x, sg.z, sg.n, 4.4, 0.96, 1.24);
+    }
+
+    const southLeveeClusters = [
+      { z: 61.8, side: -1, off: 2.1, sc: 0.78 },
+      { z: 65.5, side: -1, off: 2.8, sc: 0.92 },
+      { z: 69.4, side: -1, off: 1.9, sc: 0.84 },
+      { z: 74.0, side: -1, off: 2.5, sc: 0.96 },
+      { z: 79.2, side: -1, off: 2.0, sc: 0.86 },
+      { z: 62.6, side:  1, off: 2.3, sc: 0.80 },
+      { z: 66.8, side:  1, off: 3.0, sc: 0.94 },
+      { z: 71.5, side:  1, off: 2.0, sc: 0.86 },
+      { z: 76.2, side:  1, off: 2.6, sc: 0.98 },
+      { z: 81.0, side:  1, off: 2.2, sc: 0.88 }
     ];
-    for (const ht of heroTrees) {
-      const bp = bankPoint(ht.z, ht.side, ht.off);
-      // Only spawn when a full canopy clearance exists around the trunk (never stab through roofs!)
-      if (!isTreeClear(bp.x, bp.z, 3.2 * ht.sc)) continue;
-      out.woodland.push({
+    for (const sl of southLeveeClusters) {
+      const bp = bankPoint(sl.z, sl.side, sl.off);
+      const gy = getBankGroundHeight(bp.x, bp.z);
+      out.shrub.push({
         x: bp.x,
-        y: TOWN_GROUND_Y - 0.25,
+        y: gy - 0.14,
         z: bp.z,
         rotY: rng() * Math.PI * 2,
-        sx: ht.sc * 0.88,
-        sy: ht.sc * 0.96,
-        sz: ht.sc * 0.88,
+        sx: sl.sc * 1.12,
+        sy: sl.sc * 0.82,
+        sz: sl.sc * 1.12,
         seed: rng()
       });
-    }
-    // Breathable village-edge tree belt (1–2 organic layers hugging the houses so rice paddies & fish ponds frame the outer horizon!)
-    const maxTownD = isLow ? 34.0 : 52.0;
-    const outerStep = isLow ? 13.0 : 10.5;
-    const zTreeMin = isLow ? -98 : -140;
-    for (let z = 64; z >= zTreeMin; z -= outerStep) {
-      for (const side of [-1, 1]) {
-        const edgeWave = Math.sin(z * 0.068 + side * 1.35) * 3.8 + Math.cos(z * 0.031 - side * 0.7) * 2.4;
-        // Occasional natural gaps looking straight from town lanes out toward the rice paddies!
-        const gapOpen = Math.sin(z * 0.095 - side * 0.8) > 0.72;
-        const layers = isLow
-          ? [maxTownD + 3.2]
-          : gapOpen
-            ? [maxTownD + 2.8]
-            : [maxTownD + 2.8, maxTownD + 9.2 + edgeWave * 0.45];
-        for (const dOut of layers) {
-          if (rng() < 0.16) continue; // airy organic breathing gaps
-          const rx = riverCenterX(z);
-          const hw = riverHalfWidth(z);
-          const x = rx + side * (hw + Math.max(maxTownD + 2.0, dOut) + (rng() - 0.5) * 3.2);
-          const tz = z + (rng() - 0.5) * 3.0;
-          const sc = 0.96 + rng() * 0.42;
-          if (!isTreeClear(x, tz, 3.0 * sc * 0.72)) continue;
-          out.woodland.push({
-            x,
-            y: getBankGroundHeight(x, tz) - 0.35,
-            z: tz,
-            rotY: rng() * Math.PI * 2,
-            sx: sc * 1.05,
-            sy: sc * 0.94,
-            sz: sc * 1.05,
-            seed: rng()
-          });
-        }
+      if (rng() > 0.35) {
+        out.shrub.push({
+          x: bp.x + sl.side * (1.1 + rng() * 1.0),
+          y: gy - 0.16,
+          z: bp.z + (rng() - 0.5) * 1.6,
+          rotY: rng() * Math.PI * 2,
+          sx: sl.sc * 0.82,
+          sy: sl.sc * 0.68,
+          sz: sl.sc * 0.82,
+          seed: rng()
+        });
       }
+      addRockCluster(sl.z + 0.6, sl.side, sl.off - 0.45, 3, 0.72);
     }
-    // Dense Northern & Southern Horizon Back-Wall Woodland Belts (seals BOTH North & South aerial edges cleanly on desktop & mobile!)
-    const northRows = isLow ? [-116, -130, -140] : [-114, -129, -139];
-    const northStep = isLow ? 9.2 : 7.8;
-    for (const nz of northRows) {
-      const rx = riverCenterX(nz);
-      const hw = riverHalfWidth(nz);
-      for (const side of [-1, 1]) {
-        for (let d = 3.8; d <= maxTownD + 22.0; d += northStep) {
-          const x = rx + side * (hw + d + (rng() - 0.5) * 2.8);
-          const tz = nz + (rng() - 0.5) * 3.2;
-          const sc = 1.44 + rng() * 0.48;
-          if (!isTreeClear(x, tz, 3.4 * sc * 0.72)) continue;
-          out.woodland.push({
-            x,
-            y: getBankGroundHeight(x, tz) - 0.40,
-            z: tz,
-            rotY: rng() * Math.PI * 2,
-            sx: sc * 1.15,
-            sy: sc * 1.06,
-            sz: sc * 1.15,
-            seed: rng()
-          });
-        }
-      }
+
+    // Role 3 (10%): 6 Hand-Picked Sculptural Hero Ancient Pines (`suzhou-ancient-pine.glb`)
+    // Strictly focal points ONLY: 4 waterside bridge/rock corners + 2 behind/flanking the Pagoda rear slope (NEVER blocking the tower!)
+    const pineSpots = [
+      { z: -29.2, side: -1, off: 2.8, rotY: 0.55, sc: 0.94 },
+      { z: -55.8, side:  1, off: 3.2, rotY: -2.1, sc: 0.90 },
+      { z:  20.6, side: -1, off: 2.6, rotY: 1.15, sc: 0.82 },
+      { z: -20.2, side:  1, off: 2.8, rotY: -1.35, sc: 0.86 }
+    ];
+    for (const ps of pineSpots) {
+      const bp = bankPoint(ps.z, ps.side, ps.off);
+      if (!isTreeClear(bp.x, bp.z, 2.0)) continue;
+      out.ancientPines.push({
+        x: bp.x,
+        y: TOWN_GROUND_Y - 0.08,
+        z: bp.z,
+        rotY: ps.rotY,
+        sx: ps.sc,
+        sy: ps.sc,
+        sz: ps.sc
+      });
     }
-    // Southern Horizon Woodland Belt (keeps opening canal vista |x| < 18 open while sealing bare South banks in aerial view!)
-    const southRows = isLow ? [66, 76] : [66, 75, 85];
-    for (const sz of southRows) {
-      const rx = riverCenterX(sz);
-      const hw = riverHalfWidth(sz);
-      for (const side of [-1, 1]) {
-        for (let d = 9.5; d <= maxTownD + 20.0; d += 7.8) {
-          const x = rx + side * (hw + d + (rng() - 0.5) * 2.8);
-          const tz = sz + (rng() - 0.5) * 3.2;
-          // Leave opening camera entrance corridor (z < 70, |x| < 16) completely clear!
-          if (tz < 70.0 && Math.abs(x) < 16.0) continue;
-          const sc = 1.40 + rng() * 0.46;
-          if (!isTreeClear(x, tz, 3.4 * sc * 0.72)) continue;
-          out.woodland.push({
-            x,
-            y: getBankGroundHeight(x, tz) - 0.40,
-            z: tz,
-            rotY: rng() * Math.PI * 2,
-            sx: sc * 1.14,
-            sy: sc * 1.05,
-            sz: sc * 1.14,
-            seed: rng()
-          });
-        }
-      }
-    }
+    // Clean Pagoda silhouette: pale hillside mini-pines removed so the 7-tier pagoda stands crisply against dark green slopes!
 
     // Convert every courtyard wall in `out.walls` into 100% REAL kitbashed tiled PBR segments (`hy-old-wall.glb`, native 4.0 x 2.25m)!
     // Splits segments > 5.8m into contiguous ~4m panels so 3D coping tiles stay crisp & unstretched!
@@ -3596,11 +3855,28 @@ export default function SuzhouVillage({ quality }) {
         stoneMat={plinthMat}
       />
 
-      {/* Real Textured Multi-Cap Leafy Foliage (3-cross + dual domed canopy caps -> lush from top-down & eye-level!) */}
+      {/* Waterside Bamboo + 3-Role Real 3D Trees (70% Hunyuan Camphor · 20% Hunyuan Willow · 10% Hero Ancient Pines) */}
       <InstancedInkFoliage placements={layout.bamboo} material={foliageMats.bamboo} width={4.0} height={5.4} crossCount={3} reflect />
-      <InstancedInkFoliage placements={layout.willow} material={foliageMats.willow} width={3.7} height={5.0} crossCount={3} reflect />
-      <InstancedInkFoliage placements={layout.shrub} material={foliageMats.shrub} width={2.8} height={1.9} crossCount={3} addCanopyCap />
-      <InstancedInkFoliage placements={layout.woodland} material={foliageMats.woodland} width={8.0} height={7.6} crossCount={3} addCanopyCap />
+      <InstancedHunyuanTree
+        gltfScene={hyCamphorGltf.scene}
+        placements={layout.woodland}
+        sinkFrac={0.085}
+        baseCutFrac={0.075}
+        trunkRadiusFrac={0.09}
+        swayAmp={0.085}
+        cacheKey="hy-real-camphor-v1"
+      />
+      <InstancedHunyuanTree
+        gltfScene={hyWillowGltf.scene}
+        placements={layout.willow}
+        sinkFrac={0.08}
+        baseCutFrac={0.072}
+        trunkRadiusFrac={0.09}
+        swayAmp={0.11}
+        cacheKey="hy-real-willow-v1"
+      />
+      <InstancedCourtyardShrubs gltfScene={camphorTreesGltf.scene} shrubPlacements={layout.shrub} />
+      <InstancedAncientPines gltfScene={ancientPineGltf.scene} placements={layout.ancientPines} />
 
       {/* 3 Gently Drifting / Cruising Wupeng Boats (continuous slow closed-loop flow passing under both bridges!) */}
       <CruisingWupengBoats boatMesh={boatMesh} count={4} />

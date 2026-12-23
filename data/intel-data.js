@@ -24,7 +24,7 @@ window.INTEL_DATA = {
           "date": "2026-12-04"
         },
         {
-          "title": "Why Choosing a Patient-Controlled Device versus an Autoinjector Could Differentiate Self-Injected Products and Speed The",
+          "title": "Why Choosing a Patient-Controlled Device versus an Autoinjector Could Differentiate Self-Injected Products and Speed Time to Market",
           "url": "https://www.westpharma.com/blog/2026/december/patient-controlled-self-injection-device-vs-autoinjector",
           "source": "官网-新闻",
           "category": "产品/技术",

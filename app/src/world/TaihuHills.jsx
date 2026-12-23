@@ -5,12 +5,12 @@ import { useTexture } from "@react-three/drei";
 import {
   JIANGNAN_HEIGHT_FOG_GLSL,
   JIANGNAN_PALETTE,
+  createCloudAtlasWispMaterial,
   createJiangnanBakedMaterial,
-  createRidgeCanopyMaterial,
-  createTaihuHillMaterial,
-  createValleyMistMaterial,
+  createTaihuBasinTerrainMaterial,
   createXuanSkyMaterial
 } from "./shaders";
+import basinMeta from "./basinMeta.json";
 import { SIDE_CANALS, SUB_BRANCHES, TOWN_GROUND_Y, getBankGroundHeight, isInsideSideCanal, isInsideSpecificSideCanal, isInsideSpecificSubBranch, leftBankX, rightBankX, riverCenterX, riverHalfWidth, sideCanalCenterZ, sideCanalHalfWidth, subBranchCenterZ, subBranchHalfWidth } from "./riverMath";
 
 /**
@@ -610,9 +610,9 @@ function createOuterWaterPaddyMaterial() {
         float ndv = clamp(V.y, 0.04, 1.0);
         float fresnel = pow(1.0 - ndv, 3.2);
 
-        vec3 deepWater = vec3(0.115, 0.165, 0.155);
-        vec3 skySheen  = vec3(0.74, 0.78, 0.80);
-        vec3 col = mix(deepWater, skySheen, clamp(0.16 + fresnel * 0.62 + (rip - 0.5) * 0.10, 0.0, 0.85));
+        vec3 deepWater = vec3(0.062, 0.094, 0.088);
+        vec3 skySheen  = vec3(0.42, 0.46, 0.48);
+        vec3 col = mix(deepWater, skySheen, clamp(0.10 + fresnel * 0.46 + (rip - 0.5) * 0.08, 0.0, 0.62));
 
         vec2 warped = p * 0.042 + vec2(pwNoise(p * 0.015), pwNoise(p * 0.015 + 9.2)) * 0.35;
         vec2 cell = abs(fract(warped) - 0.5);
@@ -634,182 +634,155 @@ function createOuterWaterPaddyMaterial() {
   });
 }
 
-function buildRingTaihuRangeGeometry({
-  radius = 210,
-  radialDepth = 46,
-  segsTheta = 104,
-  segsR = 8,
-  baseY = -2.2,
-  centerZ = -35,
-  frontPeakH = 36.0,
-  sidePeakH = 22.0,
-  backPeakH = 24.0,
-  peaks = [],
-  noiseAmp = 5.2,
-  ridgeAmp = 3.8,
-  seed = 11
-}) {
+/**
+ * Layer 2: Non-uniform center-dense horizontal grid displaced on GPU by Blender-baked taihu_basin_height.webp.
+ * - Concentrates vertex density (~2.8m spacing) right across the foothill spurs & pagoda hill!
+ * - Exact UV mapping (u = (x - centerX)/size + 0.5, v = 0.5 - (z - centerZ)/size) matches build_taihu_basin_terrain.py 1:1.
+ */
+function buildTaihuBasinGeometry(meta, isLow) {
+  const segs = isLow ? 128 : 176;
+  const halfSize = meta.size * 0.5;
   const positions = [];
-  const colors = [];
+  const uvs = [];
   const indices = [];
 
-  const crestHeights = new Float32Array(segsTheta + 1);
-  for (let it = 0; it <= segsTheta; it++) {
-    // Wrap exact final vertex to theta = 0 for mathematically identical position & normal!
-    const theta = it === segsTheta ? 0 : (it / segsTheta) * Math.PI * 2.0;
-    const cs = Math.cos(theta);
-    const sn = Math.sin(theta);
+  for (let iz = 0; iz <= segs; iz++) {
+    const tz = (iz / segs) * 2.0 - 1.0; // -1 (South) -> +1 (North)
+    const wz = 0.62 * tz + 0.38 * tz * tz * tz;
+    const z = meta.centerZ - wz * halfSize; // +450 (South, v=0) -> -510 (North, v=1)
+    const v = 0.5 - (z - meta.centerZ) / meta.size;
 
-    // Smooth directional envelope: taller main Taihu ranges ahead (θ=0 -> -Z), gentler rolling hills on sides/back
-    const frontWeight = Math.pow(Math.max(0, cs), 1.6);
-    const backWeight = Math.pow(Math.max(0, -cs), 1.4);
-    const sideWeight = Math.pow(Math.abs(sn), 1.4);
-    let h = sidePeakH * sideWeight + frontPeakH * 0.44 * frontWeight + backPeakH * 0.72 * backWeight + 5.5;
+    for (let ix = 0; ix <= segs; ix++) {
+      const tx = (ix / segs) * 2.0 - 1.0; // -1 (West) -> +1 (East)
+      const wx = 0.62 * tx + 0.38 * tx * tx * tx;
+      const x = meta.centerX + wx * halfSize;
+      const u = (x - meta.centerX) / meta.size + 0.5;
 
-    // Asymmetric named summits using circular angular distance (100% periodic!)
-    for (let k = 0; k < peaks.length; k++) {
-      const pk = peaks[k];
-      let dAng = theta - pk.ang;
-      while (dAng > Math.PI) dAng -= Math.PI * 2;
-      while (dAng < -Math.PI) dAng += Math.PI * 2;
-      const skew = dAng < 0 ? 1.0 : pk.skew || 0.86;
-      const u = (dAng * skew) / pk.w;
-      h += pk.h * Math.exp(-u * u * 0.5);
-    }
-
-    // Purely periodic multi-octave harmonics + unit-circle FBM (guaranteed zero seam at θ=0/2π!)
-    const harmonicWave =
-      Math.sin(theta * 3.0 + seed * 1.1) * (noiseAmp * 0.42) +
-      Math.cos(theta * 5.0 - seed * 0.7) * (noiseAmp * 0.30) +
-      Math.sin(theta * 7.0 + seed * 2.3) * (noiseAmp * 0.18);
-    const fbmCrest = (hillFbm(cs * 3.2 + seed * 0.3, sn * 3.2 - seed * 0.2, seed, 4) - 0.5) * (noiseAmp * 1.45);
-    const ridgeCrest = (hillRidgedFbm(cs * 6.2 + 1.2, sn * 6.2 - 0.9, seed + 31, 3) - 0.45) * (ridgeAmp * 1.25);
-    const microCrest = (hillRidgedFbm(cs * 14.0 - 0.8, sn * 14.0 + 1.4, seed + 73, 2) - 0.48) * (ridgeAmp * 0.42);
-
-    crestHeights[it] = Math.max(3.5, h + harmonicWave + fbmCrest + ridgeCrest + microCrest);
-  }
-
-  for (let ir = 0; ir <= segsR; ir++) {
-    const tr = ir / segsR;
-    const rOffset = (tr - 0.5) * radialDepth;
-    const rProfile = Math.pow(Math.sin(tr * Math.PI), 0.76);
-
-    for (let it = 0; it <= segsTheta; it++) {
-      const theta = it === segsTheta ? 0 : (it / segsTheta) * Math.PI * 2.0;
-      const cs = Math.cos(theta);
-      const sn = Math.sin(theta);
-
-      // Gentle radial meander so the ring feels like sculpted mountain chains, never a cylinder
-      const radialMeander =
-        Math.sin(theta * 4.0 + seed) * (radialDepth * 0.22) +
-        (hillNoise(cs * 3.2 + seed, sn * 3.2, seed) - 0.5) * (radialDepth * 0.18);
-      const r = radius + rOffset + radialMeander;
-
-      // θ = 0 points straight down -Z (canal horizon); θ = +π/2 is +X (East); θ = -π/2 is -X (West)
-      const x = r * sn;
-      const z = centerZ - r * cs;
-
-      const maxH = crestHeights[it];
-      const gully = (hillFbm(cs * 5.2 + tr * 1.4, sn * 5.2 - tr * 1.1, seed + 53, 3) - 0.5) * 2.0;
-      const spur = (hillRidgedFbm(cs * 7.5 + tr * 1.8, sn * 7.5, seed + 89, 2) - 0.45) * (ridgeAmp * 0.85);
-      const localH = Math.max(0, maxH * rProfile + (gully * 1.9 + spur) * rProfile);
-      const y = baseY + localH;
-
-      positions.push(x, y, z);
-
-      const hNorm = Math.max(0, Math.min(1, localH / Math.max(4.0, maxH)));
-      const fold = Math.max(0, Math.min(1, 0.5 - gully * 0.52));
-      const ao = Math.max(0.52, Math.min(1.0, 0.70 + hNorm * 0.26 - Math.max(0, -gully) * 0.16));
-      colors.push(hNorm, fold, ao);
+      positions.push(x, 0.0, z);
+      uvs.push(u, v);
     }
   }
 
-  const row = segsTheta + 1;
-  for (let ir = 0; ir < segsR; ir++) {
-    for (let it = 0; it < segsTheta; it++) {
-      const a = ir * row + it;
+  const row = segs + 1;
+  for (let iz = 0; iz < segs; iz++) {
+    for (let ix = 0; ix < segs; ix++) {
+      const a = iz * row + ix;
       const b = a + 1;
       const c = a + row;
       const d = c + 1;
-      // Front-facing inward toward the town center + upward normals
+      // (+X) x (-Z) = +Y upward front-facing winding
       indices.push(a, b, c, b, d, c);
     }
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-
-  // Also build a feathered 360° forest canopy silhouette ribbon hugging the exact mountain ridge crest!
-  const canopyPos = [];
-  const canopyUvs = [];
-  const canopyIdx = [];
-  const bandH = Math.max(7.5, frontPeakH * 0.28);
-  const tilesAround = Math.max(8, Math.round((2 * Math.PI * radius) / 96));
-  for (let it = 0; it <= segsTheta; it++) {
-    const theta = it === segsTheta ? 0 : (it / segsTheta) * Math.PI * 2.0;
-    const cs = Math.cos(theta);
-    const sn = Math.sin(theta);
-    const radialMeander =
-      Math.sin(theta * 4.0 + seed) * (radialDepth * 0.22) +
-      (hillNoise(cs * 3.2 + seed, sn * 3.2, seed) - 0.5) * (radialDepth * 0.18);
-    const r = radius + radialMeander;
-    const x = r * sn;
-    const z = centerZ - r * cs;
-    const crestY = baseY + crestHeights[it];
-    const u = (it / segsTheta) * tilesAround;
-    canopyPos.push(x, crestY - bandH * 0.34, z);
-    canopyUvs.push(u, 0.0);
-    canopyPos.push(x, crestY + bandH * 0.66, z);
-    canopyUvs.push(u, 1.0);
-  }
-  for (let it = 0; it < segsTheta; it++) {
-    const a = it * 2;
-    const b = a + 1;
-    const c = a + 2;
-    const d = a + 3;
-    canopyIdx.push(a, c, b, b, c, d);
-  }
-  const canopyGeo = new THREE.BufferGeometry();
-  canopyGeo.setAttribute("position", new THREE.Float32BufferAttribute(canopyPos, 3));
-  canopyGeo.setAttribute("uv", new THREE.Float32BufferAttribute(canopyUvs, 2));
-  canopyGeo.setIndex(canopyIdx);
-  canopyGeo.computeVertexNormals();
-
-  return { geo, canopyGeo };
-}
-
-/**
- * 360° Seamless Cylindrical Valley Mist Ribbon Geometry (placed between mountain layers & outer town perimeter)
- */
-function buildMistCylinderGeometry(radius, bottomY, topY, centerZ = -30, segs = 72) {
-  const positions = [];
-  const uvs = [];
-  const indices = [];
-  for (let i = 0; i <= segs; i++) {
-    const t = i / segs;
-    const theta = t * Math.PI * 2.0;
-    const x = Math.sin(theta) * radius;
-    const z = centerZ - Math.cos(theta) * radius;
-    positions.push(x, bottomY, z);
-    uvs.push(t, 0.0);
-    positions.push(x, topY, z);
-    uvs.push(t, 1.0);
-  }
-  for (let i = 0; i < segs; i++) {
-    const a = i * 2;
-    const b = a + 1;
-    const c = a + 2;
-    const d = a + 3;
-    indices.push(a, c, b, b, c, d);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   return geo;
+}
+
+/**
+ * Layer 4: 1-Draw-Call Photorealistic Mountain Sea of Clouds (cloud_wisps_atlas.webp, 2x2 RGBA sprites)
+ * Weaves 26-36 large soft-edged photographic cloud cards behind the town tree belt (half-veiling the pagoda hillside),
+ * through the northern canal valley pass, and between the near/mid/far eroded Taihu mountain saddles!
+ */
+function buildAtlasCloudSeaMesh(atlasMap, pagodaPos, isLow) {
+  const spots = [];
+  let s = 20261231 >>> 0;
+  const rng = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const [px, py, pz] = pagodaPos || [-83.6, 24.3, -215.0];
+
+  // A. Reference-Matched Curated Fluffy Mountain Clouds (17 desktop / 10 mobile-low cards -> silky 120 FPS!)
+  //    1) Pagoda Cradle Cloud (wraps Pagoda lower hill slope cleanly without blocking tower tiers!)
+  //    2) Town-Rear Silhouette Mist Belt (fluffy white mist behind rear dark tiled roofs separating town <-> foothills!)
+  //    3) Diagonal Valley Sea of Clouds (drapes low under Pagoda, climbs diagonally up center-right mountain saddles!)
+  //    4) Far Ridge Crown Veil (gossamer cloud veil softening the farthest mountain skyline!)
+  const heroClouds = [
+    // (1) Pagoda foot cradle cloud + left eaves mist
+    { x: px + 14, y: py - 10.5, z: pz + 32, w: 128, h: 48, tile: 1, op: 0.82 },
+    { x: px - 30, y: py - 9.0,  z: pz + 24, w: 112, h: 44, tile: 0, op: 0.76 },
+    // (2) Town-rear roofline silhouette mist (soft fluffy clouds popping the dark roofs out!)
+    { x: -34,     y: 12.0,      z: -156,    w: 122, h: 46, tile: 2, op: 0.72 },
+    { x:  26,     y: 13.5,      z: -162,    w: 128, h: 48, tile: 1, op: 0.76 },
+    { x:  92,     y: 16.5,      z: -160,    w: 126, h: 50, tile: 0, op: 0.74 },
+    { x: -136,    y: 15.5,      z: -168,    w: 118, h: 46, tile: 2, op: 0.64 }
+  ];
+  for (let i = 0; i < heroClouds.length; i++) {
+    if (isLow && (i === 5 || i === 1)) continue;
+    spots.push({ ...heroClouds[i], seed: rng() });
+  }
+
+  // (3) Main Billowing Valley Sea of Clouds in Near-to-Mid Mountain Saddles (left-low -> center-right diagonal climb!)
+  const midSaddles = [
+    { ang: -1.02, r: 264, y: 18.5, w: 160, h: 66, tile: 0, op: 0.68 },
+    { ang: -0.58, r: 254, y: 21.0, w: 168, h: 70, tile: 3, op: 0.78 }, // Drifting low behind Pagoda hill waist
+    { ang: -0.14, r: 268, y: 26.5, w: 174, h: 72, tile: 1, op: 0.82 }, // Center valley lush fluffy cloud mass
+    { ang:  0.28, r: 262, y: 31.5, w: 178, h: 74, tile: 3, op: 0.84 }, // Center-right billowing diagonal climb
+    { ang:  0.68, r: 274, y: 36.5, w: 170, h: 72, tile: 0, op: 0.78 }, // Eastern ridge climbing cloud ribbon
+    { ang:  1.10, r: 272, y: 29.0, w: 162, h: 68, tile: 1, op: 0.66 }, // Far-east slope mist
+    { ang: -0.34, r: 298, y: 31.0, w: 182, h: 74, tile: 3, op: 0.72 }, // Mid-back saddle behind Pagoda gap
+    { ang:  0.46, r: 304, y: 39.5, w: 184, h: 76, tile: 2, op: 0.70 }  // Mid-back eastern high cloud crest
+  ];
+  for (let i = 0; i < midSaddles.length; i++) {
+    if (isLow && (i === 0 || i === 5 || i === 6 || i === 7)) continue;
+    const ms = midSaddles[i];
+    const x = Math.sin(ms.ang) * ms.r;
+    const z = -30.0 - Math.cos(ms.ang) * ms.r;
+    spots.push({ x, y: ms.y, z, w: ms.w, h: ms.h, tile: ms.tile, op: ms.op, seed: rng() });
+  }
+
+  // (4) Far Horizon Ridge Crown Veil (3 tall gossamer sweeping bands softening far mountain peaks into sky!)
+  const farCount = isLow ? 2 : 3;
+  for (let i = 0; i < farCount; i++) {
+    const t = (i + 0.5) / farCount;
+    const ang = -0.92 + t * 1.84;
+    const r = 354 + (rng() - 0.5) * 18;
+    const x = Math.sin(ang) * r;
+    const z = -30.0 - Math.cos(ang) * r;
+    const y = 38.0 + t * 14.0;
+    const tile = i % 2 === 0 ? 3 : 0;
+    spots.push({ x, y, z, w: 208, h: 82, tile, op: 0.60, seed: rng() });
+  }
+
+  const geo = new THREE.PlaneGeometry(1, 1);
+  const tileIdxs = new Float32Array(spots.length);
+  const seeds = new Float32Array(spots.length);
+  const opacities = new Float32Array(spots.length);
+  const sizes = new Float32Array(spots.length * 2);
+  for (let i = 0; i < spots.length; i++) {
+    tileIdxs[i] = spots[i].tile;
+    seeds[i] = spots[i].seed;
+    opacities[i] = spots[i].op;
+    sizes[i * 2 + 0] = spots[i].w;
+    sizes[i * 2 + 1] = spots[i].h;
+  }
+  geo.setAttribute("aTileIdx", new THREE.InstancedBufferAttribute(tileIdxs, 1));
+  geo.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seeds, 1));
+  geo.setAttribute("aOpacity", new THREE.InstancedBufferAttribute(opacities, 1));
+  geo.setAttribute("aSize", new THREE.InstancedBufferAttribute(sizes, 2));
+
+  const mat = createCloudAtlasWispMaterial(atlasMap);
+  const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 3;
+
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < spots.length; i++) {
+    dummy.position.set(spots[i].x, spots[i].y, spots[i].z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  return { mesh, geo, mat };
 }
 
 /**
@@ -824,8 +797,8 @@ function createPagodaBrickTexture() {
   c.height = 512;
   const ctx = c.getContext("2d");
 
-  // Authentic Suzhou warm chalk-cream limewash plaster wall so dark arched windows pop cleanly
-  ctx.fillStyle = "#cfc8ba";
+  // Authentic 400-year-old mottled & weathered Suzhou pagoda brick-and-limewash patina!
+  ctx.fillStyle = "#b8afa0";
   ctx.fillRect(0, 0, 512, 512);
 
   let seed = 137;
@@ -834,38 +807,77 @@ function createPagodaBrickTexture() {
     return (seed - 1) / 2147483646;
   };
 
-  // Gentle Suzhou limewash weathering patches
-  for (let i = 0; i < 180; i++) {
+  // Faint ancient horizontal brick courses showing beneath worn limewash
+  for (let row = 0; row < 28; row++) {
+    const y = (row / 28) * 512;
+    ctx.fillStyle = row % 2 === 0 ? "rgba(74, 64, 54, 0.18)" : "rgba(92, 82, 70, 0.14)";
+    ctx.fillRect(0, y, 512, 2.5);
+    const offset = (row % 2) * 24;
+    for (let x = offset; x < 512; x += 48) {
+      if (rand() < 0.42) {
+        const shade = Math.round(92 + rand() * 55);
+        ctx.fillStyle = `rgba(${shade}, ${shade - 8}, ${shade - 15}, 0.28)`;
+        ctx.fillRect(x + 2, y + 3, 42, 13);
+      }
+    }
+  }
+
+  // Irregular peeling plaster patches & exposed weathered dark umber/grey Ming brick blotches
+  for (let i = 0; i < 240; i++) {
     const x = rand() * 512;
     const y = rand() * 512;
-    const w = 18 + rand() * 48;
-    const h = 10 + rand() * 28;
-    const d = Math.round((rand() - 0.5) * 26);
-    ctx.fillStyle = `rgba(${198 + d}, ${190 + d}, ${176 + d}, 0.28)`;
+    const w = 14 + rand() * 56;
+    const h = 10 + rand() * 34;
+    const pick = rand();
+    if (pick < 0.42) {
+      // Exposed dark aged brick / damp stain patch
+      const d = Math.round(62 + rand() * 44);
+      ctx.fillStyle = `rgba(${d + 10}, ${d + 2}, ${d - 6}, ${0.26 + rand() * 0.24})`;
+    } else if (pick < 0.68) {
+      // Damp moss-grey lichen weathering
+      ctx.fillStyle = `rgba(${68 + Math.round(rand() * 24)}, ${78 + Math.round(rand() * 24)}, ${64 + Math.round(rand() * 18)}, ${0.22 + rand() * 0.22})`;
+    } else {
+      // Aged chalky pale limewash remnant
+      const d = Math.round(182 + rand() * 34);
+      ctx.fillStyle = `rgba(${d}, ${d - 6}, ${d - 16}, 0.30)`;
+    }
     ctx.fillRect(x, y, w, h);
   }
 
-  // Subtle warm chestnut-umber horizontal beams (栗木额枋/腰檐)
-  ctx.fillStyle = "#5c4234";
+  // Vertical rainwater drip streaks cascading down from under every octagonal eave!
+  for (let i = 0; i < 68; i++) {
+    const sx = rand() * 512;
+    const sw = 3 + rand() * 11;
+    const sh = 95 + rand() * 290;
+    const g = ctx.createLinearGradient(0, 42, 0, 42 + sh);
+    g.addColorStop(0.0, `rgba(26, 24, 21, ${0.32 + rand() * 0.26})`);
+    g.addColorStop(0.65, `rgba(38, 35, 30, ${0.14 + rand() * 0.14})`);
+    g.addColorStop(1.0, "rgba(38, 35, 30, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(sx, 42, sw, sh);
+  }
+
+  // Weathered dark smoked-chestnut horizontal beams (栗木额枋/腰檐)
+  ctx.fillStyle = "#483328";
   ctx.fillRect(0, 0, 512, 46);
   ctx.fillRect(0, 452, 512, 60);
-  ctx.fillStyle = "#765746";
+  ctx.fillStyle = "#624739";
   ctx.fillRect(0, 46, 512, 18);
   ctx.fillRect(0, 434, 512, 18);
 
-  // Clean vertical chestnut timber corner pillars
+  // Weathered vertical timber corner pillars
   const bays = 4;
   const bw = 512 / bays;
   for (let b = 0; b <= bays; b++) {
     const px = b * bw;
-    ctx.fillStyle = "#5a4032";
+    ctx.fillStyle = "#4a3529";
     ctx.fillRect(px - 13, 0, 26, 512);
-    ctx.fillStyle = "#785948";
+    ctx.fillStyle = "#674c3d";
     ctx.fillRect(px - 5, 0, 8, 512);
   }
 
-  // Soft recessed framing lines around each bay (keeps wall bright so door niches dominate contrast)
-  ctx.strokeStyle = "rgba(88, 66, 52, 0.36)";
+  // Soft recessed framing lines around each bay
+  ctx.strokeStyle = "rgba(68, 52, 42, 0.44)";
   ctx.lineWidth = 3;
   for (let b = 0; b < bays; b++) {
     const x0 = b * bw + 20;
@@ -873,18 +885,18 @@ function createPagodaBrickTexture() {
     ctx.strokeRect(x0, 96, x1 - x0, 306);
   }
 
-  // Gentle eave ambient shadow (26% instead of 64% so upper tiers stay readable)
-  const eaveShade = ctx.createLinearGradient(0, 0, 0, 170);
-  eaveShade.addColorStop(0, "rgba(28, 24, 20, 0.26)");
-  eaveShade.addColorStop(1, "rgba(28, 24, 20, 0)");
+  // Deep under-eave damp shadow & mossy base rising patina
+  const eaveShade = ctx.createLinearGradient(0, 0, 0, 210);
+  eaveShade.addColorStop(0, "rgba(22, 20, 17, 0.44)");
+  eaveShade.addColorStop(1, "rgba(22, 20, 17, 0)");
   ctx.fillStyle = eaveShade;
-  ctx.fillRect(0, 0, 512, 170);
+  ctx.fillRect(0, 0, 512, 210);
 
-  const baseShade = ctx.createLinearGradient(0, 400, 0, 512);
-  baseShade.addColorStop(0, "rgba(32, 28, 24, 0)");
-  baseShade.addColorStop(1, "rgba(32, 28, 24, 0.22)");
+  const baseShade = ctx.createLinearGradient(0, 350, 0, 512);
+  baseShade.addColorStop(0, "rgba(38, 44, 34, 0)");
+  baseShade.addColorStop(1, "rgba(32, 38, 30, 0.42)");
   ctx.fillStyle = baseShade;
-  ctx.fillRect(0, 400, 512, 112);
+  ctx.fillRect(0, 350, 512, 162);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -930,12 +942,29 @@ function createPagodaTileTexture() {
     ctx.fillRect(0, y + 3.5, 512, 2);
   }
 
+  // Mottled weathered pale-ash & moss patches across pagoda roof tiles
+  let tSeed = 919;
+  const tRand = () => {
+    tSeed = (tSeed * 16807) % 2147483647;
+    return (tSeed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 110; i++) {
+    const px = tRand() * 512;
+    const py = tRand() * 512;
+    const pw = 10 + tRand() * 36;
+    const ph = 8 + tRand() * 26;
+    ctx.fillStyle = tRand() < 0.55
+      ? `rgba(116, 122, 118, ${0.14 + tRand() * 0.16})`
+      : `rgba(48, 60, 46, ${0.16 + tRand() * 0.18})`;
+    ctx.fillRect(px, py, pw, ph);
+  }
+
   // Subtle warm-bronze eave drip rim & damp moss patina
-  const edge = ctx.createLinearGradient(0, 420, 0, 512);
-  edge.addColorStop(0, "rgba(32, 46, 42, 0)");
-  edge.addColorStop(1, "rgba(24, 36, 32, 0.42)");
+  const edge = ctx.createLinearGradient(0, 400, 0, 512);
+  edge.addColorStop(0, "rgba(36, 48, 38, 0)");
+  edge.addColorStop(1, "rgba(26, 36, 28, 0.54)");
   ctx.fillStyle = edge;
-  ctx.fillRect(0, 420, 512, 92);
+  ctx.fillRect(0, 400, 512, 112);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1056,80 +1085,81 @@ function buildUpturnedOctagonRoof(rInner, rOuter, hRoof, curlLift = 0.24) {
   return geo;
 }
 
-function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
+function DistantSuzhouPagoda({ position = [-72, 23.3, -207], scale = 1.24 }) {
   const mats = useMemo(() => {
     const brickTex = createPagodaBrickTexture();
     const tileTex = createPagodaTileTexture();
     const doorTex = createPagodaDoorTexture();
 
+    // Protected Pagoda Visual Anchor: fog weight lowered ~28% so all 7 tiers stand sharp & crisp in upper-left mist!
     const body = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#9e9d97",
+      baseColor: "#8b705e",
       uvScale: 1.0,
-      wetnessStrength: 0.12,
-      aoStrength: 0.38,
-      aoFloor: 0.62,
-      fogStart: 100.0,
-      fogEnd: 360.0,
-      fogDensityMul: 0.68,
-      fogMax: 0.56
+      wetnessStrength: 0.26,
+      aoStrength: 0.56,
+      aoFloor: 0.52,
+      fogStart: 120.0,
+      fogEnd: 410.0,
+      fogDensityMul: 0.50,
+      fogMax: 0.46
     });
     const eave = createJiangnanBakedMaterial({
       map: tileTex,
-      baseColor: "#4f6066",
+      baseColor: "#353c3e",
       uvScale: 1.0,
       wetnessStrength: 0.16,
-      aoStrength: 0.46,
-      aoFloor: 0.54,
-      fogStart: 100.0,
-      fogEnd: 360.0,
-      fogDensityMul: 0.66,
-      fogMax: 0.54,
+      aoStrength: 0.48,
+      aoFloor: 0.52,
+      fogStart: 120.0,
+      fogEnd: 410.0,
+      fogDensityMul: 0.48,
+      fogMax: 0.44,
       side: THREE.DoubleSide
     });
     const door = createJiangnanBakedMaterial({
       map: doorTex,
-      baseColor: "#4a3b33",
+      baseColor: "#382a23",
       uvScale: 1.0,
       wetnessStrength: 0.10,
-      aoStrength: 0.48,
-      aoFloor: 0.46,
-      fogStart: 100.0,
-      fogEnd: 360.0,
-      fogDensityMul: 0.60,
-      fogMax: 0.48
+      aoStrength: 0.50,
+      aoFloor: 0.44,
+      fogStart: 120.0,
+      fogEnd: 410.0,
+      fogDensityMul: 0.45,
+      fogMax: 0.42
     });
     const trim = createJiangnanBakedMaterial({
-      baseColor: "#634b3d",
+      baseColor: "#50372a",
       wetnessStrength: 0.10,
-      aoStrength: 0.42,
-      aoFloor: 0.56,
-      fogStart: 100.0,
-      fogEnd: 360.0,
-      fogDensityMul: 0.66,
-      fogMax: 0.54
+      aoStrength: 0.44,
+      aoFloor: 0.54,
+      fogStart: 120.0,
+      fogEnd: 410.0,
+      fogDensityMul: 0.48,
+      fogMax: 0.44
     });
     const spire = createJiangnanBakedMaterial({
-      baseColor: "#a38f67",
+      baseColor: "#8d8364",
       wetnessStrength: 0.08,
-      aoStrength: 0.34,
-      aoFloor: 0.66,
-      fogStart: 100.0,
-      fogEnd: 360.0,
-      fogDensityMul: 0.62,
-      fogMax: 0.50
+      aoStrength: 0.36,
+      aoFloor: 0.64,
+      fogStart: 120.0,
+      fogEnd: 410.0,
+      fogDensityMul: 0.46,
+      fogMax: 0.42
     });
     const podium = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#8c8b85",
+      baseColor: "#787166",
       uvScale: 2.0,
-      wetnessStrength: 0.14,
-      aoStrength: 0.40,
-      aoFloor: 0.62,
-      fogStart: 100.0,
-      fogEnd: 360.0,
-      fogDensityMul: 0.72,
-      fogMax: 0.60
+      wetnessStrength: 0.16,
+      aoStrength: 0.42,
+      aoFloor: 0.60,
+      fogStart: 120.0,
+      fogEnd: 410.0,
+      fogDensityMul: 0.52,
+      fogMax: 0.48
     });
     return { body, eave, door, trim, spire, podium, textures: [brickTex, tileTex, doorTex] };
   }, []);
@@ -1235,7 +1265,7 @@ function DistantSuzhouPagoda({ position = [-62, 10.6, -232] }) {
   }, [parts]);
 
   return (
-    <group position={position} name="DistantSuzhouPagoda">
+    <group position={position} scale={scale} name="DistantSuzhouPagoda">
       {parts.map((p, i) => (
         <mesh key={i} geometry={p.geo} material={p.mat} castShadow={false} receiveShadow={false} />
       ))}
@@ -1253,11 +1283,13 @@ function buildGrassTuftGeometry() {
   const colors = [];
   const indices = [];
   const blades = [
-    { ang: 0.0,  lean: 0.18, h: 0.34, w: 0.055, ox:  0.00, oz:  0.00 },
-    { ang: 1.25, lean: 0.24, h: 0.28, w: 0.050, ox:  0.09, oz:  0.05 },
-    { ang: 2.52, lean: 0.22, h: 0.38, w: 0.058, ox: -0.08, oz:  0.06 },
-    { ang: 3.78, lean: 0.26, h: 0.25, w: 0.048, ox: -0.06, oz: -0.08 },
-    { ang: 5.02, lean: 0.20, h: 0.31, w: 0.052, ox:  0.07, oz: -0.07 }
+    { ang: 0.0,  lean: 0.13, h: 0.23, w: 0.036, ox:  0.00, oz:  0.00 },
+    { ang: 0.90, lean: 0.16, h: 0.19, w: 0.032, ox:  0.08, oz:  0.04 },
+    { ang: 1.82, lean: 0.15, h: 0.27, w: 0.038, ox: -0.04, oz:  0.08 },
+    { ang: 2.74, lean: 0.17, h: 0.21, w: 0.034, ox: -0.08, oz:  0.02 },
+    { ang: 3.66, lean: 0.18, h: 0.17, w: 0.030, ox: -0.05, oz: -0.07 },
+    { ang: 4.58, lean: 0.15, h: 0.25, w: 0.035, ox:  0.04, oz: -0.08 },
+    { ang: 5.48, lean: 0.16, h: 0.20, w: 0.032, ox:  0.07, oz: -0.04 }
   ];
 
   let vOff = 0;
@@ -1308,9 +1340,9 @@ function createGrassTuftMaterial() {
     side: THREE.DoubleSide,
     uniforms: {
       uTime: { value: 0 },
-      uRootColor: { value: new THREE.Color("#1c261c") },
-      uTipColor: { value: new THREE.Color("#3c4d39") },
-      uDryTipColor: { value: new THREE.Color("#515c45") },
+      uRootColor: { value: new THREE.Color("#101812") },
+      uTipColor: { value: new THREE.Color("#233222") },
+      uDryTipColor: { value: new THREE.Color("#313c2b") },
       uFogColor: { value: JIANGNAN_PALETTE.fogColor }
     },
     vertexShader: /* glsl */ `
@@ -1348,7 +1380,8 @@ function createGrassTuftMaterial() {
         vec3 col = mix(uRootColor, tip, pow(vH, 0.78));
         col *= mix(0.84, 1.12, fract(vSeed * 7.13));
 
-        float fogAmt = computeJiangnanHeightFog(vWorldPos, cameraPosition, 1.04);
+        float fgClear = smoothstep(50.0, 102.0, distance(cameraPosition, vWorldPos));
+        float fogAmt = computeJiangnanHeightFog(vWorldPos, cameraPosition, 1.04) * fgClear;
         col = mix(col, uFogColor, fogAmt);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -1370,47 +1403,90 @@ function buildGrassBorderInstancedMesh(quality, mat) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 
-  // 1. Front meadow & stone-to-grass transition edge (z = 48..76m, both banks!) — matches reference foreground!
-  const frontCount = isLow ? 130 : 280;
-  for (let i = 0; i < frontCount; i++) {
+  // Helper to spawn an organic cluster (1 primary tuft + satellite tufts) for lush natural meadow density
+  const pushCluster = (cx, cy, cz, baseScale, subCount, spread, xzBoost = 1.0) => {
+    spots.push({
+      x: cx,
+      y: cy,
+      z: cz,
+      rotY: rng() * Math.PI * 2,
+      sx: baseScale * xzBoost,
+      sy: baseScale * (0.85 + rng() * 0.50),
+      sz: baseScale * xzBoost,
+      seed: rng()
+    });
+    for (let k = 0; k < subCount; k++) {
+      const ang = rng() * Math.PI * 2;
+      const rad = (0.28 + rng() * 0.72) * spread;
+      const sx = cx + Math.cos(ang) * rad;
+      const sz = cz + Math.sin(ang) * rad;
+      const sc = baseScale * (0.62 + rng() * 0.42);
+      spots.push({
+        x: sx,
+        y: cy,
+        z: sz,
+        rotY: rng() * Math.PI * 2,
+        sx: sc * xzBoost,
+        sy: sc * (0.78 + rng() * 0.48),
+        sz: sc * xzBoost,
+        seed: rng()
+      });
+    }
+  };
+
+  // 1. Front meadow & stone-to-grass transition edge (pulled back to z = 54..79m so 两仪亭 stone plaza stays crisp!)
+  const frontClusters = isLow ? 115 : 255;
+  for (let i = 0; i < frontClusters; i++) {
     const side = i % 2 === 0 ? -1 : 1;
-    // Concentrate tufts along the crack-transition strip (z = 48..64) and scatter across front meadow (64..78)
     const u = rng();
-    const z = u < 0.68 ? 48.0 + rng() * 16.5 : 64.5 + rng() * 14.0;
-    const d = 0.75 + Math.pow(rng(), 0.85) * 24.5;
-    // Skip right on stone paving near houses (z < 52) unless near organic edge cracks
-    if (z < 51.5 && d > 2.2 && d < 19.5 && rng() < 0.62) continue;
+    const z = u < 0.50 ? 54.5 + rng() * 11.5 : 66.0 + rng() * 19.0;
+    const d = 0.85 + Math.pow(rng(), 0.85) * 26.0;
+    if (z < 58.0 && d < 12.0 && rng() < 0.65) continue;
     const rx = riverCenterX(z);
     const hw = riverHalfWidth(z);
     const x = rx + side * (hw + d);
-    const sc = 0.85 + rng() * 0.95;
-    spots.push({ x, y: TOWN_GROUND_Y - 0.02, z, rotY: rng() * Math.PI * 2, sx: sc, sy: sc * (0.85 + rng() * 0.55), sz: sc, seed: rng() });
+    const sc = 0.78 + rng() * 0.72;
+    const subs = z > 62.0 ? (isLow ? 2 : 3) : (isLow ? 1 : 2);
+    pushCluster(x, TOWN_GROUND_Y - 0.02, z, sc, subs, 0.85);
   }
 
-  // 2. Outer lateral town edge grass fringe (d = 46..58m along both banks where paving meets meadow)
-  const edgeCount = isLow ? 65 : 150;
-  for (let i = 0; i < edgeCount; i++) {
+  // 1B. Southern canal-mouth levee bank dark wet reed/grass clusters (z = 56..86m hugging straight embankments!)
+  const leveeClusters = isLow ? 34 : 76;
+  for (let i = 0; i < leveeClusters; i++) {
     const side = i % 2 === 0 ? -1 : 1;
-    const z = 54.0 - rng() * 145.0;
-    const d = 46.0 + rng() * 12.0;
+    const z = 56.5 + rng() * 30.0;
+    const d = 0.65 + Math.pow(rng(), 1.35) * 6.8;
     const rx = riverCenterX(z);
     const hw = riverHalfWidth(z);
     const x = rx + side * (hw + d);
-    const sc = 1.05 + rng() * 1.1;
-    spots.push({ x, y: getBankGroundHeight(x, z) - 0.02, z, rotY: rng() * Math.PI * 2, sx: sc, sy: sc * (0.9 + rng() * 0.55), sz: sc, seed: rng() });
+    const sc = 1.05 + rng() * 0.95;
+    pushCluster(x, getBankGroundHeight(x, z) - 0.03, z, sc, isLow ? 2 : 3, 1.15, 1.18);
   }
 
-  // 3. Scattered 3D meadow grass clumps across both outer flanks (d = 60..145m, 0 extra draw calls!)
-  const meadowCount = isLow ? 120 : 340;
-  for (let i = 0; i < meadowCount; i++) {
+  // 2. Outer lateral town edge grass fringe (d = 44..60m along both banks where paving meets meadow)
+  const edgeClusters = isLow ? 75 : 180;
+  for (let i = 0; i < edgeClusters; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const z = 56.0 - rng() * 150.0;
+    const d = 44.0 + rng() * 16.0;
+    const rx = riverCenterX(z);
+    const hw = riverHalfWidth(z);
+    const x = rx + side * (hw + d);
+    const sc = 1.05 + rng() * 1.05;
+    pushCluster(x, getBankGroundHeight(x, z) - 0.02, z, sc, isLow ? 1 : 2, 1.15);
+  }
+
+  // 3. Lush 3D meadow grass clumps across both outer flanks (d = 56..145m, still 0 extra draw calls!)
+  const meadowClusters = isLow ? 150 : 420;
+  for (let i = 0; i < meadowClusters; i++) {
     const side = i % 2 === 0 ? -1 : 1;
     const z = 95.0 - rng() * 255.0;
-    const d = 60.0 + Math.pow(rng(), 0.82) * 88.0;
+    const d = 56.0 + Math.pow(rng(), 0.82) * 90.0;
     const rx = riverCenterX(z);
     const hw = riverHalfWidth(z);
     const x = rx + side * (hw + d);
-    const sc = 1.65 + rng() * 1.85;
-    spots.push({ x, y: getBankGroundHeight(x, z) - 0.04, z, rotY: rng() * Math.PI * 2, sx: sc * 1.25, sy: sc * (0.75 + rng() * 0.55), sz: sc * 1.25, seed: rng() });
+    const sc = 1.60 + rng() * 1.80;
+    pushCluster(x, getBankGroundHeight(x, z) - 0.04, z, sc, isLow ? 1 : 3, 1.85, 1.25);
   }
 
   const seeds = new Float32Array(spots.length);
@@ -1447,28 +1523,57 @@ export default function TaihuHills({ quality }) {
     normalMap: "assets/textures/jiangnan/bluestone_road_normal.webp",
     roughnessMap: "assets/textures/jiangnan/bluestone_road_rough.webp",
     skyMap: "assets/textures/jiangnan/rainy_sky_panorama.webp",
-    canopyBand: "assets/textures/jiangnan/mountain_canopy_band.webp",
+    basinHeight: "assets/textures/jiangnan/taihu_basin_height.webp",
+    basinNormal: "assets/textures/jiangnan/taihu_basin_normal.webp",
+    basinCanopy: "assets/textures/jiangnan/taihu_basin_canopy.webp",
+    cloudAtlas: "assets/textures/jiangnan/cloud_wisps_atlas.webp",
+    forestSlope: "assets/textures/jiangnan/mountain_forest_slope.webp",
     riceMap: "assets/textures/jiangnan/jiangnan_rice_only.webp",
     pondMap: "assets/textures/jiangnan/jiangnan_pond_only.webp",
     pondMask: "assets/textures/jiangnan/jiangnan_pond_mask.webp"
   });
 
-  // Configure sky & ridge canopy textures and bake lightweight PMREM scene.environment!
+  // Configure Layer 1 sky, Layer 2 basin maps, Layer 4 cloud atlas & bake lightweight PMREM scene.environment!
   useMemo(() => {
     roadTex.skyMap.colorSpace = THREE.SRGBColorSpace;
     roadTex.skyMap.mapping = THREE.EquirectangularReflectionMapping;
     roadTex.skyMap.wrapS = THREE.RepeatWrapping;
     roadTex.skyMap.wrapT = THREE.ClampToEdgeWrapping;
-    // Disable mipmaps on equirectangular skyMap to eliminate the 1px vertical atan() UV-wrap seam!
     roadTex.skyMap.generateMipmaps = false;
     roadTex.skyMap.minFilter = THREE.LinearFilter;
     roadTex.skyMap.magFilter = THREE.LinearFilter;
     roadTex.skyMap.needsUpdate = true;
 
-    roadTex.canopyBand.colorSpace = THREE.SRGBColorSpace;
-    roadTex.canopyBand.wrapS = THREE.RepeatWrapping;
-    roadTex.canopyBand.wrapT = THREE.ClampToEdgeWrapping;
-    roadTex.canopyBand.needsUpdate = true;
+    roadTex.basinHeight.colorSpace = THREE.NoColorSpace;
+    roadTex.basinHeight.wrapS = THREE.ClampToEdgeWrapping;
+    roadTex.basinHeight.wrapT = THREE.ClampToEdgeWrapping;
+    roadTex.basinHeight.generateMipmaps = false;
+    roadTex.basinHeight.minFilter = THREE.LinearFilter;
+    roadTex.basinHeight.magFilter = THREE.LinearFilter;
+    roadTex.basinHeight.needsUpdate = true;
+
+    roadTex.basinNormal.colorSpace = THREE.NoColorSpace;
+    roadTex.basinNormal.wrapS = THREE.ClampToEdgeWrapping;
+    roadTex.basinNormal.wrapT = THREE.ClampToEdgeWrapping;
+    roadTex.basinNormal.anisotropy = 4;
+    roadTex.basinNormal.needsUpdate = true;
+
+    roadTex.basinCanopy.colorSpace = THREE.SRGBColorSpace;
+    roadTex.basinCanopy.wrapS = THREE.ClampToEdgeWrapping;
+    roadTex.basinCanopy.wrapT = THREE.ClampToEdgeWrapping;
+    roadTex.basinCanopy.anisotropy = 4;
+    roadTex.basinCanopy.needsUpdate = true;
+
+    roadTex.cloudAtlas.colorSpace = THREE.SRGBColorSpace;
+    roadTex.cloudAtlas.wrapS = THREE.ClampToEdgeWrapping;
+    roadTex.cloudAtlas.wrapT = THREE.ClampToEdgeWrapping;
+    roadTex.cloudAtlas.needsUpdate = true;
+
+    roadTex.forestSlope.colorSpace = THREE.SRGBColorSpace;
+    roadTex.forestSlope.wrapS = THREE.RepeatWrapping;
+    roadTex.forestSlope.wrapT = THREE.RepeatWrapping;
+    roadTex.forestSlope.anisotropy = 4;
+    roadTex.forestSlope.needsUpdate = true;
 
     [roadTex.riceMap, roadTex.pondMap].forEach((t) => {
       t.colorSpace = THREE.SRGBColorSpace;
@@ -1491,7 +1596,7 @@ export default function TaihuHills({ quality }) {
     const envRT = pmrem.fromEquirectangular(roadTex.skyMap);
     const prevEnv = scene.environment;
     scene.environment = envRT.texture;
-    scene.environmentIntensity = 1.18;
+    scene.environmentIntensity = 0.92;
     pmrem.dispose();
     return () => {
       if (scene.environment === envRT.texture) {
@@ -1537,18 +1642,18 @@ export default function TaihuHills({ quality }) {
 
     const mat = new THREE.MeshPhysicalMaterial({
       map: roadTex.street,
-      roughness: 0.32,
+      roughness: 0.68,
       metalness: 0.0,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.32,
-      envMapIntensity: 1.32,
+      clearcoat: 0.03,
+      clearcoatRoughness: 0.58,
+      envMapIntensity: 0.34,
       fog: false,
       transparent: false,
       depthWrite: true,
       side: THREE.DoubleSide
     });
 
-    mat.customProgramCacheKey = () => "suzhou-3layer-rice-pond-zoned-v21";
+    mat.customProgramCacheKey = () => "suzhou-3layer-rice-pond-zoned-v25";
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uRoadFogColor = { value: JIANGNAN_PALETTE.fogColor };
       shader.uniforms.uCobbleMap = { value: roadTex.cobble };
@@ -1691,7 +1796,7 @@ export default function TaihuHills({ quality }) {
           float clumpNoise = rFbm(vRoadWorldPos.xz * 0.42 + vec2(5.4, 2.9));
 
           // 3-stage ground hierarchy: Building Bluestone -> Big-Tree Grass Belt -> Rice Paddies & Fish Ponds
-          float cobbleNear  = smoothstep(48.0, 56.0, vRoadWorldPos.z + edgeNoise * 1.15);
+          float cobbleNear  = smoothstep(52.0, 62.0, vRoadWorldPos.z + edgeNoise * 1.15);
           float cobbleLat   = smoothstep(38.0, 46.0, vBankDist + edgeNoise);
           float cobbleFar   = 1.0 - smoothstep(-76.0, -66.0, vRoadWorldPos.z + edgeNoise);
           float cobbleRiver = (1.0 - smoothstep(0.15, 1.35, vBankDist + (clumpNoise - 0.5) * 0.7)) * 0.62;
@@ -1699,8 +1804,12 @@ export default function TaihuHills({ quality }) {
 
           float grassLat  = smoothstep(43.0, 53.0, vBankDist + edgeNoise);
           float grassFar  = 1.0 - smoothstep(-84.0, -72.0, vRoadWorldPos.z + edgeNoise);
-          float grassNear = smoothstep(54.0, 64.0, vRoadWorldPos.z + edgeNoise * 1.25);
+          float grassNear = smoothstep(60.0, 72.0, vRoadWorldPos.z + edgeNoise * 1.25);
           float grassZone = clamp(max(grassLat, max(grassFar, grassNear)), 0.0, 1.0);
+
+          // Subtle moss tucked inside damp bluestone joints so front plaza reads organically aged
+          float stoneSeamMoss = (1.0 - smoothstep(0.06, 0.28, stoneHeight)) * smoothstep(0.42, 0.78, clumpNoise) * (1.0 - isWall);
+          stoneTex = mix(stoneTex, vec3(0.065, 0.095, 0.062), stoneSeamMoss * 0.42);
 
           // Sample Layer 2 (broken river cobbles & moss) and Layer 3 (pure wild grass) with Stochastic Tiling
           vec3 cobbleRaw = sampleStochastic(uCobbleMap, vRoadWorldPos.xz / 4.6);
@@ -1720,20 +1829,33 @@ export default function TaihuHills({ quality }) {
           float meadowSwale = rFbm(vRoadWorldPos.xz * 0.022 + vec2(4.3, 1.7));
           float meadowPatch = rFbm(vRoadWorldPos.xz * 0.085 + vec2(12.6, 8.9));
           float meadowTuft = rNoise(vRoadWorldPos.xz * 0.34 + vec2(2.1, 6.4));
-          // Rain-damp Jiangnan wet moss-olive & paddy grey-green palette (eliminates bright SimCity green lawn!)
-          vec3 gDeep = vec3(0.060, 0.088, 0.058);
-          vec3 gLush = vec3(0.092, 0.126, 0.082);
-          vec3 gSun  = vec3(0.118, 0.148, 0.096);
-          vec3 gDry  = vec3(0.128, 0.136, 0.100);
-          vec3 meadowCol = mix(gDeep, gLush, smoothstep(0.22, 0.72, meadowSwale));
-          meadowCol = mix(meadowCol, gSun, smoothstep(0.42, 0.86, meadowPatch * 0.65 + macroLum * 0.35) * 0.78);
-          meadowCol = mix(meadowCol, gDry, smoothstep(0.68, 0.92, meadowPatch * 0.6 + (1.0 - macroWet) * 0.4) * 0.22);
-          // Inject real high-frequency blade/tuft texture contrast & gentle wind-swept mowing/contour variation
-          float grainMod = clamp(0.72 + (gGrain - 0.16) * 2.1 + (meadowTuft - 0.5) * 0.28, 0.58, 1.38);
+          // Rain-soaked heavy Jiangnan meadow (deepened ~38-40% so overcast ground is clearly darker & richer than sky/roofs!)
+          float meadowClump = rFbm(vRoadWorldPos.xz * 0.20 + vec2(7.3, 3.8));
+          float beltT = clamp((vBankDist - 42.0) / 34.0, 0.0, 1.0); // 0 near stone edge -> 1 near outer rice paddies
+          vec3 gDeep  = vec3(0.026, 0.048, 0.028); // deep rain-soaked moss under eaves & trees
+          vec3 gLush  = vec3(0.050, 0.082, 0.046); // rich wet dark Jiangnan grass
+          vec3 gSun   = vec3(0.078, 0.108, 0.062); // muted damp olive-moss variation (NO bright lime wash!)
+          vec3 gEarth = vec3(0.080, 0.074, 0.052); // wet dark loam / damp sedge pockets
+          vec3 gReed  = vec3(0.058, 0.080, 0.064); // dark humid reed-slate transitioning into outer paddies
+
+          vec3 meadowCol = mix(gDeep, gLush, smoothstep(0.18, 0.70, meadowSwale * 0.65 + meadowClump * 0.35));
+          // Organic sunlit spring-green patches visible both up-close and from aerial overview
+          float sunPatch = smoothstep(0.36, 0.80, meadowPatch * 0.62 + macroLum * 0.38);
+          meadowCol = mix(meadowCol, gSun, sunPatch * 0.72);
+          // Warm damp earth / dry thatch pockets near stone edges & drier mounds
+          float earthMask = smoothstep(0.60, 0.88, meadowClump * 0.58 + (1.0 - macroWet) * 0.42);
+          meadowCol = mix(meadowCol, gEarth, earthMask * mix(0.42, 0.24, beltT));
+          // Natural radial gradient toward outer paddies (warmer mossy inner edge -> mistier reed outer rim)
+          meadowCol = mix(meadowCol, gReed, smoothstep(0.55, 1.0, beltT) * 0.48);
+
+          // Crisp multi-scale blade & clump contrast (stays textured even in high aerial view!)
+          float grainMod = clamp(0.68 + (gGrain - 0.16) * 2.4 + (meadowClump - 0.5) * 0.42 + (meadowTuft - 0.5) * 0.30, 0.56, 1.46);
           vec3 grassTex = meadowCol * grainMod;
-          // Soft organic dappled canopy shade right under the outer woodland belt (d = 50..78m)
-          float beltShade = smoothstep(46.0, 58.0, vBankDist) * (1.0 - smoothstep(68.0, 86.0, vBankDist)) * (0.28 + 0.16 * meadowPatch);
-          grassTex *= (1.0 - beltShade) * (1.0 - shoreDamp * 0.42);
+
+          // Dappled tree-canopy shade (organic patches instead of a flat dark grey-green band!)
+          float canopyDapple = smoothstep(0.32, 0.76, rFbm(vRoadWorldPos.xz * 0.13 + vec2(1.9, 6.2)));
+          float beltShade = smoothstep(46.0, 56.0, vBankDist) * (1.0 - smoothstep(68.0, 84.0, vBankDist)) * (0.08 + 0.18 * canopyDapple);
+          grassTex *= (1.0 - beltShade) * (1.0 - shoreDamp * 0.38);
 
           // STEP A: Height-Lerp Layer 1 (Bluestone) -> Layer 2 (Broken River Cobble / Gravel + Moss)
           float cobbleAdv = cobbleZone * 1.18 + (clumpNoise - 0.5) * 0.36;
@@ -1768,31 +1890,34 @@ export default function TaihuHills({ quality }) {
           float outerRuralMask = max(lateralPaddy, northSouthPaddy) * (1.0 - isWall * 0.92);
           float pondRingMask = smoothstep(118.0, 146.0, dZoned);
 
-          // Sample seamless aerial rice paddies (rotated slight natural angle to avoid rigid screen alignment)
+          // Sample seamless aerial rice paddies -> darkened 38-42% into wet deep moss-green & dark damp mud-slate!
           vec2 rUv = vRoadWorldPos.xz / 48.0;
-          vec3 riceCol = texture2D(uRiceMap, rUv).rgb;
+          vec3 riceRaw = texture2D(uRiceMap, rUv).rgb;
+          float riceLum = dot(riceRaw, vec3(0.299, 0.587, 0.114));
+          vec3 riceCol = mix(riceRaw, vec3(riceLum), 0.18) * vec3(0.54, 0.61, 0.54);
 
-          // Sample seamless aerial fish ponds with slight organic variation
+          // Sample seamless aerial fish ponds -> darkened 38-42% with ZERO chalky white diffuse wash!
           vec2 pUvA = vRoadWorldPos.xz / 58.0;
           vec2 pUvB = vec2(vRoadWorldPos.z, -vRoadWorldPos.x) / 72.0 + vec2(0.41, 0.19);
           float pBlend = smoothstep(0.32, 0.68, rFbm(vRoadWorldPos.xz * 0.009 + vec2(6.2, 1.4))) * 0.42;
-          vec3 pondCol = mix(texture2D(uPondMap, pUvA).rgb, texture2D(uPondMap, pUvB).rgb, pBlend);
+          vec3 pondRaw = mix(texture2D(uPondMap, pUvA).rgb, texture2D(uPondMap, pUvB).rgb, pBlend);
+          float pondLum = dot(pondRaw, vec3(0.299, 0.587, 0.114));
+          vec3 pondCol = mix(pondRaw, vec3(pondLum), 0.20) * vec3(0.52, 0.58, 0.58);
           float pondWater = mix(texture2D(uPondMask, pUvA).r, texture2D(uPondMask, pUvB).r, pBlend);
 
-          // Soft cool overcast sky reflection strictly inside fish ponds
-          pondCol = mix(pondCol * 0.92, pondCol * vec3(0.95, 1.02, 1.09) + vec3(0.04, 0.05, 0.055), pondWater * 0.58);
+          // Restrained dark wet-slate pond shimmer (keeps overcast water darker than sky & roofs!)
+          pondCol = mix(pondCol * 0.90, pondCol * vec3(0.88, 0.96, 1.00), pondWater * 0.46);
 
-          vec3 ruralCol = mix(riceCol * 0.94, pondCol, pondRingMask);
-          float paddyWaterMask = mix(0.18, pondWater, pondRingMask);
+          vec3 ruralCol = mix(riceCol, pondCol, pondRingMask);
+          float paddyWaterMask = mix(0.14, pondWater, pondRingMask);
           float paddyZone = outerRuralMask;
 
-          // Organic wet mossy earthen paddy-dike rim along outer side-canal banks (土坡田埂自然咬合水田贴图!)
+          // Organic wet mossy earthen paddy-dike rim along outer side-canal banks (土坡田埂自然咬合深色水田!)
           float dikeNoise = (rFbm(vRoadWorldPos.xz * 0.32 + vec2(4.1, 8.7)) - 0.5) * 0.30;
           float ruralCreekMask = smoothstep(64.0, 80.0, vBankDist) * (1.0 - smoothstep(0.05, 0.72, vCreekEdge + dikeNoise));
           float waterlineMud = smoothstep(64.0, 80.0, vBankDist) * (1.0 - smoothstep(0.0, 0.24, vCreekEdge + dikeNoise * 0.45));
-          // Derive dike tone directly from surrounding rice/pond color so it harmonizes seamlessly with the paddy texture
-          vec3 dikeBase = mix(ruralCol * vec3(0.76, 0.82, 0.72), vec3(0.13, 0.165, 0.135), 0.32);
-          vec3 wetMudRim = mix(ruralCol * vec3(0.62, 0.68, 0.65), vec3(0.10, 0.13, 0.12), 0.42);
+          vec3 dikeBase = mix(ruralCol * vec3(0.76, 0.82, 0.74), vec3(0.072, 0.095, 0.076), 0.38);
+          vec3 wetMudRim = mix(ruralCol * vec3(0.62, 0.68, 0.65), vec3(0.055, 0.074, 0.068), 0.46);
           vec3 ruralWithDike = mix(ruralCol, dikeBase, ruralCreekMask * 0.72);
           ruralWithDike = mix(ruralWithDike, wetMudRim, waterlineMud * 0.65);
 
@@ -1803,9 +1928,9 @@ export default function TaihuHills({ quality }) {
           "#include <roughnessmap_fragment>",
           /* glsl */ `
           #include <roughnessmap_fragment>
-          // Damp matte stone patina (0.58-0.72) with glossy thin puddle basins (0.14-0.28) reflecting sky & warm lanterns; matte wet grass (0.90)
-          float stoneRough = mix(0.24, 0.35, macroLum);
-          float puddleRough = mix(0.15, 0.24, clamp(macroWet, 0.0, 1.0));
+          // Damp matte stone patina (0.56-0.70) with soft thin puddle basins (0.20-0.32); matte wet grass (0.90)
+          float stoneRough = mix(0.54, 0.70, macroLum);
+          float puddleRough = mix(0.20, 0.32, clamp(macroWet, 0.0, 1.0));
           float wetStoneRough = mix(stoneRough, puddleRough, puddleMask);
           float townRough = mix(wetStoneRough, 0.90, clamp(finalGrassMask + isWall * 0.5, 0.0, 1.0));
           float paddyRough = mix(0.88, 0.14, paddyWaterMask);
@@ -1817,13 +1942,32 @@ export default function TaihuHills({ quality }) {
         .replace(
           "#include <tonemapping_fragment>",
           /* glsl */ `
+          float camDistRoad = distance(cameraPosition, vRoadWorldPos);
+          // Strict foreground 50m anti-washout protection: NEVER let fog wash out near-camera paddies or grass!
+          float fgClearRoad = smoothstep(50.0, 105.0, camDistRoad);
+          float southFgCut = 1.0 - smoothstep(28.0, 68.0, vRoadWorldPos.z);
+
           float rHeightFog = computeJiangnanHeightFog(vRoadWorldPos, cameraPosition, 1.02);
-          float rOuter = smoothstep(145.0, 295.0, vBankDist);
-          float rFarZ = 1.0 - smoothstep(-235.0, -135.0, vRoadWorldPos.z);
-          float rNearZ = smoothstep(140.0, 240.0, vRoadWorldPos.z);
-          float fogFinal = clamp(max(rHeightFog, max(rOuter * 0.62, max(rFarZ * 0.72, rNearZ * 0.70))), 0.0, 0.78);
+          float camHighRoad = smoothstep(20.0, 56.0, cameraPosition.y);
+          // Organic domain-warped paddy-to-foothill transition + retained ~42% low seam mist behind & beside town!
+          float radRaw = length(vRoadWorldPos.xz - vec2(0.0, -30.0));
+          float seamWarp = (rFbm(vRoadWorldPos.xz * 0.014 + vec2(3.1, 7.4)) - 0.5) * 44.0;
+          float radWarped = radRaw + seamWarp;
+          float foothillSkirt = smoothstep(116.0, 178.0, radWarped);
+          vec3 foothillMatch = vec3(0.095, 0.122, 0.108);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, foothillMatch, foothillSkirt * 0.62);
+
+          // Soft broken ink-wash mist over distant foothill junction ring ONLY (attenuated in southern foreground!)
+          float junctionMist = smoothstep(118.0, 158.0, radWarped) * (1.0 - smoothstep(176.0, 238.0, radWarped))
+                             * (0.55 + 0.45 * rFbm(vRoadWorldPos.xz * 0.024 + vec2(1.4, 8.2)))
+                             * mix(0.46, 0.38, camHighRoad) * (0.15 + 0.85 * southFgCut);
+
+          float rOuter = smoothstep(165.0, 315.0, vBankDist) * mix(0.58, 0.38, camHighRoad);
+          float rFarZ = (1.0 - smoothstep(-245.0, -142.0, vRoadWorldPos.z)) * mix(0.66, 0.42, camHighRoad);
+          float rNearZ = smoothstep(188.0, 315.0, vRoadWorldPos.z) * mix(0.44, 0.26, camHighRoad);
+          float fogFinal = clamp(max(max(rHeightFog, junctionMist), max(rOuter, max(rFarZ, rNearZ))), 0.0, 0.74) * fgClearRoad;
           float rLum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(rLum), fogFinal * 0.28);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(rLum), fogFinal * 0.24);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, uRoadFogColor, fogFinal);
           #include <tonemapping_fragment>
           `
@@ -1912,132 +2056,30 @@ export default function TaihuHills({ quality }) {
     return mat;
   }, [roadTex]);
 
-  // Zone 4: Expansive 3-Layer 360° Seamless Concentric Taihu Mountain Rings centered on true town center (z=-30)!
-  // Wide panoramic radii (R = 235 / 315 / 405m) eliminate the close "grey donut ring" look in high aerial overview!
-  const mountainRanges = useMemo(() => {
-    const geoNear = buildRingTaihuRangeGeometry({
-      radius: 192,
-      radialDepth: 66,
-      segsTheta: 200,
-      segsR: 12,
-      baseY: -2.8,
-      centerZ: -30,
-      frontPeakH: 18.0,
-      sidePeakH: 19.0,
-      backPeakH: 18.0,
-      noiseAmp: 6.8,
-      ridgeAmp: 6.2,
-      seed: 13,
-      peaks: [
-        // Asymmetric twin flanks with a poetic open valley saddle down the canal axis (ang ≈ 0)!
-        { ang: -0.52, h: 25.0, w: 0.21, skew: 0.76 },
-        { ang:  0.48, h: 22.0, w: 0.23, skew: 0.82 },
-        { ang: -1.45, h: 17.0, w: 0.30, skew: 0.88 },
-        { ang:  1.52, h: 17.5, w: 0.28, skew: 0.86 },
-        { ang:  2.75, h: 15.0, w: 0.34, skew: 0.90 },
-        { ang: -2.60, h: 15.0, w: 0.36, skew: 0.88 }
-      ]
+  // Layer 2: Unified Blender-Baked Eroded Taihu Basin Terrain (heightmap + erosion normal + aerial canopy, 1 draw call!)
+  const basinTerrain = useMemo(() => {
+    const geo = buildTaihuBasinGeometry(basinMeta, quality === "low");
+    const mat = createTaihuBasinTerrainMaterial({
+      heightMap: roadTex.basinHeight,
+      normalMap: roadTex.basinNormal,
+      canopyMap: roadTex.basinCanopy,
+      forestDetailMap: roadTex.forestSlope,
+      centerX: basinMeta.centerX,
+      centerZ: basinMeta.centerZ,
+      terrainSize: basinMeta.size,
+      hMin: basinMeta.hMin,
+      hMax: basinMeta.hMax,
+      heightPow: basinMeta.heightPow
     });
+    return { geo, mat };
+  }, [quality, roadTex.basinHeight, roadTex.basinNormal, roadTex.basinCanopy, roadTex.forestSlope]);
 
-    const geoMid = buildRingTaihuRangeGeometry({
-      radius: 266,
-      radialDepth: 84,
-      segsTheta: 200,
-      segsR: 12,
-      baseY: -3.0,
-      centerZ: -30,
-      frontPeakH: 34.0,
-      sidePeakH: 27.0,
-      backPeakH: 26.0,
-      noiseAmp: 8.4,
-      ridgeAmp: 7.4,
-      seed: 29,
-      peaks: [
-        { ang: -0.18, h: 35.0, w: 0.19, skew: 0.74 },
-        { ang:  0.38, h: 29.0, w: 0.22, skew: 0.80 },
-        { ang: -0.95, h: 24.0, w: 0.25, skew: 0.85 },
-        { ang:  1.15, h: 24.5, w: 0.26, skew: 0.84 },
-        { ang: -2.05, h: 21.0, w: 0.32, skew: 0.90 },
-        { ang:  2.25, h: 21.5, w: 0.30, skew: 0.88 }
-      ]
-    });
-
-    const geoFar = buildRingTaihuRangeGeometry({
-      radius: 348,
-      radialDepth: 98,
-      segsTheta: 168,
-      segsR: 10,
-      baseY: -3.2,
-      centerZ: -30,
-      frontPeakH: 52.0,
-      sidePeakH: 38.0,
-      backPeakH: 34.0,
-      noiseAmp: 9.8,
-      ridgeAmp: 8.2,
-      seed: 47,
-      peaks: [
-        { ang:  0.12, h: 42.0, w: 0.20, skew: 0.76 },
-        { ang: -0.58, h: 35.0, w: 0.23, skew: 0.82 },
-        { ang:  0.88, h: 30.0, w: 0.26, skew: 0.86 },
-        { ang: -1.65, h: 26.0, w: 0.32, skew: 0.88 },
-        { ang:  1.78, h: 26.5, w: 0.32, skew: 0.90 },
-        { ang:  3.02, h: 25.0, w: 0.36, skew: 0.88 }
-      ]
-    });
-
-    // Authentic 3-tier rainy Taihu forested mountain palette (deep ink-pine near -> cool blue-slate mid -> misty celadon far)
-    const matNear = createTaihuHillMaterial({
-      vegColor: "#23332d",
-      rockColor: "#3a4845",
-      crestColor: "#4c5c59",
-      rockStrength: 0.42,
-      footMinY: -1.0,
-      footMaxY: 13.0,
-      waistMinY: 12.0,
-      waistMaxY: 24.0,
-      wispOpacity: 0.58,
-      wispSpeed: 0.004,
-      layerFade: 0.14,
-      brushScale: 0.036
-    });
-
-    const matMid = createTaihuHillMaterial({
-      vegColor: "#374a4d",
-      rockColor: "#4f6266",
-      crestColor: "#63767b",
-      rockStrength: 0.32,
-      footMinY: 0.0,
-      footMaxY: 18.0,
-      waistMinY: 16.0,
-      waistMaxY: 32.0,
-      wispOpacity: 0.64,
-      wispSpeed: 0.0035,
-      layerFade: 0.38,
-      brushScale: 0.030
-    });
-
-    const matFar = createTaihuHillMaterial({
-      vegColor: "#53676e",
-      rockColor: "#677b82",
-      crestColor: "#7c8f96",
-      rockStrength: 0.20,
-      footMinY: 2.0,
-      footMaxY: 24.0,
-      waistMinY: 22.0,
-      waistMaxY: 42.0,
-      wispOpacity: 0.72,
-      wispSpeed: 0.003,
-      layerFade: 0.62,
-      brushScale: 0.024
-    });
-
-    // Drop the artificial spiky 2D zipper canopy ribbon so natural high-res forested 3D ridges carry the silhouette cleanly!
-    return [
-      { geo: geoNear.geo, canopyGeo: null, mat: matNear, canopyMat: null, pos: [0, 0, 0] },
-      { geo: geoMid.geo,  canopyGeo: null, mat: matMid,  canopyMat: null, pos: [0, 0, 0] },
-      { geo: geoFar.geo,  canopyGeo: null, mat: matFar,  canopyMat: null, pos: [0, 0, 0] }
-    ];
-  }, [roadTex.canopyBand]);
+  useEffect(() => {
+    return () => {
+      basinTerrain.geo.dispose();
+      basinTerrain.mat.dispose();
+    };
+  }, [basinTerrain]);
 
   const outerPaddyMat = useMemo(() => createOuterWaterPaddyMaterial(), []);
   useEffect(() => () => {
@@ -2046,70 +2088,78 @@ export default function TaihuHills({ quality }) {
     bankGeos.sideQuaysAndBridges.dispose();
   }, [outerPaddyMat, bankGeos]);
 
-  // Inter-range flowing valley mist rings + outer-perimeter low ground mist + north canal terminus mist curtain
-  const valleyMists = useMemo(() => {
-    const outerSkirt = {
-      geo: buildMistCylinderGeometry(128, 0.5, 18.0, -28, 64),
-      mat: createValleyMistMaterial(0.04, 0.005, true)
-    };
-    const midValley = {
-      geo: buildMistCylinderGeometry(222, 1.5, 29.0, -30, 72),
-      mat: createValleyMistMaterial(0.22, 0.0055, true)
-    };
-    const farValley = {
-      geo: buildMistCylinderGeometry(300, 3.0, 40.0, -30, 72),
-      mat: createValleyMistMaterial(0.26, -0.0045, true)
-    };
-    const northSeal = {
-      geo: new THREE.PlaneGeometry(110, 22),
-      mat: createValleyMistMaterial(0.58, 0.009, false),
-      pos: [0, 9.5, -134]
-    };
-    return [outerSkirt, midValley, farValley, northSeal];
+  // Clear left-center hilltop summit (verified terrain h = 23.73m at [-72, -207], clears foreground tower cleanly!)
+  const pagodaPos = useMemo(() => [-72.0, 23.3, -207.0], []);
+
+  // Layer 4: 1-draw-call photorealistic 4-in-1 mountain sea of clouds (ZERO flat fog rings, ZERO far-ridge tree zipper!)
+  const atlasCloudSea = useMemo(
+    () => buildAtlasCloudSeaMesh(roadTex.cloudAtlas, pagodaPos, quality === "low"),
+    [roadTex.cloudAtlas, pagodaPos, quality]
+  );
+
+  // Oversized soft warm-white atmospheric light-scatter glow planes above the valley cloud-break (AdditiveBlending, 0.12-0.15!)
+  const valleyGlowCards = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    g.addColorStop(0.0, "rgba(255, 232, 192, 1.0)");
+    g.addColorStop(0.32, "rgba(252, 224, 178, 0.56)");
+    g.addColorStop(0.66, "rgba(245, 214, 166, 0.16)");
+    g.addColorStop(1.0, "rgba(240, 208, 160, 0.0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+
+    const matMain = new THREE.MeshBasicMaterial({
+      map: tex,
+      color: "#f8e2bc",
+      transparent: true,
+      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      side: THREE.DoubleSide
+    });
+    const matSub = new THREE.MeshBasicMaterial({
+      map: tex,
+      color: "#f4dab0",
+      transparent: true,
+      opacity: 0.095,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      side: THREE.DoubleSide
+    });
+    return { tex, matMain, matSub };
   }, []);
 
   useEffect(() => {
     return () => {
-      valleyMists.forEach((m) => {
-        m.geo.dispose();
-        m.mat.dispose();
-      });
+      atlasCloudSea.geo.dispose();
+      atlasCloudSea.mat.dispose();
+      atlasCloudSea.mesh.dispose();
+      valleyGlowCards.tex.dispose();
+      valleyGlowCards.matMain.dispose();
+      valleyGlowCards.matSub.dispose();
     };
-  }, [valleyMists]);
+  }, [atlasCloudSea, valleyGlowCards]);
 
-  // Animate subtle drifting rain clouds, valley mist ribbons & 3D grass border breeze
+  // Animate subtle drifting sky panorama, 4-in-1 cloud sea wisps & 3D grass border breeze
   useFrame((state) => {
     const t = state.clock.elapsedTime;
     skyMat.uniforms.uTime.value = t;
     grassTuftMat.uniforms.uTime.value = t;
     outerPaddyMat.uniforms.uTime.value = t;
-    for (let i = 0; i < mountainRanges.length; i++) {
-      mountainRanges[i].mat.uniforms.uTime.value = t;
-    }
-    for (let i = 0; i < valleyMists.length; i++) {
-      valleyMists[i].mat.uniforms.uTime.value = t;
-    }
+    basinTerrain.mat.uniforms.uTime.value = t;
+    atlasCloudSea.mat.uniforms.uTime.value = t;
+    const camHighFade = 1.0 - THREE.MathUtils.smoothstep(state.camera.position.y, 24.0, 56.0);
+    valleyGlowCards.matMain.opacity = 0.12 * camHighFade;
+    valleyGlowCards.matSub.opacity = 0.095 * camHighFade;
   });
-
-  // Dynamically seat the 7-tier Suzhou pagoda right on the true near-mountain ridge crest (zero sinking/clipping!)
-  const pagodaPos = useMemo(() => {
-    const geoNear = mountainRanges[0]?.geo;
-    if (!geoNear) return [-86, 32.0, -262];
-    const pos = geoNear.attributes.position;
-    let bestY = -Infinity;
-    let best = [-86, 32.0, -262];
-    for (let i = 0; i < pos.count; i++) {
-      const vx = pos.getX(i);
-      const vy = pos.getY(i);
-      const vz = pos.getZ(i);
-      const ang = Math.atan2(vx, -(vz + 30.0));
-      if (ang >= -0.40 && ang <= -0.26 && vy > bestY) {
-        bestY = vy;
-        best = [vx, vy - 0.6, vz];
-      }
-    }
-    return best;
-  }, [mountainRanges]);
 
   return (
     <group name="TaihuHillsAndSky">
@@ -2132,48 +2182,31 @@ export default function TaihuHills({ quality }) {
       <mesh geometry={bankGeos.sideGroundCollar} material={bankMat} castShadow={false} receiveShadow={false} onUpdate={(self) => self.layers.enable(1)} />
       <mesh geometry={bankGeos.sideQuaysAndBridges} material={curbMat} castShadow={false} receiveShadow={false} onUpdate={(self) => self.layers.enable(1)} />
 
-
-
       {/* 1-Draw-Call 3D Curved Grass Tufts Along the Stone-to-Grass Transition Fringe (Layer 0 only) */}
       <primitive object={grassBorder.mesh} />
 
-      {/* Layer 3 & 4: 3-Layer Forested Taihu Mountains + Feathered Ridge Canopy Bands */}
-      {mountainRanges.map((layer, idx) => (
-        <group key={idx} position={layer.pos}>
-          <mesh
-            geometry={layer.geo}
-            material={layer.mat}
-            castShadow={false}
-            receiveShadow={false}
-            onUpdate={(self) => self.layers.enable(1)}
-          />
-          {layer.canopyGeo && layer.canopyMat && (
-            <mesh
-              geometry={layer.canopyGeo}
-              material={layer.canopyMat}
-              castShadow={false}
-              receiveShadow={false}
-              renderOrder={2}
-              onUpdate={(self) => self.layers.enable(1)}
-            />
-          )}
-        </group>
-      ))}
+      {/* Layer 2: Unified Blender-Baked Eroded Taihu Basin Terrain (1 draw call, GPU heightmap + baked normal + canopy!) */}
+      <mesh
+        geometry={basinTerrain.geo}
+        material={basinTerrain.mat}
+        frustumCulled={false}
+        castShadow={false}
+        receiveShadow={false}
+        onUpdate={(self) => self.layers.enable(1)}
+      />
 
-      {/* Inter-range flowing valley mist rings + outer-perimeter ground mist + north canal mist seal */}
-      {valleyMists.map((m, idx) => (
-        <mesh
-          key={idx}
-          geometry={m.geo}
-          material={m.mat}
-          position={m.pos || [0, 0, 0]}
-          castShadow={false}
-          receiveShadow={false}
-          renderOrder={3}
-        />
-      ))}
+      {/* Layer 4: 1-Draw-Call Photorealistic Mountain Sea of Clouds (cloud_wisps_atlas.webp) */}
+      <primitive object={atlasCloudSea.mesh} />
 
-      {/* Rebuilt 7-tier authentic Suzhou octagonal pagoda seated on exact mountain ridge crest */}
+      {/* 2 Oversized Soft Warm-Gold Air-Scattering Glow Cards directly ABOVE the 7-tier Pagoda (AdditiveBlending, 0.12-0.15) */}
+      <mesh position={[-68, 56, -238]} rotation={[0.05, 0.14, -0.10]} material={valleyGlowCards.matMain} renderOrder={4} frustumCulled={false}>
+        <planeGeometry args={[225, 114]} />
+      </mesh>
+      <mesh position={[-30, 50, -226]} rotation={[0.04, 0.04, -0.15]} material={valleyGlowCards.matSub} renderOrder={4} frustumCulled={false}>
+        <planeGeometry args={[170, 86]} />
+      </mesh>
+
+      {/* Rebuilt 7-tier authentic Suzhou octagonal pagoda seated on exact Blender basin hilltop summit */}
       <DistantSuzhouPagoda position={pagodaPos} />
     </group>
   );

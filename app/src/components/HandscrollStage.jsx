@@ -1,11 +1,115 @@
 import React, { useState } from "react";
-import { getSiteConfig, getUiCopy, pickText, resolveLogoSrc } from "../data/portfolioData";
+import { createPortal } from "react-dom";
+import { getSiteConfig, pickText, resolveLogoSrc } from "../data/portfolioData";
 
 function logoBadgeClass(style, base) {
   if (style === "dark") return `${base} ${base}--dark`;
   if (style === "bleed") return `${base} ${base}--bleed`;
   return base;
 }
+
+// Finalized zero-fluff bilingual resume data (aligned with updated ZH/EN Word CVs; no filler numbers, GPA, or course lists)
+const RESUME_EXPERIENCES = [
+  {
+    org: {
+      zh: "江苏华兰药用新材料股份有限公司",
+      en: "Jiangsu Hualan New Pharmaceutical Material"
+    },
+    role: { zh: "市场经理", en: "Marketing Manager" },
+    period: "2025.06 – 至今",
+    periodEn: "Jun 2025 – Present",
+    bullets: {
+      zh: [
+        "统筹 Pharmapack、InterPHEX、CPHI 等海内外医药展会的视觉、物料与传播。",
+        "主导企业官网重构、产品画册与技术手册设计，以及企业宣传片全流程制作。",
+        "负责公众号与 LinkedIn 官方矩阵运营、付费广告投放、SEO/SEM 获客及行业洞察。"
+      ],
+      en: [
+        "Direct booth visual systems and brand comms for global pharma expos (Pharmapack, InterPHEX, CPHI).",
+        "Lead corporate website overhaul, technical go-to-market collateral, and brand film production.",
+        "Own LinkedIn and WeChat editorial, paid campaigns, SEO/SEM acquisition, and industry briefings."
+      ]
+    }
+  },
+  {
+    org: {
+      zh: "励展（中国）投资有限公司",
+      en: "RX Global (Reed Exhibitions China)"
+    },
+    role: { zh: "市场传讯主任", en: "Marketing Comms Executive" },
+    period: "2024.02 – 2025.04",
+    periodEn: "Feb 2024 – Apr 2025",
+    bullets: {
+      zh: [
+        "制定并执行视频号、抖音及 TikTok、LinkedIn、Facebook 海内外社媒传播策略。",
+        "统筹电子制造行业 KOL 合作共创，同步运营公众号与垂直行业社群。",
+        "维护展会官网及小程序报名动线，结合 SEO/SEM 与落地页优化获客转化。"
+      ],
+      en: [
+        "Executed omnichannel social campaigns across WeChat, Douyin, TikTok, LinkedIn, and Facebook.",
+        "Managed electronics-industry KOL partnerships, co-created editorial, and B2B communities.",
+        "Maintained expo websites and registration journeys while optimizing SEO/SEM conversion."
+      ]
+    }
+  },
+  {
+    org: {
+      zh: "金茂（中国）酒店投资管理有限公司",
+      en: "Jinmao (China) Hotel Investments"
+    },
+    role: { zh: "营销策划专员", en: "Marketing Planning Specialist" },
+    period: "2023.02 – 2024.02",
+    periodEn: "Feb 2023 – Feb 2024",
+    bullets: {
+      zh: [
+        "运营金茂尊享公众号与商城小程序，负责内容排期、界面体验优化与促销策划。",
+        "搭建供应链与供应商准入评估机制，协同把控仓储、产销进度与品控。",
+        "负责商品经销商务对接，沉淀采购、经销与销售标准化合同模板。"
+      ],
+      en: [
+        "Managed Jinmao VIP WeChat and e-commerce Mini Program across content, UX, and promos.",
+        "Built vendor onboarding and supply-chain workflows covering inventory and quality assurance.",
+        "Led commercial distribution contracting and standardized procurement and sales templates."
+      ]
+    }
+  },
+  {
+    org: {
+      zh: "协鑫集团有限公司",
+      en: "GCL Group (Golden Concord)"
+    },
+    role: { zh: "品牌经理", en: "Brand Manager" },
+    period: "2021.11 – 2023.01",
+    periodEn: "Nov 2021 – Jan 2023",
+    bullets: {
+      zh: [
+        "参与集团品牌战略从零搭建，制定品牌定位、VI 视觉体系及多品牌联动架构。",
+        "搭建微信、视频号与抖音内容矩阵，主导系列短视频内容策划与传播。",
+        "优化集团及子公司官网信息架构，统筹 SNEC 等新能源大型展会品牌传播。"
+      ],
+      en: [
+        "Co-built group brand architecture, positioning, visual identity (VI), and multi-brand alignment.",
+        "Launched owned-media and short-form video channels across WeChat, Channels, and Douyin.",
+        "Restructured corporate web architecture and led brand comms for flagship clean-energy expos (SNEC)."
+      ]
+    }
+  }
+];
+
+const RESUME_EDUCATION = [
+  {
+    school: { zh: "香港浸会大学", en: "Hong Kong Baptist University" },
+    degree: { zh: "传媒管理 · 文学硕士", en: "M.A. in Media Management" },
+    period: "2020.09 – 2021.10",
+    periodEn: "Sep 2020 – Oct 2021"
+  },
+  {
+    school: { zh: "香港浸会大学", en: "Hong Kong Baptist University" },
+    degree: { zh: "公共关系与广告 · 文学学士", en: "B.A. in Public Relations & Advertising" },
+    period: "2016.09 – 2020.07",
+    periodEn: "Sep 2016 – Jul 2020"
+  }
+];
 
 export default function HandscrollStage({
   lang,
@@ -26,11 +130,14 @@ export default function HandscrollStage({
   const [activeExpIndex, setActiveExpIndex] = useState(0);
   const [mobileSheetIdx, setMobileSheetIdx] = useState(null);
   const cfg = getSiteConfig();
-  const ui = getUiCopy(lang);
   const zh = lang === "zh";
   const about = cfg.about || {};
-  const exps = about.experience || [];
-  const edus = about.education || [];
+  const rawExps = about.experience || [];
+  const exps = RESUME_EXPERIENCES.map((item, idx) => ({
+    ...(rawExps[idx] || {}),
+    ...item
+  }));
+  const edus = RESUME_EDUCATION;
   const profile = cfg.profile || {};
   const links = profile.links || {};
   const curExp = exps[activeExpIndex] || exps[0];
@@ -47,7 +154,7 @@ export default function HandscrollStage({
     <section
       id="scroll-curtain"
       className={curtainClass}
-      aria-label={zh ? "沈文松纯白横幅履历手卷" : "Wensong Shen Horizontal Resume Handscroll"}
+      aria-label={zh ? "沈文松履历手卷" : "Wensong Shen Resume"}
     >
       {/* Poetic Jiangnan Ink-Wash Mountain & Mist Backdrop behind the Resume Handscroll */}
       <div className="scroll-ink-backdrop" aria-hidden="true">
@@ -94,10 +201,10 @@ export default function HandscrollStage({
                   <img src="./shen-seal.webp" alt="沈" className="seal hs-seal" draggable={false} />
                   <h1 className="hs-title">
                     <span className="hs-title--desktop">
-                      {zh ? "沈文松 Cold · 履历手卷" : "Wensong Shen (Cold) · Resume Scroll"}
+                      {zh ? "沈文松 Cold" : "Wensong Shen (Cold)"}
                     </span>
                     <span className="hs-title--mobile">
-                      {zh ? "沈文松 Cold · 履历" : "Wensong Shen · CV"}
+                      {zh ? "沈文松 Cold" : "Wensong Shen"}
                     </span>
                   </h1>
                 </div>
@@ -119,20 +226,17 @@ export default function HandscrollStage({
                       EN
                     </button>
                   </div>
-                  <button type="button" className="ink-pill" onClick={onUnroll}>
-                    {zh ? "展卷入画 ↗" : "Enter Scroll ↗"}
-                  </button>
                 </div>
               </div>
               <div className="hs-sub">
                 {zh
-                  ? "香港浸会大学传媒本硕 · 品牌战略与全域传播 · 亦以 Python / 代码造物"
-                  : "HKBU M.A./B.A. · Brand Strategy, Comms & Code"}
+                  ? "B2B 品牌市场 · 创意技术"
+                  : "B2B Brand Marketing · Creative Technology"}
               </div>
               <div className="hs-highlights">
                 {zh
-                  ? "核心交付：20+ 场全球医药展会 · 企业官网重塑 · Python 行业监测 · 代码宣传片 · AI 知识图谱传播"
-                  : "20+ Global Expos · Corp Web · Python Tool · Code Film"}
+                  ? "全球医药展会 · 企业官网重构 · 品牌视觉与宣传片 · Python 创意工具"
+                  : "Global Pharma Expos · Web Overhaul · Brand Films · Creative Tech"}
               </div>
             </div>
 
@@ -186,7 +290,7 @@ export default function HandscrollStage({
                         {lang === "en" ? curExp.periodEn : curExp.period}
                       </span>
                     </div>
-                    <ul className="exp-bullets" style={{ marginTop: 11 }}>
+                    <ul className="exp-bullets" style={{ marginTop: 12 }}>
                       {((curExp.bullets && curExp.bullets[lang]) || (curExp.bullets && curExp.bullets.zh) || []).map(
                         (bullet, bIdx) => (
                           <li key={bIdx}>{bullet}</li>
@@ -201,7 +305,7 @@ export default function HandscrollStage({
                     <div className="edu-strip__head">
                       <span className="edu-badge">HKBU</span>
                       <span className="edu-strip__label">
-                        {ui.eduHeading || "教育背景"} · {pickText(edus[0].school, lang)}
+                        {zh ? "教育背景" : "Education"} · {pickText(edus[0].school, lang)}
                       </span>
                     </div>
                     <div className="edu-grid">
@@ -213,8 +317,6 @@ export default function HandscrollStage({
                               {lang === "en" && ed.periodEn ? ed.periodEn : ed.period}
                             </span>
                           </div>
-                          <div className="edu-item__gpa">{pickText(ed.gpa, lang)}</div>
-                          <div className="edu-item__courses">{pickText(ed.courses, lang)}</div>
                         </div>
                       ))}
                     </div>
@@ -243,17 +345,16 @@ export default function HandscrollStage({
                     LinkedIn ↗
                   </a>
                 )}
-
               </div>
 
               <button type="button" className="hs-open-btn" onClick={onUnroll}>
                 <span className="hs-open-btn__seal" aria-hidden="true">入</span>
-                <span>{zh ? "展开画卷 · 步入烟雨江南" : "Enter 3D Jiangnan"}</span>
-                <span aria-hidden="true">→</span>
+                <span className="hs-open-btn__label">{zh ? "展开画卷 · 步入烟雨江南" : "Enter 3D Portfolio"}</span>
+                <span className="hs-open-btn__arrow" aria-hidden="true">→</span>
               </button>
             </div>
 
-            {mobileSheetIdx !== null && exps[mobileSheetIdx] && (
+            {mobileSheetIdx !== null && exps[mobileSheetIdx] && typeof document !== "undefined" && createPortal(
               <div
                 className="exp-mobile-drawer-backdrop"
                 role="dialog"
@@ -325,7 +426,8 @@ export default function HandscrollStage({
                     </button>
                   </div>
                 </div>
-              </div>
+              </div>,
+              document.body
             )}
 
             {isEntering && !worldReady && (
@@ -363,9 +465,7 @@ export default function HandscrollStage({
                     {zh ? "烟雨江南 · 展卷入画" : "MISTY JIANGNAN"}
                   </div>
                   <div className="hs-antique-sub">
-                    {zh
-                      ? "墨色晕染中，静候水乡徐徐展开"
-                      : "Unrolling 3D scroll…"}
+                    {zh ? "水墨画卷加载中…" : "Loading 3D scene…"}
                   </div>
 
                   <div className="hs-antique-bar-row">
@@ -389,18 +489,13 @@ export default function HandscrollStage({
                         aria-hidden="true"
                       >
                         <svg viewBox="0 0 46 24" className="hs-antique-boat__svg">
-                          {/* Subtle trailing ink water ripples */}
                           <path d="M1 21 Q6 19.6 11 21" stroke="#6c6659" strokeWidth="1" fill="none" strokeLinecap="round" opacity="0.55" />
                           <path d="M5 23 Q10 22 15 23" stroke="#6c6659" strokeWidth="0.8" fill="none" strokeLinecap="round" opacity="0.35" />
-                          {/* Wupeng curved dark wooden hull */}
                           <path d="M9 17.5 Q12 20.5 24 20.5 Q36 20.5 42 15.8 Q36.5 18.2 24 18.2 Q14 18.2 9 17.5 Z" fill="#23211d" />
-                          {/* Iconic arched black bamboo awning (乌篷) */}
                           <path d="M16 17.6 Q18.5 9.2 25.5 9.2 Q31.5 9.2 33 17.6 Z" fill="#3b3730" />
                           <path d="M19.5 17.4 Q21.5 11.2 26 11.2 Q29.5 11.2 30.8 17.4" stroke="#7d7463" strokeWidth="0.9" fill="none" opacity="0.7" />
                           <path d="M23.5 17.4 Q25 11.8 27.5 11.8" stroke="#7d7463" strokeWidth="0.75" fill="none" opacity="0.55" />
-                          {/* Stern sculling oar (摇橹) */}
                           <path d="M13 15.5 L6.5 21.5" stroke="#3a352e" strokeWidth="1.2" strokeLinecap="round" />
-                          {/* Tiny warm cinnabar bow lantern (船头红灯) */}
                           <line x1="37.5" y1="16.5" x2="38.5" y2="12.5" stroke="#3a352e" strokeWidth="0.9" />
                           <circle cx="38.6" cy="13.5" r="2.1" fill="#b82924" opacity="0.28" />
                           <circle cx="38.6" cy="13.5" r="1.25" fill="#b82924" />
@@ -420,7 +515,7 @@ export default function HandscrollStage({
                       className="hs-antique-back"
                       onClick={onCancelEnter}
                     >
-                      {zh ? "暂返履历" : "Back to Resume"}
+                      {zh ? "暂返履历" : "Back to CV"}
                     </button>
                   )}
                 </div>

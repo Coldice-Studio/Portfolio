@@ -12,6 +12,7 @@ class GuqinAudio {
     this._fadeTimer = null;
     this._gestureBound = false;
     this._bgmRequested = false;
+    this._pausedByMedia = false;
     this._onFirstGesture = this._onFirstGesture.bind(this);
   }
 
@@ -144,12 +145,33 @@ class GuqinAudio {
 
   stopBgm() {
     this._bgmRequested = false;
+    this._pausedByMedia = false;
     if (!this.bgm) return;
     this._fadeTo(0, FADE_OUT_MS, () => {
       try {
         this.bgm.pause();
       } catch {}
     });
+  }
+
+  pauseForMedia() {
+    if (!this.enabled || this.userMuted || !this.bgm || this.bgm.paused) return;
+    this._pausedByMedia = true;
+    this._fadeTo(0, 320, () => {
+      if (this._pausedByMedia && this.bgm) {
+        try {
+          this.bgm.pause();
+        } catch {}
+      }
+    });
+  }
+
+  resumeAfterMedia() {
+    if (!this._pausedByMedia) return;
+    this._pausedByMedia = false;
+    if (this.enabled && !this.userMuted) {
+      this.startBgm();
+    }
   }
 
   toggle() {
@@ -199,5 +221,7 @@ export const guqinAudio = new GuqinAudio();
 export const primeAudio = () => guqinAudio.primeAudio();
 export const startBgm = () => guqinAudio.startBgm();
 export const toggleGuqinAudio = () => guqinAudio.toggle();
+export const pauseBgmForMedia = () => guqinAudio.pauseForMedia();
+export const resumeBgmAfterMedia = () => guqinAudio.resumeAfterMedia();
 export const playGuqinChime = (freq, duration) => guqinAudio.playChime(freq, duration);
 export const playEntranceChord = () => guqinAudio.playEntranceChord();

@@ -235,13 +235,10 @@ export function getBankGroundHeight(x, z) {
   // Side canal cutout is handled cleanly by skipping quads + smooth curved stone quay collar (zero jagged sloped triangles!)
   const distFromEdge = x > rx ? x - rx : lx - x;
   if (distFromEdge <= 72.0) return TOWN_GROUND_Y;
-  // Clean smooth transition into outer Jiangnan rice paddies & fish ponds (no jagged sine holes!)
+  // Clean smooth transition into outer Jiangnan rice paddies & fish ponds (stays flush at 0.52m so Blender basin foothill spurs rise seamlessly!)
   const t = Math.min(1, (distFromEdge - 72.0) / 18.0);
   const smoothT = t * t * (3.0 - 2.0 * t);
-  const baseOuter = TOWN_GROUND_Y * (1.0 - smoothT) + 0.52 * smoothT;
-  if (distFromEdge <= 190.0) return baseOuter;
-  const riseT = Math.min(1, (distFromEdge - 190.0) / 85.0);
-  return baseOuter + riseT * riseT * 2.8;
+  return TOWN_GROUND_Y * (1.0 - smoothT) + 0.52 * smoothT;
 }
 
 /**
@@ -291,15 +288,15 @@ export function buildWaypoints() {
 
   return {
     vista: {
-      // Immersive Suzhou entrance vista framing Ch I 两仪亭 heroically on the front-right bank!
-      pos: [riverCenterX(60.5) + 0.3, 5.8, 60.5],
-      target: [riverCenterX(15.0) - 0.6, 3.8, -6.0],
+      // Default main camera framed cleanly INSIDE the town canal (left & right houses hug frame; zoom-out reveals darkened paddies & southern willows!)
+      pos: [riverCenterX(59.8) + 0.25, 5.65, 59.8],
+      target: [riverCenterX(15.0) - 0.5, 3.75, -5.0],
       anchor: [riverCenterX(15.0), 2.0, 14]
     },
     overview: {
-      // Sweeping full-town panoramic drone view showing the entire expanded ancient water town & woodlands!
-      pos: [36.0, 96.0, 114.0],
-      target: [0.0, 2.0, -24.0],
+      // Sweeping cinematic full-town panoramic drone view framed cleanly inside layered Taihu mountain ranges!
+      pos: [28.0, 56.0, 96.0],
+      target: [0.0, 2.5, -24.0],
       anchor: [0, 2, -24]
     },
     intel: {

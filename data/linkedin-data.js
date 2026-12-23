@@ -26,7 +26,7 @@ window.LINKEDIN_DATA = {
       copy: "Accelerate and derisk your drug development with HUALAN at CPHI Milan 2026! 🇮🇹!✨\n\nStop by Booth #11C2 (Hall 11) to:\n✅ Connect with our packaging experts\n✅ Explore high-performance elastomeric closure solutions\n✅ Derisk your drug compatibility and stability journey\n\n📍 Fiera Milano, Italy | 🗓️ Oct 6–8, 2026\n💬 Comment below or DM us to schedule a meeting!\n🔗 Explore our product solutions: https://lnkd.in/gaE7wG3y",
       zhCopy: "在 CPHI 米兰 2026 上，通过 HUALAN 加速并降低您的药物开发风险！🇮🇹!✨\n\n欢迎前往 #11C2 展位（11号展厅），以获得：\n✅ 联系我们的包装专家\n✅ 探索高性能弹性体闭合解决方案\n✅ 降低你的药物兼容性与稳定性风险\n\n📍 意大利米兰节 |🗓️ 2026年10月6–8日\n💬 欢迎在下方留言或私信我们预约会面！\n🔗 探索我们的产品解决方案：https://lnkd.in/gaE7wG3y",
       hashtags: "#CPHI #CPHIMilan2026 #PrimaryPackaging #DrugDelivery #HUALAN",
-      imageSrc: "assets/media/linkedin/post-1-cphi-milan.gif",
+      imageSrc: "assets/media/linkedin/post-1-cphi-milan.webp",
       imageAlt: "HUALAN at CPHI Milan 2026 Booth #11C2"
     },
     {

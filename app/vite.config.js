@@ -22,7 +22,9 @@ const MIME_MAP = {
   ".glb": "model/gltf-binary",
   ".gltf": "model/gltf+json",
   ".wasm": "application/wasm",
-  ".bin": "application/octet-stream"
+  ".bin": "application/octet-stream",
+  ".woff2": "font/woff2",
+  ".woff": "font/woff"
 };
 
 /**
@@ -38,6 +40,15 @@ function cleanAppAssetsDirPlugin() {
       if (fs.existsSync(APP_ASSETS_DIR)) {
         for (const entry of fs.readdirSync(APP_ASSETS_DIR)) {
           fs.rmSync(path.join(APP_ASSETS_DIR, entry), { recursive: true, force: true });
+        }
+      }
+      // Sync local subsetted WOFF2 fonts from app/public/fonts -> ../fonts so preloads & @font-face never 404!
+      const srcFonts = path.join(__dirname, "public", "fonts");
+      const dstFonts = path.join(SITE_ROOT, "fonts");
+      if (fs.existsSync(srcFonts)) {
+        fs.mkdirSync(dstFonts, { recursive: true });
+        for (const f of fs.readdirSync(srcFonts)) {
+          fs.copyFileSync(path.join(srcFonts, f), path.join(dstFonts, f));
         }
       }
     }
@@ -56,7 +67,9 @@ function serveSiteRootAssets() {
         if (
           cleanUrl.startsWith("/assets/") ||
           cleanUrl.startsWith("/data/") ||
-          cleanUrl.endsWith(".html")
+          cleanUrl.startsWith("/fonts/") ||
+          cleanUrl.endsWith(".html") ||
+          cleanUrl.endsWith(".webp")
         ) {
           const fullPath = path.join(SITE_ROOT, cleanUrl.replace(/^\/+/, ""));
           if (fullPath.startsWith(SITE_ROOT) && fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
@@ -74,6 +87,9 @@ function serveSiteRootAssets() {
 
 export default defineConfig({
   base: "./",
+  resolve: {
+    dedupe: ["react", "react-dom", "three", "@react-three/fiber", "@react-three/drei"]
+  },
   plugins: [react(), cleanAppAssetsDirPlugin(), serveSiteRootAssets()],
   publicDir: false,
   build: {
@@ -82,11 +98,28 @@ export default defineConfig({
     assetsDir: "assets/app",
     target: "es2020",
     sourcemap: false,
+    modulePreload: {
+      // Keep first-screen 2D Handscroll truly 0-Three.js (do not eagerly preload 1MB vendor-three!)
+      resolveDependencies: (_filename, deps) => deps.filter((d) => !d.includes("vendor-three"))
+    },
     rollupOptions: {
       output: {
-        manualChunks: {
-          "vendor-react": ["react", "react-dom"],
-          "vendor-three": ["three", "@react-three/fiber", "@react-three/drei"]
+        manualChunks(id) {
+          if (id.includes("preload-helper") || id.includes("commonjsHelpers")) {
+            return "vendor-react";
+          }
+          if (!id.includes("node_modules")) return undefined;
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+            return "vendor-react";
+          }
+          if (
+            /[\\/]node_modules[\\/](three|@react-three|three-stdlib|troika-|maath|suspend-react|react-reconciler|its-fine|zustand|camera-controls|hls\.js|ktx-parse|meshoptimizer)[\\/]/.test(
+              id
+            )
+          ) {
+            return "vendor-three";
+          }
+          return undefined;
         }
       }
     }

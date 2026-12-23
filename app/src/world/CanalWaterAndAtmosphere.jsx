@@ -87,21 +87,22 @@ export default function CanalWaterAndAtmosphere({ quality }) {
     };
   }, [reflectSetup, waterMat]);
 
-  // 100% GPU instanced slow Suzhou drizzle geometry (delicate slanted threads, near-zero GPU cost)
-  const drizzleCount = quality === "high" ? 620 : quality === "medium" ? 420 : 240;
+  // 100% GPU instanced hair-fine Suzhou slanted drizzle (single draw call, poetic silk-thin threads, zero CPU cost!)
+  const drizzleCount = quality === "high" ? 1550 : quality === "medium" ? 1000 : 520;
   const drizzleGeo = useMemo(() => {
-    const base = new THREE.PlaneGeometry(0.042, 1.75);
+    const base = new THREE.PlaneGeometry(0.014, 1.15);
     const geo = new THREE.InstancedBufferGeometry();
     geo.index = base.index;
     geo.attributes.position = base.attributes.position;
+    geo.attributes.uv = base.attributes.uv;
 
     const offsets = new Float32Array(drizzleCount * 3);
     const speeds = new Float32Array(drizzleCount);
     for (let i = 0; i < drizzleCount; i++) {
-      offsets[i * 3 + 0] = (Math.random() - 0.5) * 44;
-      offsets[i * 3 + 1] = Math.random() * 22;
-      offsets[i * 3 + 2] = (Math.random() - 0.5) * 44;
-      speeds[i] = 5.2 + Math.random() * 3.4;
+      offsets[i * 3 + 0] = (Math.random() - 0.5) * 30;
+      offsets[i * 3 + 1] = Math.random() * 18;
+      offsets[i * 3 + 2] = (Math.random() - 0.5) * 30;
+      speeds[i] = 8.4 + Math.random() * 4.8;
     }
     geo.setAttribute("aOffset", new THREE.InstancedBufferAttribute(offsets, 3));
     geo.setAttribute("aSpeed", new THREE.InstancedBufferAttribute(speeds, 1));
