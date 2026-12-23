@@ -2104,10 +2104,10 @@ export default function TaihuHills({ quality }) {
     c.height = 128;
     const ctx = c.getContext("2d");
     const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
-    g.addColorStop(0.0, "rgba(255, 232, 192, 1.0)");
-    g.addColorStop(0.32, "rgba(252, 224, 178, 0.56)");
-    g.addColorStop(0.66, "rgba(245, 214, 166, 0.16)");
-    g.addColorStop(1.0, "rgba(240, 208, 160, 0.0)");
+    g.addColorStop(0.0, "rgba(232, 236, 234, 1.0)");
+    g.addColorStop(0.32, "rgba(226, 231, 230, 0.52)");
+    g.addColorStop(0.66, "rgba(218, 224, 223, 0.14)");
+    g.addColorStop(1.0, "rgba(214, 220, 220, 0.0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
     const tex = new THREE.CanvasTexture(c);
@@ -2116,9 +2116,9 @@ export default function TaihuHills({ quality }) {
 
     const matMain = new THREE.MeshBasicMaterial({
       map: tex,
-      color: "#f8e2bc",
+      color: "#e2e7e5",
       transparent: true,
-      opacity: 0.12,
+      opacity: 0.065,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: false,
@@ -2126,9 +2126,9 @@ export default function TaihuHills({ quality }) {
     });
     const matSub = new THREE.MeshBasicMaterial({
       map: tex,
-      color: "#f4dab0",
+      color: "#dbe1df",
       transparent: true,
-      opacity: 0.095,
+      opacity: 0.05,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: false,
@@ -2157,8 +2157,8 @@ export default function TaihuHills({ quality }) {
     basinTerrain.mat.uniforms.uTime.value = t;
     atlasCloudSea.mat.uniforms.uTime.value = t;
     const camHighFade = 1.0 - THREE.MathUtils.smoothstep(state.camera.position.y, 24.0, 56.0);
-    valleyGlowCards.matMain.opacity = 0.12 * camHighFade;
-    valleyGlowCards.matSub.opacity = 0.095 * camHighFade;
+    valleyGlowCards.matMain.opacity = 0.065 * camHighFade;
+    valleyGlowCards.matSub.opacity = 0.05 * camHighFade;
   });
 
   return (

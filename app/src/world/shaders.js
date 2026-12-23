@@ -562,16 +562,18 @@ export function createXuanSkyMaterial(skyMap = null) {
           // Ultra-slow gentle Left -> Right horizontal drift synced with valley mist
           float u = fract(az / 6.2831853 + 0.5 - uTime * 0.0018);
           float v = clamp(0.5 + asin(clamp(dir.y, -1.0, 1.0)) / 3.14159265, 0.002, 0.998);
-          // Compensate ACES Filmic compression gently so real overcast sky breaks shine lighter than distant peaks!
-          col = texture2D(uSkyMap, vec2(u, v)).rgb * vec3(1.18, 1.17, 1.13);
+          // Cool-neutral rainy Jiangnan grading: strip golden sunset warmth from sky panorama so clouds match rainy Suzhou roofs!
+          vec3 rawSky = texture2D(uSkyMap, vec2(u, v)).rgb;
+          float rawSkyLum = dot(rawSky, vec3(0.299, 0.587, 0.114));
+          col = mix(rawSky, vec3(rawSkyLum), 0.38) * vec3(1.03, 1.06, 1.07);
 
-          // Warm cream-gold cloud-break skylight positioned directly ABOVE the 7-tier Pagoda (az ≈ -0.26 rad), restrained -10% brightness!
+          // Whisper-soft cool-pearl misty cloud break above the 7-tier Pagoda (NO warm sunset glare!)
           float azBreak = az + 0.26;
           float breakGlow = exp(-pow(azBreak * 2.05, 2.0)) * smoothstep(0.05, 0.20, elev) * (1.0 - smoothstep(0.32, 0.54, elev));
-          col = mix(col, max(col * vec3(1.08, 1.01, 0.87), vec3(1.06, 0.99, 0.83)), breakGlow * 0.42);
+          col = mix(col, max(col * vec3(1.05, 1.06, 1.05), vec3(0.92, 0.94, 0.93)), breakGlow * 0.24);
 
           float cornerPress = smoothstep(0.30, 0.85, abs(az - 0.06)) * smoothstep(0.06, 0.34, elev);
-          col *= mix(1.0, 0.86, cornerPress);
+          col *= mix(1.0, 0.88, cornerPress);
         } else {
           float elev = clamp(dir.y, 0.0, 1.0);
           col = mix(uHorizon, uZenith, smoothstep(0.0, 0.55, elev));
