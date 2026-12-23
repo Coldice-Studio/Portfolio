@@ -820,12 +820,12 @@ export function createInkFoliageCardMaterial({
         vec4 tex = texture2D(uMap, vUv);
         if (tex.a < 0.24) discard;
 
-        // Rain-damp desaturated cool Jiangnan foliage (no bright spring neon green!)
+        // Rain-fresh cool-jade Jiangnan foliage (alive & luminous against white walls & wet grey tiles, zero neon glare!)
         float rawLum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
-        vec3 rainyTex = mix(tex.rgb, vec3(rawLum), 0.14);
-        float tone = mix(0.82, 1.12, vSeed);
-        vec3 col = rainyTex * uTint * tone;
-        col *= mix(0.62, 1.12, clamp(vUv.y, 0.0, 1.0));
+        vec3 rainyTex = mix(tex.rgb, vec3(rawLum), 0.08);
+        float tone = mix(0.86, 1.16, vSeed);
+        vec3 col = rainyTex * uTint * tone * 1.22;
+        col *= mix(0.72, 1.24, clamp(vUv.y, 0.0, 1.0));
 
         float fogAmt = computeJiangnanHeightFog(vWorldPos, cameraPosition, 1.05);
         float lum = dot(col, vec3(0.299, 0.587, 0.114));

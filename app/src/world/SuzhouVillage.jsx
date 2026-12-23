@@ -1051,8 +1051,8 @@ function InstancedBambooStalks({ placements }) {
     const geo = new THREE.CylinderGeometry(0.028, 0.044, 1.0, 5);
     geo.translate(0, 0.5, 0);
     const mat = new THREE.MeshStandardMaterial({
-      color: "#6a8844",
-      roughness: 0.66,
+      color: "#ffffff",
+      roughness: 0.56,
       metalness: 0.0,
       fog: true
     });
@@ -1064,10 +1064,10 @@ function InstancedBambooStalks({ placements }) {
 
     const dummy = new THREE.Object3D();
     const tones = [
-      new THREE.Color("#698842"),
-      new THREE.Color("#567437"),
-      new THREE.Color("#79964e"),
-      new THREE.Color("#4f6c35")
+      new THREE.Color("#6fa44e"),
+      new THREE.Color("#5c9043"),
+      new THREE.Color("#80b65c"),
+      new THREE.Color("#54863f")
     ];
     for (let i = 0; i < placements.length; i++) {
       const p = placements[i];
@@ -1960,7 +1960,7 @@ export default function SuzhouVillage({ quality }) {
     // Matches the crisp overcast Suzhou reference photo — alive & lush without neon glare!
     return {
       pine: createInkFoliageCardMaterial({ map: foliageTex.pine, tint: "#455942", swayAmp: 0.11, fogStart: 62, fogEnd: 290 }),
-      bamboo: createInkFoliageCardMaterial({ map: foliageTex.bamboo, tint: "#4e6346", swayAmp: 0.16, fogStart: 58, fogEnd: 280 }),
+      bamboo: createInkFoliageCardMaterial({ map: foliageTex.bamboo, tint: "#9cc47a", swayAmp: 0.16, fogStart: 58, fogEnd: 280 }),
       willow: createInkFoliageCardMaterial({ map: foliageTex.willow, tint: "#4a5e44", swayAmp: 0.20, fogStart: 58, fogEnd: 280 }),
       woodland: createInkFoliageCardMaterial({ map: foliageTex.woodland, tint: "#3d4f40", swayAmp: 0.08, fogStart: 54, fogEnd: 280 }),
       shrub: createInkFoliageCardMaterial({ map: foliageTex.woodland, tint: "#44583f", swayAmp: 0.06, fogStart: 54, fogEnd: 270 })
