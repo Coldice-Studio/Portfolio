@@ -1,0 +1,62 @@
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = "Continue"
+
+$repo = Split-Path -Parent $PSScriptRoot
+Set-Location $repo
+
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host "  Coldice Portfolio - Push to GitHub (main)" -ForegroundColor Cyan
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host ""
+
+# Auto-detect Windows active system proxy (e.g. Clash 127.0.0.1:7890)
+$proxyArgs = @()
+try {
+  $reg = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings" -ErrorAction Stop
+  if ($reg.ProxyEnable -eq 1 -and $reg.ProxyServer) {
+    $proxyUrl = if ($reg.ProxyServer -match "^https?://") { $reg.ProxyServer } else { "http://$($reg.ProxyServer)" }
+    Write-Host "[Proxy] Active system proxy detected: $proxyUrl" -ForegroundColor Yellow
+    $proxyArgs = @("-c", "http.proxy=$proxyUrl", "-c", "https.proxy=$proxyUrl")
+  } else {
+    Write-Host "[Proxy] No system proxy enabled, using direct connection." -ForegroundColor Gray
+  }
+} catch {
+  Write-Host "[Proxy] Direct connection." -ForegroundColor Gray
+}
+
+Write-Host ""
+Write-Host "[1/3] Checking repository status..." -ForegroundColor White
+git status -sb
+
+$dirty = git status --porcelain
+if ($dirty) {
+  Write-Host ""
+  Write-Host "[2/3] Uncommitted changes found -> staging & committing..." -ForegroundColor Yellow
+  $msg = Read-Host "Commit message (press Enter for default)"
+  if ([string]::IsNullOrWhiteSpace($msg)) {
+    $msg = "update: portfolio site polish $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+  }
+  git add -A
+  git commit -m $msg
+} else {
+  Write-Host ""
+  Write-Host "[2/3] Working tree clean, pushing existing commits..." -ForegroundColor Green
+}
+
+Write-Host ""
+Write-Host "[3/3] Pushing to GitHub (origin/main)..." -ForegroundColor White
+$pushArgs = $proxyArgs + @("-c", "http.version=HTTP/1.1", "-c", "http.postBuffer=524288000", "push", "--progress", "origin", "main")
+& git @pushArgs
+$code = $LASTEXITCODE
+
+Write-Host ""
+if ($code -eq 0) {
+  Write-Host "==================================================" -ForegroundColor Green
+  Write-Host "  PUSH SUCCESS! Site will auto-deploy in 1-3 min." -ForegroundColor Green
+  Write-Host "==================================================" -ForegroundColor Green
+} else {
+  Write-Host "==================================================" -ForegroundColor Red
+  Write-Host "  PUSH FAILED (exit $code). Check proxy / login." -ForegroundColor Red
+  Write-Host "==================================================" -ForegroundColor Red
+}
+Write-Host ""
