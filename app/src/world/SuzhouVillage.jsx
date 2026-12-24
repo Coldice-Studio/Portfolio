@@ -490,6 +490,15 @@ function InstancedCourtyardWalls({ walls, wallMat, tileMat }) {
   );
 }
 
+function enableInstancedFrustumCulling(mesh, pad = 2.0) {
+  if (!mesh || !mesh.count) return;
+  mesh.computeBoundingSphere();
+  if (mesh.boundingSphere && Number.isFinite(mesh.boundingSphere.radius) && mesh.boundingSphere.radius > 0) {
+    mesh.boundingSphere.radius += pad;
+    mesh.frustumCulled = true;
+  }
+}
+
 /**
  * 2. Instanced Lightweight Suzhou Street Props (古镇生活小品 · 5 Draw Calls Total!):
  *  - Bluestone mooring bollards (拴船青石桩)
@@ -530,6 +539,7 @@ function InstancedStreetProps({ propsData, stoneMat, clayMat, wallMat, tileMat, 
       }
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      enableInstancedFrustumCulling(m, 2.5);
       disposables.push(geo, m);
       meshes.push(m);
       return m;
@@ -1018,6 +1028,7 @@ function InstancedScenicRocks({ gltfScene, placements, albedoMap, normalMap }) {
       }
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      enableInstancedFrustumCulling(im, 3.0);
       meshes.push(im);
       disposables.push(im);
     }
@@ -1080,6 +1091,7 @@ function InstancedBambooStalks({ placements }) {
     }
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    enableInstancedFrustumCulling(mesh, 3.0);
     return { mesh, geo, mat };
   }, [placements]);
 
@@ -1125,6 +1137,7 @@ function InstancedWatersideRailings({ posts, spans, stoneMat }) {
         postMesh.setMatrixAt(i, dummy.matrix);
       }
       postMesh.instanceMatrix.needsUpdate = true;
+      enableInstancedFrustumCulling(postMesh, 2.5);
       meshes.push(postMesh);
       disposables.push(postGeo, postMesh);
     }
@@ -1159,6 +1172,8 @@ function InstancedWatersideRailings({ posts, spans, stoneMat }) {
       }
       topMesh.instanceMatrix.needsUpdate = true;
       baseMesh.instanceMatrix.needsUpdate = true;
+      enableInstancedFrustumCulling(topMesh, 2.5);
+      enableInstancedFrustumCulling(baseMesh, 2.5);
       meshes.push(topMesh, baseMesh);
       disposables.push(topGeo, baseGeo, topMesh, baseMesh);
     }
@@ -1476,6 +1491,7 @@ function InstancedRoofSeaKit({ gltfScene, placements, materials }) {
           im.setMatrixAt(i, dummy.matrix);
         }
         im.instanceMatrix.needsUpdate = true;
+        enableInstancedFrustumCulling(im, 4.0);
         meshes.push(im);
         disposables.push(geo, im);
       }
@@ -1512,7 +1528,8 @@ function InstancedHunyuanTree({
   baseCutFrac = 0.068,
   trunkRadiusFrac = 0.095,
   swayAmp = 0.09,
-  cacheKey = "hy-real-tree-v1"
+  cacheKey = "hy-real-tree-v1",
+  reflect = false
 }) {
   const bundle = useMemo(() => {
     if (!gltfScene || !placements || !placements.length) return null;
@@ -1550,7 +1567,7 @@ function InstancedHunyuanTree({
     im.castShadow = false;
     im.receiveShadow = false;
     im.frustumCulled = false;
-    im.layers.enable(1);
+    if (reflect) im.layers.enable(1);
 
     const dummy = new THREE.Object3D();
     for (let i = 0; i < placements.length; i++) {
@@ -1570,9 +1587,10 @@ function InstancedHunyuanTree({
     }
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    enableInstancedFrustumCulling(im, 5.0);
 
     return { im, mat };
-  }, [gltfScene, placements, sinkFrac, baseCutFrac, trunkRadiusFrac, swayAmp, cacheKey]);
+  }, [gltfScene, placements, sinkFrac, baseCutFrac, trunkRadiusFrac, swayAmp, cacheKey, reflect]);
 
   useFrame((state) => {
     if (bundle && bundle.mat.userData.uTime) {
@@ -1622,7 +1640,6 @@ function InstancedCourtyardShrubs({ gltfScene, shrubPlacements }) {
     im.castShadow = false;
     im.receiveShadow = false;
     im.frustumCulled = false;
-    im.layers.enable(1);
 
     const dummy = new THREE.Object3D();
     for (let i = 0; i < shrubPlacements.length; i++) {
@@ -1637,6 +1654,7 @@ function InstancedCourtyardShrubs({ gltfScene, shrubPlacements }) {
     }
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    enableInstancedFrustumCulling(im, 2.5);
     return { im, mat };
   }, [gltfScene, shrubPlacements]);
 
@@ -1728,6 +1746,7 @@ function InstancedAncientPines({ gltfScene, placements }) {
       }
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      enableInstancedFrustumCulling(im, 5.0);
       meshes.push(im);
       disposables.push(im);
     }
@@ -3886,6 +3905,7 @@ export default function SuzhouVillage({ quality }) {
         trunkRadiusFrac={0.09}
         swayAmp={0.11}
         cacheKey="hy-real-willow-v1"
+        reflect
       />
       <InstancedCourtyardShrubs gltfScene={camphorTreesGltf.scene} shrubPlacements={layout.shrub} />
       <InstancedAncientPines gltfScene={ancientPineGltf.scene} placements={layout.ancientPines} />

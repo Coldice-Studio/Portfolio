@@ -1011,7 +1011,8 @@ export function createHunyuanTreeMaterial(
 
   const uTimeRef = { value: 0 };
   mat.userData.uTime = uTimeRef;
-  mat.customProgramCacheKey = () => cacheKey;
+  // All per-species tuning lives in uniforms; unify shader program key across camphor & willow
+  mat.customProgramCacheKey = () => "hy-real-tree-unified-v1";
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTreeTime = uTimeRef;
     shader.uniforms.uTreeFogColor = { value: JIANGNAN_PALETTE.fogColor };

@@ -18,6 +18,12 @@ const TEXTURE_MATRIX_BIAS = new THREE.Matrix4().set(
 export default function CanalWaterAndAtmosphere({ quality }) {
   const { gl, scene, camera } = useThree();
   const waterRef = useRef();
+  const reflStateRef = useRef({
+    lastPos: new THREE.Vector3(999, 999, 999),
+    lastQuat: new THREE.Quaternion(),
+    lastMoveT: -10,
+    lastRenderT: -10
+  });
 
   const waterMat = useMemo(() => createCanalWaterMaterial(null), []);
   const drizzleMat = useMemo(() => createGpuDrizzleMaterial(), []);
@@ -75,6 +81,8 @@ export default function CanalWaterAndAtmosphere({ quality }) {
   }, [quality]);
 
   useEffect(() => {
+    reflStateRef.current.lastPos.set(999, 999, 999);
+    reflStateRef.current.lastRenderT = -10;
     if (reflectSetup) {
       waterMat.uniforms.uReflectMap.value = reflectSetup.rt.texture;
       waterMat.uniforms.uUseReflect.value = 1.0;
@@ -131,12 +139,28 @@ export default function CanalWaterAndAtmosphere({ quality }) {
     }
 
     if (!reflectSetup || !waterRef.current) return;
+    const rs = reflStateRef.current;
+    const camMoved =
+      rs.lastPos.distanceToSquared(camera.position) > 1e-6 ||
+      Math.abs(rs.lastQuat.dot(camera.quaternion)) < 0.9999995;
+    if (camMoved) {
+      rs.lastPos.copy(camera.position);
+      rs.lastQuat.copy(camera.quaternion);
+      rs.lastMoveT = t;
+    }
+    // Full-rate planar reflection while camera moves; smoothly pace to ~30 Hz when idle (> 0.45s)
+    // so cruising boats & swaying willows stay fluid while cutting idle reflection GPU cost by 50-75%.
+    if (!camMoved && t - rs.lastMoveT > 0.45 && t - rs.lastRenderT < 0.032) {
+      return;
+    }
+    rs.lastRenderT = t;
+
     const { rt, virtualCam, lookDir, target, up, reflMatrix } = reflectSetup;
 
     virtualCam.fov = camera.fov;
     virtualCam.aspect = camera.aspect;
     virtualCam.near = camera.near;
-    virtualCam.far = Math.min(camera.far, 135);
+    virtualCam.far = Math.min(camera.far, quality === "high" ? 135 : 118);
     virtualCam.updateProjectionMatrix();
 
     virtualCam.position.set(camera.position.x, -camera.position.y, camera.position.z);
