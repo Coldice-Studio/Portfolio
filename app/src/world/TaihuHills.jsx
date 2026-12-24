@@ -705,9 +705,9 @@ function buildAtlasCloudSeaMesh(atlasMap, pagodaPos, isLow) {
   //    3) Diagonal Valley Sea of Clouds (drapes low under Pagoda, climbs diagonally up center-right mountain saddles!)
   //    4) Far Ridge Crown Veil (gossamer cloud veil softening the farthest mountain skyline!)
   const heroClouds = [
-    // (1) Pagoda foot cradle cloud + left eaves mist
-    { x: px + 14, y: py - 10.5, z: pz + 32, w: 128, h: 48, tile: 1, op: 0.82 },
-    { x: px - 30, y: py - 9.0,  z: pz + 24, w: 112, h: 44, tile: 0, op: 0.76 },
+    // (1) Pagoda foot cradle cloud: sits strictly BELOW pagoda base (top <= 24m) so all 7 tiers stand crisp & unwashed!
+    { x: px + 20, y: py - 15.0, z: pz + 28, w: 118, h: 30, tile: 1, op: 0.58 },
+    { x: px - 36, y: py - 13.5, z: pz + 20, w: 104, h: 28, tile: 0, op: 0.52 },
     // (2) Town-rear roofline silhouette mist (soft fluffy clouds popping the dark roofs out!)
     { x: -34,     y: 12.0,      z: -156,    w: 122, h: 46, tile: 2, op: 0.72 },
     { x:  26,     y: 13.5,      z: -162,    w: 128, h: 48, tile: 1, op: 0.76 },
@@ -1091,75 +1091,75 @@ function DistantSuzhouPagoda({ position = [-72, 23.3, -207], scale = 1.24 }) {
     const tileTex = createPagodaTileTexture();
     const doorTex = createPagodaDoorTexture();
 
-    // Antique weathered Suzhou ash-brick & smoked-timber pagoda palette (naturally grounded in misty Jiangnan hills!)
+    // Deep antique weathered Suzhou Ming-brick & wet ink-tile pagoda (low fogMax <= 0.26 -> NEVER washes pale white in mist!)
     const body = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#77746c",
+      baseColor: "#5a5147",
       uvScale: 1.0,
-      wetnessStrength: 0.30,
-      aoStrength: 0.60,
-      aoFloor: 0.48,
-      fogStart: 110.0,
-      fogEnd: 390.0,
-      fogDensityMul: 0.64,
-      fogMax: 0.56
+      wetnessStrength: 0.34,
+      aoStrength: 0.66,
+      aoFloor: 0.42,
+      fogStart: 150.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.24,
+      fogMax: 0.26
     });
     const eave = createJiangnanBakedMaterial({
       map: tileTex,
-      baseColor: "#2c3031",
+      baseColor: "#1b1f20",
       uvScale: 1.0,
-      wetnessStrength: 0.18,
-      aoStrength: 0.52,
-      aoFloor: 0.48,
-      fogStart: 110.0,
-      fogEnd: 390.0,
-      fogDensityMul: 0.62,
-      fogMax: 0.54,
+      wetnessStrength: 0.22,
+      aoStrength: 0.56,
+      aoFloor: 0.42,
+      fogStart: 150.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.22,
+      fogMax: 0.24,
       side: THREE.DoubleSide
     });
     const door = createJiangnanBakedMaterial({
       map: doorTex,
-      baseColor: "#282422",
+      baseColor: "#171311",
       uvScale: 1.0,
-      wetnessStrength: 0.12,
-      aoStrength: 0.52,
-      aoFloor: 0.42,
-      fogStart: 110.0,
-      fogEnd: 390.0,
-      fogDensityMul: 0.60,
-      fogMax: 0.52
+      wetnessStrength: 0.14,
+      aoStrength: 0.56,
+      aoFloor: 0.38,
+      fogStart: 150.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.20,
+      fogMax: 0.22
     });
     const trim = createJiangnanBakedMaterial({
-      baseColor: "#3d3530",
-      wetnessStrength: 0.12,
-      aoStrength: 0.48,
-      aoFloor: 0.50,
-      fogStart: 110.0,
-      fogEnd: 390.0,
-      fogDensityMul: 0.62,
-      fogMax: 0.54
+      baseColor: "#2b211c",
+      wetnessStrength: 0.14,
+      aoStrength: 0.52,
+      aoFloor: 0.44,
+      fogStart: 150.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.22,
+      fogMax: 0.24
     });
     const spire = createJiangnanBakedMaterial({
-      baseColor: "#636158",
-      wetnessStrength: 0.10,
-      aoStrength: 0.40,
-      aoFloor: 0.58,
-      fogStart: 110.0,
-      fogEnd: 390.0,
-      fogDensityMul: 0.60,
-      fogMax: 0.52
+      baseColor: "#454138",
+      wetnessStrength: 0.12,
+      aoStrength: 0.44,
+      aoFloor: 0.52,
+      fogStart: 150.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.20,
+      fogMax: 0.22
     });
     const podium = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#5f5e58",
+      baseColor: "#3b3c37",
       uvScale: 2.0,
-      wetnessStrength: 0.22,
-      aoStrength: 0.46,
-      aoFloor: 0.54,
-      fogStart: 110.0,
-      fogEnd: 390.0,
-      fogDensityMul: 0.65,
-      fogMax: 0.58
+      wetnessStrength: 0.28,
+      aoStrength: 0.52,
+      aoFloor: 0.46,
+      fogStart: 150.0,
+      fogEnd: 460.0,
+      fogDensityMul: 0.26,
+      fogMax: 0.28
     });
     return { body, eave, door, trim, spire, podium, textures: [brickTex, tileTex, doorTex] };
   }, []);
