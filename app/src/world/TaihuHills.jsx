@@ -2118,7 +2118,7 @@ export default function TaihuHills({ quality }) {
       map: tex,
       color: "#f8e2bc",
       transparent: true,
-      opacity: 0.12,
+      opacity: 0.10,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: false,
@@ -2128,7 +2128,7 @@ export default function TaihuHills({ quality }) {
       map: tex,
       color: "#f4dab0",
       transparent: true,
-      opacity: 0.095,
+      opacity: 0.075,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: false,
@@ -2157,8 +2157,8 @@ export default function TaihuHills({ quality }) {
     basinTerrain.mat.uniforms.uTime.value = t;
     atlasCloudSea.mat.uniforms.uTime.value = t;
     const camHighFade = 1.0 - THREE.MathUtils.smoothstep(state.camera.position.y, 24.0, 56.0);
-    valleyGlowCards.matMain.opacity = 0.12 * camHighFade;
-    valleyGlowCards.matSub.opacity = 0.095 * camHighFade;
+    valleyGlowCards.matMain.opacity = 0.10 * camHighFade;
+    valleyGlowCards.matSub.opacity = 0.075 * camHighFade;
   });
 
   return (

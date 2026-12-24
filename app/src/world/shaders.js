@@ -565,10 +565,10 @@ export function createXuanSkyMaterial(skyMap = null) {
           // Compensate ACES Filmic compression gently so real overcast sky breaks shine lighter than distant peaks!
           col = texture2D(uSkyMap, vec2(u, v)).rgb * vec3(1.18, 1.17, 1.13);
 
-          // Warm cream-gold cloud-break skylight positioned directly ABOVE the 7-tier Pagoda (az ≈ -0.26 rad), restrained -10% brightness!
+          // Warm cream-gold cloud-break skylight positioned directly ABOVE the 7-tier Pagoda (az ≈ -0.26 rad), micro-trimmed -2% brightness!
           float azBreak = az + 0.26;
           float breakGlow = exp(-pow(azBreak * 2.05, 2.0)) * smoothstep(0.05, 0.20, elev) * (1.0 - smoothstep(0.32, 0.54, elev));
-          col = mix(col, max(col * vec3(1.08, 1.01, 0.87), vec3(1.06, 0.99, 0.83)), breakGlow * 0.42);
+          col = mix(col, max(col * vec3(1.05, 0.985, 0.85), vec3(1.02, 0.96, 0.81)), breakGlow * 0.36);
 
           float cornerPress = smoothstep(0.30, 0.85, abs(az - 0.06)) * smoothstep(0.06, 0.34, elev);
           col *= mix(1.0, 0.86, cornerPress);
