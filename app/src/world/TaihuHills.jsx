@@ -857,32 +857,37 @@ function createPagodaBrickTexture() {
     ctx.fillRect(sx, 42, sw, sh);
   }
 
-  // Weathered dark smoked-chestnut horizontal beams (栗木额枋/腰檐)
-  ctx.fillStyle = "#483328";
-  ctx.fillRect(0, 0, 512, 46);
-  ctx.fillRect(0, 452, 512, 60);
-  ctx.fillStyle = "#624739";
-  ctx.fillRect(0, 46, 512, 18);
-  ctx.fillRect(0, 434, 512, 18);
+  // Weathered antique muted-ochre / grey-dark-yellow timber horizontal beams & balustrade (老旧灰暗黄木额枋与平座栏)
+  ctx.fillStyle = "#594a33";
+  ctx.fillRect(0, 0, 512, 50);
+  ctx.fillRect(0, 446, 512, 66);
+  ctx.fillStyle = "#7c6947";
+  ctx.fillRect(0, 50, 512, 20);
+  ctx.fillRect(0, 426, 512, 20);
+  // Subtle aged wood balustrade rail band along lower gallery of each tier
+  ctx.fillStyle = "rgba(116, 98, 66, 0.58)";
+  ctx.fillRect(0, 366, 512, 16);
+  ctx.fillStyle = "rgba(74, 62, 42, 0.52)";
+  ctx.fillRect(0, 382, 512, 44);
 
-  // Weathered vertical timber corner pillars
+  // Weathered vertical antique ochre-grey timber corner pillars (老木立柱)
   const bays = 4;
   const bw = 512 / bays;
   for (let b = 0; b <= bays; b++) {
     const px = b * bw;
-    ctx.fillStyle = "#4a3529";
-    ctx.fillRect(px - 13, 0, 26, 512);
-    ctx.fillStyle = "#674c3d";
-    ctx.fillRect(px - 5, 0, 8, 512);
+    ctx.fillStyle = "#5d4e36";
+    ctx.fillRect(px - 15, 0, 30, 512);
+    ctx.fillStyle = "#85714c";
+    ctx.fillRect(px - 6, 0, 10, 512);
   }
 
-  // Soft recessed framing lines around each bay
-  ctx.strokeStyle = "rgba(68, 52, 42, 0.44)";
-  ctx.lineWidth = 3;
+  // Soft recessed wood lattice & bay framing lines in dusty ochre-umber
+  ctx.strokeStyle = "rgba(112, 95, 64, 0.58)";
+  ctx.lineWidth = 4;
   for (let b = 0; b < bays; b++) {
     const x0 = b * bw + 20;
     const x1 = (b + 1) * bw - 20;
-    ctx.strokeRect(x0, 96, x1 - x0, 306);
+    ctx.strokeRect(x0, 92, x1 - x0, 274);
   }
 
   // Deep under-eave damp shadow & mossy base rising patina
@@ -1091,14 +1096,14 @@ function DistantSuzhouPagoda({ position = [-72, 23.3, -207], scale = 1.24 }) {
     const tileTex = createPagodaTileTexture();
     const doorTex = createPagodaDoorTexture();
 
-    // Deep antique weathered Suzhou Ming-brick & wet ink-tile pagoda (low fogMax <= 0.26 -> NEVER washes pale white in mist!)
+    // Deep antique weathered Suzhou timber-and-brick pagoda (muted grey-dark-ochre wood framing + wet ink eaves!)
     const body = createJiangnanBakedMaterial({
       map: brickTex,
-      baseColor: "#5a5147",
+      baseColor: "#6a5f4a",
       uvScale: 1.0,
-      wetnessStrength: 0.34,
-      aoStrength: 0.66,
-      aoFloor: 0.42,
+      wetnessStrength: 0.32,
+      aoStrength: 0.64,
+      aoFloor: 0.44,
       fogStart: 150.0,
       fogEnd: 460.0,
       fogDensityMul: 0.24,
@@ -1130,17 +1135,17 @@ function DistantSuzhouPagoda({ position = [-72, 23.3, -207], scale = 1.24 }) {
       fogMax: 0.22
     });
     const trim = createJiangnanBakedMaterial({
-      baseColor: "#2b211c",
+      baseColor: "#524631",
       wetnessStrength: 0.14,
-      aoStrength: 0.52,
-      aoFloor: 0.44,
+      aoStrength: 0.50,
+      aoFloor: 0.46,
       fogStart: 150.0,
       fogEnd: 460.0,
       fogDensityMul: 0.22,
       fogMax: 0.24
     });
     const spire = createJiangnanBakedMaterial({
-      baseColor: "#454138",
+      baseColor: "#534b3b",
       wetnessStrength: 0.12,
       aoStrength: 0.44,
       aoFloor: 0.52,
