@@ -49,6 +49,19 @@ $pushArgs = $proxyArgs + @("-c", "http.version=HTTP/1.1", "-c", "http.postBuffer
 & git @pushArgs
 $code = $LASTEXITCODE
 
+if ($code -ne 0) {
+  Write-Host ""
+  Write-Host "[Auth] Push failed (exit $code). Refreshing GitHub login via browser..." -ForegroundColor Yellow
+  "protocol=https`nhost=github.com`n" | git credential-manager erase 2>$null
+  git credential-manager github login --browser --force
+  if ($LASTEXITCODE -eq 0) {
+    Write-Host ""
+    Write-Host "[Retry] Browser auth succeeded -> retrying push to origin/main..." -ForegroundColor Cyan
+    & git @pushArgs
+    $code = $LASTEXITCODE
+  }
+}
+
 Write-Host ""
 if ($code -eq 0) {
   Write-Host "==================================================" -ForegroundColor Green
